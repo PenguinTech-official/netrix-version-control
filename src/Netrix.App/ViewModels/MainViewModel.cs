@@ -1,69 +1,46 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.EntityFrameworkCore;
-using Netrix.Core.Models;
-using Netrix.Data;
+using Netrix.App.Services;
 
 namespace Netrix.App.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
-    private readonly IDbContextFactory<NetrixDbContext> _dbFactory;
+    private readonly ScannerViewModel _scanner;
+    private readonly SitesViewModel _sites;
+    private readonly SettingsViewModel _settings;
 
-    public MainViewModel(IDbContextFactory<NetrixDbContext> dbFactory)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings)
     {
-        _dbFactory = dbFactory;
+        App = app;
+        _scanner = scanner;
+        _sites = sites;
+        _settings = settings;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
     }
 
+    public AppState App { get; }
+
     public IReadOnlyList<NavItem> NavItems { get; }
-    public IEnumerable<IGrouping<string, NavItem>> NavGroups => NavItems.GroupBy(i => i.Group);
-
-    public ObservableCollection<Site> Sites { get; } = [];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActiveSiteName))]
-    private Site? _activeSite;
-
-    public string ActiveSiteName => ActiveSite?.Name ?? "No site selected";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPage))]
     private NavItem _selectedItem;
 
-    public PageViewModel CurrentPage => SelectedItem.Page;
+    public object CurrentPage => SelectedItem.Page;
 
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
 
-    public async Task LoadAsync()
-    {
-        await using var db = await _dbFactory.CreateDbContextAsync();
-        var sites = await db.Sites.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
-        Sites.Clear();
-        foreach (var s in sites) Sites.Add(s);
-        ActiveSite ??= Sites.FirstOrDefault();
-    }
+    public Task LoadAsync() => _sites.LoadAsync();
 
-    private static List<NavItem> BuildNavigation() =>
+    private List<NavItem> BuildNavigation() =>
     [
-        new("DISCOVER", "Network scanner", Icons.Scanner, new PageViewModel(
-            "Network scanner",
-            "Finds every device on this switch — including ones on other IP series you don't know yet.",
-            "Phase 1",
-            [
-                "ARP sweep of your subnet and common factory-default ranges",
-                "Passive listening for devices on any IP series (ARP, DHCP, mDNS, LLDP/CDP)",
-                "Vendor discovery: Hikvision/Prama SADP, Dahua/CP Plus, ZKTeco, ONVIF, Tuya",
-                "Brand, model, MAC, serial, firmware and open-port identification",
-                "Conflicts: duplicate IP/MAC, second DHCP server, link-local devices",
-                "One-click temporary IP to reach another subnet",
-            ])),
+        new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, new PageViewModel(
             "IP & adapter tools",
             "Switch your laptop's IP quickly and run everyday network checks.",
-            "Phase 1",
+            "Phase 1 · next",
             ["Saved NIC IP profiles (one click)", "Ping / continuous ping", "Traceroute", "Port scan", "Wake-on-LAN", "Subnet calculator", "DNS lookup"])),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, new PageViewModel(
@@ -87,21 +64,13 @@ public partial class MainViewModel : ObservableObject
             "Phase 4",
             ["Identify panel IP modules", "Tuya local discovery and control", "Status overview"])),
 
-        new("MANAGE", "Sites & vault", Icons.Building, new PageViewModel(
-            "Sites & vault",
-            "Each site's devices, networks, notes and encrypted passwords.",
-            "Phase 1",
-            ["Sites with client details and notes", "Devices saved from scans", "Device and app passwords, encrypted with a master password", "Encrypted export / backup", "Password manager integration (future)"])),
+        new("MANAGE", "Sites & vault", Icons.Building, _sites),
         new("MANAGE", "Reports", Icons.Report, new PageViewModel(
             "Reports",
             "Handover reports for customers.",
             "Phase 5",
             ["Site handover report (PDF / Excel)", "Device list with IPs and serials", "Optional credentials page"])),
-        new("MANAGE", "Settings", Icons.Settings, new PageViewModel(
-            "Settings",
-            "App preferences, master password and data location.",
-            "Phase 1",
-            ["Master password and auto-lock", "Data folder and backups", "Fingerprint rules file", "Updates"])),
+        new("MANAGE", "Settings", Icons.Settings, _settings),
     ];
 }
 

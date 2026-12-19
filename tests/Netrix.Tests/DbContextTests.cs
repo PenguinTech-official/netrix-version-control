@@ -15,7 +15,7 @@ public class DbContextTests : IDisposable
     private NetrixDbContext NewContext()
     {
         var db = new NetrixDbContext(new DbContextOptionsBuilder<NetrixDbContext>().UseSqlite(_connection).Options);
-        db.Database.EnsureCreated();
+        db.Database.Migrate();
         return db;
     }
 

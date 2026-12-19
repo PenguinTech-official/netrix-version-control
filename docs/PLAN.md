@@ -72,6 +72,8 @@ Signals combined into a confidence score:
 | Reports | 5 | Site handover report (PDF/Excel): devices, IPs, credentials (optional), photos |
 | Password manager integration | Future | Bitwarden / KeePass via a pluggable `ICredentialProvider` — vault is designed for this now |
 
+**Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites and encrypted vault are built. Still to do from Phase 1: the Tools page (NIC IP profile switcher, ping, traceroute, Wake-on-LAN, subnet calculator, DNS lookup), Excel export (CSV is done) and encrypted vault backup/export.
+
 ## 7. Extra recommendations
 
 1. **NIC IP profile switcher** — save "Hikvision default", "Dahua default", "Site X" profiles; one click to change your laptop IP. Saves a lot of time on site.
@@ -112,6 +114,13 @@ Signals combined into a confidence score:
 5. **Always runs as Administrator** (`requireAdministrator` manifest) — needed for raw packet capture, ARP probing and adding temporary IPs to adapters.
 6. Mockups approved.
 
-## 11. Still open
+7. **Biometric models to support first (Phase 3):** eSSL/ZKTeco X990, X2008, MB20, MB160, K980, K45 Pro, Magnum, Orcus, Face Mars, F22. Most are standalone-SDK devices on TCP 4370; the newer face models must be checked one by one (some only support the PUSH/ADMS protocol).
 
-- Which eSSL/ZKTeco models are used most (older TFT vs newer face/palm, ADMS push)? Needed before Phase 3.
+## 11. Npcap
+
+- The **free Npcap licence does not allow bundling** it inside another product's installer, and the free installer can't run silently. Bundling needs an **Npcap OEM licence** (paid, from the Npcap/Nmap project). Recommended once Netrix is sold or given to other technicians.
+- Until then: Netrix works **without** Npcap using ordinary Windows networking (ping, ARP table, SendARP, TCP ports, ONVIF/SADP/Dahua multicast discovery, temporary IPs). If Npcap is installed it adds passive listening and ARP probing of any IP series. The scanner shows whether Npcap is present, with a button that opens the official download page.
+
+## 12. MAC vendor database
+
+- IEEE's `oui.csv` blocks automated downloads, so it is not embedded. The user downloads it once in a browser (Settings → Vendor database → "Get from IEEE") and imports it; it's stored in `%LOCALAPPDATA%\Netrix\oui.csv`. Brand detection still works without it through vendor discovery protocols, HTTP and port fingerprints.

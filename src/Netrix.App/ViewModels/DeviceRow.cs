@@ -1,0 +1,107 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using Netrix.Core.Models;
+using Netrix.Discovery.Model;
+
+namespace Netrix.App.ViewModels;
+
+public enum RowState { Normal, OtherSeries, Warning, Conflict }
+
+/// <summary>One line in the scanner's device table.</summary>
+public sealed partial class DeviceRow(DiscoveredDevice device) : ObservableObject
+{
+    public DiscoveredDevice Device { get; } = device;
+
+    [ObservableProperty]
+    private RowState _state;
+
+    /// <summary>Second line under the IP ("Duplicate IP", "Other series", "Gateway"…).</summary>
+    [ObservableProperty]
+    private string? _tag;
+
+    public string Ip => Device.Ip.ToString();
+    public uint IpSort => Device.IpValue;
+    public string Mac => Device.Mac ?? "—";
+    public string? MacVendor => Device.MacVendor;
+    public string BrandModel => string.Join(" ", new[] { Device.Brand, Device.Model }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } s ? s : "Unknown";
+    public string KindText => Device.Kind == DeviceKind.Unknown ? Device.MacVendor ?? "Unknown" : KindLabel(Device.Kind);
+
+    public static string KindLabel(DeviceKind kind) => kind switch
+    {
+        DeviceKind.IpCamera => "IP camera",
+        DeviceKind.Nvr => "NVR",
+        DeviceKind.Dvr => "DVR / XVR",
+        DeviceKind.Biometric => "Biometric",
+        DeviceKind.Firewall => "Firewall",
+        DeviceKind.Router => "Router / gateway",
+        DeviceKind.Switch => "Switch",
+        DeviceKind.AccessPoint => "Access point",
+        DeviceKind.AlarmPanel => "Alarm panel",
+        DeviceKind.IotDevice => "IoT device",
+        DeviceKind.Computer => "Computer",
+        DeviceKind.Printer => "Printer",
+        _ => "Unknown",
+    };
+    public string Serial => Device.SerialNumber ?? "—";
+    public string? Firmware => Device.Firmware;
+    public string Ports => Device.OpenPorts.Count == 0 ? "—" : string.Join(" ", Device.OpenPorts);
+    public string FoundVia => Describe(Device.Sources);
+    public string Notes => string.Join("\n", Device.Notes);
+    public bool HasNotes => Device.Notes.Count > 0;
+    public string Details => string.Join("\n", new[]
+    {
+        Device.HttpTitle is null ? null : $"Web page: {Device.HttpTitle}",
+        Device.HttpServer is null ? null : $"Web server: {Device.HttpServer}",
+        Device.ReportedMask is null ? null : $"Device mask: {Device.ReportedMask}",
+        Device.ReportedGateway is null ? null : $"Device gateway: {Device.ReportedGateway}",
+        Device.LatencyMs is null ? null : $"Ping: {Device.LatencyMs} ms",
+        FoundVia.Length > 0 ? $"Found via: {FoundVia}" : null,
+        Device.OpenPorts.Count > 0 ? $"Open ports: {Ports}" : null,
+        Notes.Length > 0 ? Notes : null,
+    }.Where(s => s is not null));
+
+    /// <summary>Best URL to open the device's web page, or null if no web port is open.</summary>
+    public string? WebUrl
+    {
+        get
+        {
+            var p = Device.OpenPorts;
+            if (p.Contains(80)) return $"http://{Ip}/";
+            if (p.Contains(443)) return $"https://{Ip}/";
+            if (p.Contains(8080)) return $"http://{Ip}:8080/";
+            if (p.Contains(8443)) return $"https://{Ip}:8443/";
+            if (p.Contains(4444)) return $"https://{Ip}:4444/";
+            if (p.Contains(10443)) return $"https://{Ip}:10443/";
+            return null;
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(string.Empty);
+
+    public Device ToEntity() => new()
+    {
+        IpAddress = Ip,
+        MacAddress = Device.Mac,
+        Kind = Device.Kind,
+        Brand = Device.Brand,
+        Family = Device.Family,
+        Model = Device.Model,
+        SerialNumber = Device.SerialNumber,
+        Firmware = Device.Firmware,
+        OpenPorts = Device.OpenPorts.Count > 0 ? string.Join(",", Device.OpenPorts) : null,
+        DisplayName = Device.Hostname,
+    };
+
+    private static string Describe(DiscoverySource s)
+    {
+        var parts = new List<string>();
+        if (s.HasFlag(DiscoverySource.Sadp)) parts.Add("SADP");
+        if (s.HasFlag(DiscoverySource.DahuaDiscovery)) parts.Add("Dahua search");
+        if (s.HasFlag(DiscoverySource.Onvif)) parts.Add("ONVIF");
+        if (s.HasFlag(DiscoverySource.ArpProbe) || s.HasFlag(DiscoverySource.ArpTable)) parts.Add("ARP");
+        if (s.HasFlag(DiscoverySource.Passive)) parts.Add("Passive");
+        if (s.HasFlag(DiscoverySource.Ping)) parts.Add("Ping");
+        if (s.HasFlag(DiscoverySource.Dhcp)) parts.Add("DHCP");
+        if (s.HasFlag(DiscoverySource.Http)) parts.Add("Web");
+        return string.Join(" · ", parts);
+    }
+}
