@@ -10,6 +10,7 @@ public class NetrixDbContext(DbContextOptions<NetrixDbContext> options) : DbCont
     public DbSet<Site> Sites => Set<Site>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<Credential> Credentials => Set<Credential>();
+    public DbSet<VaultMeta> VaultMeta => Set<VaultMeta>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -36,6 +37,8 @@ public class NetrixDbContext(DbContextOptions<NetrixDbContext> options) : DbCont
             e.Property(d => d.Kind).HasConversion<string>();
             e.Property(d => d.Family).HasConversion<string>();
         });
+
+        b.Entity<VaultMeta>(e => e.Property(v => v.Id).ValueGeneratedNever());
 
         b.Entity<Credential>(e =>
         {

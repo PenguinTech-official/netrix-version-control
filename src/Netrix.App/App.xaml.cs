@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using System.IO;
+using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -6,12 +7,15 @@ using Netrix.App.Services;
 using Netrix.App.ViewModels;
 using Netrix.Core;
 using Netrix.Data;
+using Netrix.Data.Vault;
+using Netrix.Discovery.Adapters;
 
 namespace Netrix.App;
 
 public partial class App : Application
 {
     private IHost? _host;
+    private DispatcherTimer? _autoLock;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -34,22 +38,54 @@ public partial class App : Application
             .ConfigureServices(services =>
             {
                 services.AddNetrixData(AppPaths.DatabasePath);
+                services.AddSingleton<SettingsStore>();
+                services.AddSingleton<AppState>();
+                services.AddSingleton<OuiService>();
+                services.AddSingleton(_ => new TempIpManager(Path.Combine(AppPaths.DataDirectory, "temp-ips.json")));
+                services.AddSingleton<ScannerViewModel>();
+                services.AddSingleton<SitesViewModel>();
+                services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<ViewModels.Tools.ToolsViewModel>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();
             })
             .Build();
 
         await _host.StartAsync();
-        await _host.Services.InitializeNetrixDataAsync();
+        await _host.Services.InitializeNetrixDataAsync(AppPaths.DatabasePath);
+        await _host.Services.GetRequiredService<OuiService>().LoadAsync();
+
+        // Temporary IPs left behind by a crash or power cut are removed now.
+        _host.Services.GetRequiredService<TempIpManager>().RemoveAll();
+
+        StartAutoLock();
 
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
     }
 
+    private void StartAutoLock()
+    {
+        var vault = _host!.Services.GetRequiredService<VaultService>();
+        var settings = _host.Services.GetRequiredService<SettingsStore>();
+        _autoLock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _autoLock.Tick += (_, _) =>
+        {
+            var minutes = settings.Current.VaultAutoLockMinutes;
+            if (minutes > 0 && vault.IsUnlocked && DateTimeOffset.Now - vault.LastActivity > TimeSpan.FromMinutes(minutes))
+                vault.Lock();
+        };
+        _autoLock.Start();
+    }
+
     protected override async void OnExit(ExitEventArgs e)
     {
+        _autoLock?.Stop();
         if (_host is not null)
         {
+            _host.Services.GetService<VaultService>()?.Lock();
+            try { _host.Services.GetService<TempIpManager>()?.RemoveAll(); }
+            catch (Exception) { /* best effort on exit; retried at next start */ }
             await _host.StopAsync(TimeSpan.FromSeconds(3));
             _host.Dispose();
         }
