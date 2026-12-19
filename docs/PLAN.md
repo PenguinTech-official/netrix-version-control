@@ -1,0 +1,117 @@
+# Netrix — Field Technician Multi-Tool: Plan & Recommendations
+
+Status: **DRAFT — waiting for approval of plan + UI mockups before any code is written.**
+
+## 1. What it is
+
+A Windows desktop tool for CCTV / network / access-control / alarm technicians that:
+
+1. Discovers every device on the wire — **including devices on other IP series/subnets** connected to the same switch.
+2. Identifies them in depth: brand, model, MAC, vendor, serial, firmware, open ports, protocol.
+3. Detects conflicts: duplicate IPs, duplicate MACs, rogue/second DHCP servers, wrong-subnet and link-local devices.
+4. Controls devices: camera live view + settings + firmware upgrade; biometric user/admin management.
+5. Organises everything per **site**, with an encrypted vault for device passwords and app passwords.
+
+## 2. Recommended tech stack
+
+| Area | Choice | Why |
+|---|---|---|
+| App | **C# / .NET 9 + WPF** (MVVM, CommunityToolkit.Mvvm) | Same stack as NETworkManager; .NET 9 SDK already installed here; ZKTeco/eSSL SDK (`zkemkeeper.dll`) is Windows COM — easiest from .NET |
+| Raw packets | **SharpPcap + Npcap** | Passive ARP/DHCP/LLDP/CDP/mDNS listening and ARP probing in any subnet — the key to "other series" discovery |
+| Camera video | **LibVLCSharp** (RTSP/H.264/H.265) | Robust live view for Hikvision, Dahua, ONVIF and most others |
+| Camera control | **ONVIF** (generic) + **Hikvision ISAPI** + **Dahua HTTP API** | ONVIF covers most brands; native APIs give full settings + firmware |
+| Biometrics | **ZKTeco SDK (zkemkeeper, TCP 4370)**, later ZK PUSH/ADMS | eSSL is a ZKTeco OEM — same protocol |
+| SNMP | Lextm.SharpSnmpLib | Switch port/MAC tables, sysDescr, PoE |
+| Storage | **SQLite** (EF Core) | One local file, easy backup |
+| Vault | AES-256-GCM per secret, key from **Argon2id(master password)**, optional Windows Hello unlock | Strong at rest; designed for future password-manager plug-in |
+| Installer / updates | MSIX or Velopack | Auto-update from GitHub releases |
+
+Alternative if you later want Linux/macOS: Avalonia UI (same C# code, different UI layer). I recommend WPF now because the biometric SDK and Npcap are Windows-first.
+
+## 3. How "other subnet" discovery works (the important part)
+
+Devices on a different IP series but the same switch/L2 network still talk at layer 2. Netrix will combine:
+
+1. **Passive listening (Npcap)** — captures ARP, gratuitous ARP, DHCP, mDNS, SSDP, NetBIOS, LLDP/CDP from *any* IP. Any device that speaks shows up with its IP + MAC, even if you don't know its series.
+2. **Vendor broadcast discovery** — the same multicast/broadcast "search tools" use:
+   - Hikvision **SADP**, Dahua discovery, ZKTeco UDP search, **ONVIF WS-Discovery** (239.255.255.250:3702), Tuya UDP broadcasts, UPnP/SSDP.
+   - These reply regardless of the device's IP, often with model + serial + firmware.
+3. **ARP probing of common default ranges** — 192.168.0.x, 192.168.1.x, 192.168.100.x, 10.0.0.x, 172.16.x, plus factory defaults (.64 Hikvision, .108 Dahua, .201 ZKTeco …). ARP works without being in the subnet.
+4. **One-click "Reach this subnet"** — temporarily adds a secondary IP (alias) to your adapter (e.g. 192.168.100.250) so you can open/ping/configure the device; removed automatically when you close or switch site. (Needs admin rights — Netrix will ask once.)
+
+## 4. Identification (fingerprinting)
+
+Signals combined into a confidence score:
+- MAC OUI (IEEE database, updatable offline file)
+- Vendor discovery replies (SADP/Dahua/ZK/ONVIF `GetDeviceInformation` → manufacturer, model, serial, firmware)
+- HTTP title / server header, TLS certificate subject, RTSP `Server` header, SSH banner
+- SNMP sysDescr / sysObjectID
+- Open-port signature (e.g. 8000+554 → Hikvision, 37777 → Dahua, 4370 → ZKTeco, 4444 → Sophos admin)
+- **User-editable fingerprint rules file** (YAML) so you can add new brands (Ravoz, local OEMs) without a new release.
+
+## 5. Conflict & problem detection
+
+- Duplicate IP (ARP replies from 2+ MACs) — very common with factory-default cameras
+- Duplicate MAC
+- Second / rogue DHCP server (DHCP offers from more than one server)
+- Devices in a different subnet than the gateway (mis-configured)
+- Link-local 169.254.x.x devices (DHCP failed)
+- Gateway/DNS mismatch, IP outside DHCP scope (later)
+
+## 6. Device control modules (phased)
+
+| Module | Phase | Features |
+|---|---|---|
+| Scanner + identification + conflicts | 1 | Above sections, export CSV/Excel |
+| Sites & vault | 1 | Sites, device list per site, device passwords, app passwords (Hik-Connect, DMSS, ZKBioTime, Sophos, Fortinet, Tuya…), notes, subnets, encrypted backup/export |
+| Cameras / NVR / DVR / XVR | 2 | Live view (main/sub stream), PTZ, snapshot, image/encoding/network/users settings, **firmware upgrade from file** (model check + config backup first), batch IP change, time sync, NVR HDD/channel status |
+| Biometrics (ZKTeco / eSSL) | 3 | List users, add/edit/delete user and **admin**, card, password, remote fingerprint/face enrol, copy users between devices, download attendance logs, time sync, clear admin, backup/restore |
+| Firewalls (Sophos / Fortinet) | 4 | Identify, open admin, config backup via API, interface/WAN status (read-mostly to start) |
+| Alarm & IoT (Texecom, DSC, Tuya, Ravoz…) | 4 | Identification first; Tuya local control; panel IP modules status |
+| Tools | 1–2 | Ping/monitor, traceroute, port scan, Wake-on-LAN, subnet calculator, DNS lookup, **NIC IP profile switcher** |
+| Reports | 5 | Site handover report (PDF/Excel): devices, IPs, credentials (optional), photos |
+| Password manager integration | Future | Bitwarden / KeePass via a pluggable `ICredentialProvider` — vault is designed for this now |
+
+## 7. Extra recommendations
+
+1. **NIC IP profile switcher** — save "Hikvision default", "Dahua default", "Site X" profiles; one click to change your laptop IP. Saves a lot of time on site.
+2. **Batch IP assignment** — assign a range to 20 new cameras that all came as 192.168.1.64.
+3. **Default-password audit** for devices *you manage* (flag factory passwords on handover).
+4. **Switch port mapping** via SNMP/LLDP — which camera is on which switch port / PoE draw.
+5. **Offline-first** — everything works without internet on site; sync/backup is optional later.
+6. **Audit log** of changes made to devices (who/when/what) — useful for client disputes.
+7. **Licensing care** — NETworkManager is GPL-3.0 and Angry IP Scanner is GPL-2.0. We use them as *design references only* and write our own code, unless you are happy for Netrix to be GPL too. Please confirm.
+8. **Safety rails** — firmware upgrade and bulk changes always show a confirm screen, check model match and back up config first.
+
+## 8. Version control
+
+- Repo: https://github.com/PenguinTech-official/netrix-version-control (appears empty or private from this machine).
+- Plan: `main` = stable, feature branches per module, PRs for each phase, GitHub Releases for installers.
+- Nothing will be pushed until you approve the plan.
+
+## 9. Phases
+
+| Phase | Deliverable |
+|---|---|
+| 0 | Repo skeleton, solution structure, CI build, UI shell (sidebar, site switcher, theme) |
+| 1 | Scanner (all discovery methods), identification, conflicts, sites & vault, basic tools |
+| 2 | Cameras: live view, settings, firmware |
+| 3 | Biometrics: users/admins, logs, backup |
+| 4 | Firewalls, alarm & IoT |
+| 5 | Reports, password-manager integration |
+
+## 10. Decisions (confirmed 2026-12-20)
+
+1. **Windows only** — WPF on .NET 9.
+2. **Closed source.** NETworkManager / Angry IP Scanner / Vedetta are design references only; no code is copied from them.
+3. **Single user** — data stays on the current Windows user's machine (`%LOCALAPPDATA%\Netrix`). No sync server.
+4. **Brand priority:** CP Plus (Dahua OEM), Hikvision, Prama (Hikvision OEM) first; then Dahua, Tapo (TP-Link), then others via ONVIF.
+   - CP Plus reuses the Dahua protocol family (discovery, HTTP API, port 37777) → one driver serves both, with CP Plus branding detection.
+   - Prama reuses Hikvision SADP + ISAPI → one driver serves both.
+   - Tapo: ONVIF + RTSP (camera account set in the Tapo app), no SADP-style discovery.
+5. **Always runs as Administrator** (`requireAdministrator` manifest) — needed for raw packet capture, ARP probing and adding temporary IPs to adapters.
+6. Mockups approved.
+
+## 11. Still open
+
+- Which eSSL/ZKTeco models are used most (older TFT vs newer face/palm, ADMS push)? Needed before Phase 3.
