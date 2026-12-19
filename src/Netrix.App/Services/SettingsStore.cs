@@ -12,6 +12,9 @@ public sealed class AppSettings
     public bool IncludeCommonDefaults { get; set; } = true;
     /// <summary>Lock the vault after this many idle minutes (0 = never).</summary>
     public int VaultAutoLockMinutes { get; set; } = 5;
+    /// <summary>Saved laptop IP profiles; null until first saved, then the defaults are copied in.</summary>
+    public List<Netrix.Discovery.Tools.IpProfile>? IpProfiles { get; set; }
+    public string? ToolsAdapterId { get; set; }
 }
 
 /// <summary>Small JSON settings file in the user's data folder.</summary>

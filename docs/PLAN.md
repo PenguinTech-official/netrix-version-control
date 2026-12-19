@@ -72,7 +72,7 @@ Signals combined into a confidence score:
 | Reports | 5 | Site handover report (PDF/Excel): devices, IPs, credentials (optional), photos |
 | Password manager integration | Future | Bitwarden / KeePass via a pluggable `ICredentialProvider` — vault is designed for this now |
 
-**Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites and encrypted vault are built. Still to do from Phase 1: the Tools page (NIC IP profile switcher, ping, traceroute, Wake-on-LAN, subnet calculator, DNS lookup), Excel export (CSV is done) and encrypted vault backup/export.
+**Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites, encrypted vault and the Tools page (laptop IP profiles, ping, traceroute, port check, DNS lookup, Wake-on-LAN, subnet calculator) are built. Still to do from Phase 1: Excel export (CSV is done) and encrypted vault backup/export.
 
 ## 7. Extra recommendations
 

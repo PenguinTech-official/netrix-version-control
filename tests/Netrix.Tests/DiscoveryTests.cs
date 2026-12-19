@@ -176,7 +176,7 @@ public class ConflictAndMergeTests
     private static readonly NetworkAdapterInfo Adapter = new(
         "{TEST}", "Ethernet", "Test NIC", 7, "AA:BB:CC:00:00:01",
         [new AdapterAddress(IPAddress.Parse("192.168.1.50"), Ipv4Subnet.Parse("192.168.1.0/24"))],
-        [IPAddress.Parse("192.168.1.1")], true, NetworkInterfaceType.Ethernet, true);
+        [IPAddress.Parse("192.168.1.1")], true, NetworkInterfaceType.Ethernet, true, []);
 
     private static ScanEngine EngineWith(params Observation[] obs)
     {

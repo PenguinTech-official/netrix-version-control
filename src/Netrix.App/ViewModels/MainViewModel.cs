@@ -8,13 +8,15 @@ public partial class MainViewModel : ObservableObject
     private readonly ScannerViewModel _scanner;
     private readonly SitesViewModel _sites;
     private readonly SettingsViewModel _settings;
+    private readonly Tools.ToolsViewModel _tools;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools)
     {
         App = app;
         _scanner = scanner;
         _sites = sites;
         _settings = settings;
+        _tools = tools;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
     }
@@ -37,11 +39,7 @@ public partial class MainViewModel : ObservableObject
     private List<NavItem> BuildNavigation() =>
     [
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
-        new("DISCOVER", "IP & adapter tools", Icons.Adapter, new PageViewModel(
-            "IP & adapter tools",
-            "Switch your laptop's IP quickly and run everyday network checks.",
-            "Phase 1 · next",
-            ["Saved NIC IP profiles (one click)", "Ping / continuous ping", "Traceroute", "Port scan", "Wake-on-LAN", "Subnet calculator", "DNS lookup"])),
+        new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, new PageViewModel(
             "Cameras & NVR",

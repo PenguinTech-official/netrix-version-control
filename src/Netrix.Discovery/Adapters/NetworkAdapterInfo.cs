@@ -16,7 +16,8 @@ public sealed record NetworkAdapterInfo(
     IReadOnlyList<IPAddress> Gateways,
     bool DhcpEnabled,
     NetworkInterfaceType Type,
-    bool IsUp)
+    bool IsUp,
+    IReadOnlyList<IPAddress> DnsServers)
 {
     public IEnumerable<Ipv4Subnet> Subnets => Addresses.Select(a => a.Subnet).Distinct();
 
@@ -71,7 +72,8 @@ public static class NetworkAdapters
                 nic.Id, nic.Name, nic.Description, v4.Index,
                 mac.Length == 6 ? Convert.ToHexString(mac).Chunk(2).Select(c => new string(c)).Aggregate((a, b) => a + ":" + b) : null,
                 addresses, gateways, v4.IsDhcpEnabled, nic.NetworkInterfaceType,
-                nic.OperationalStatus == OperationalStatus.Up));
+                nic.OperationalStatus == OperationalStatus.Up,
+                props.DnsAddresses.Where(d => d.AddressFamily == AddressFamily.InterNetwork).ToList()));
         }
 
         return result
