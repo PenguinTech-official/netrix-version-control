@@ -490,3 +490,6 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# IEEE MAC vendor list (users import it in Settings; not redistributed)
+oui.csv
