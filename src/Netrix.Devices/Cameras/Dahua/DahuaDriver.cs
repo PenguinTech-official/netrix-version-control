@@ -1,0 +1,379 @@
+using System.Globalization;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
+using Netrix.Core.Brands;
+using Netrix.Core.Models;
+using Netrix.Devices.Http;
+
+namespace Netrix.Devices.Cameras.Dahua;
+
+/// <summary>
+/// Dahua and its OEMs (CP Plus, and others on the same firmware) over the Dahua HTTP CGI API.
+/// Channel numbers are 1-based in URLs and 0-based in config tables.
+/// </summary>
+public sealed partial class DahuaDriver : ICameraDriver
+{
+    private readonly DeviceHttp _http;
+    private DeviceKind _kind = DeviceKind.Unknown;
+    private string _interface = "eth0";
+
+    public DahuaDriver(DeviceEndpoint endpoint, HttpMessageHandler? handler = null)
+    {
+        Endpoint = endpoint;
+        _http = new DeviceHttp(endpoint, handler);
+    }
+
+    public BrandFamily Family => BrandFamily.Dahua;
+    public string Protocol => "Dahua HTTP API";
+    public DeviceEndpoint Endpoint { get; }
+    public bool NeedsReboot => false;
+
+    public string? FirmwareNote =>
+        "Dahua / CP Plus upgrade over HTTP isn't proven on hardware yet. If it fails, upgrade from the device's web page or ConfigTool.";
+
+    public CameraFeatures Features =>
+        CameraFeatures.LiveView | CameraFeatures.Snapshot | CameraFeatures.TimeRead | CameraFeatures.TimeSet |
+        CameraFeatures.NetworkRead | CameraFeatures.NetworkSet | CameraFeatures.StreamRead | CameraFeatures.StreamSet |
+        CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot;
+
+    // ---- Identity ------------------------------------------------------------------------
+
+    public async Task<CameraInfo> GetInfoAsync(CancellationToken ct = default)
+    {
+        var system = await GetTextAsync("/cgi-bin/magicBox.cgi?action=getSystemInfo", ct).ConfigureAwait(false);
+        var type = await TryTextAsync("/cgi-bin/magicBox.cgi?action=getDeviceType", ct).ConfigureAwait(false);
+        var cls = await TryTextAsync("/cgi-bin/magicBox.cgi?action=getDeviceClass", ct).ConfigureAwait(false);
+        var version = await TryTextAsync("/cgi-bin/magicBox.cgi?action=getSoftwareVersion", ct).ConfigureAwait(false);
+        var name = await TryTextAsync("/cgi-bin/magicBox.cgi?action=getMachineName", ct).ConfigureAwait(false);
+        var vendor = await TryTextAsync("/cgi-bin/magicBox.cgi?action=getVendor", ct).ConfigureAwait(false);
+        var network = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=Network", ct).ConfigureAwait(false);
+
+        if (network?.Get("Network.DefaultInterface") is { } iface) _interface = iface;
+        var model = type?.Get("type") ?? system.Get("deviceType");
+        _kind = KindFrom(cls?.Get("class"), model);
+
+        var (fw, fwDate) = SplitVersion(version?.Get("version"));
+        var manufacturer = vendor?.Get("vendor") is { } v && !v.Equals("General", StringComparison.OrdinalIgnoreCase) ? v : null;
+        if (manufacturer is null && model?.StartsWith("CP-", StringComparison.OrdinalIgnoreCase) == true) manufacturer = "CP Plus";
+
+        return new CameraInfo(
+            BrandFamily.Dahua, Protocol, _kind, name?.Get("name"), manufacturer ?? "Dahua", model,
+            system.Get("serialNumber"), Netrix.Core.Networking.MacAddressFormat.Normalize(network?.Get($"Network.{_interface}.PhysicalAddress")),
+            fw, fwDate, system.Get("hardwareVersion"));
+    }
+
+    internal static DeviceKind KindFrom(string? deviceClass, string? model)
+    {
+        var c = (deviceClass ?? "").ToUpperInvariant();
+        var m = (model ?? "").ToUpperInvariant();
+        if (c.Contains("NVR") || m.Contains("NVR") || m.Contains("-UNR-")) return DeviceKind.Nvr;
+        if (c.Contains("DVR") || c.Contains("XVR") || c.Contains("HCVR") || m.Contains("XVR") || m.Contains("DVR") || m.Contains("-UVR-"))
+            return DeviceKind.Dvr;
+        return DeviceKind.IpCamera;
+    }
+
+    /// <summary>"2.800.0000000.25.R,build:2021-08-10" → ("2.800.0000000.25.R", "2021-08-10").</summary>
+    internal static (string? Version, string? Date) SplitVersion(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return (null, null);
+        var parts = text.Split(",build:", 2, StringSplitOptions.TrimEntries);
+        return (parts[0], parts.Length > 1 ? parts[1] : null);
+    }
+
+    // ---- Channels / live / snapshot ------------------------------------------------------
+
+    public async Task<IReadOnlyList<VideoChannel>> GetChannelsAsync(CancellationToken ct = default)
+    {
+        if (_kind == DeviceKind.Unknown) await GetInfoAsync(ct).ConfigureAwait(false);
+        var rtsp = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=RTSP", ct).ConfigureAwait(false);
+        var rtspPort = rtsp?.Int("RTSP.Port") ?? Endpoint.RtspPort;
+
+        var titles = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=ChannelTitle", ct).ConfigureAwait(false);
+        var indexes = titles?.Indexes("ChannelTitle") ?? [];
+        if (indexes.Count == 0) indexes = [0];
+
+        Dictionary<int, bool> online = [];
+        Dictionary<int, string> addresses = [];
+        if (_kind is DeviceKind.Nvr or DeviceKind.Dvr)
+        {
+            var state = await TryTextAsync("/cgi-bin/LogicDeviceManager.cgi?action=getCameraState&uniqueChannels[0]=-1", ct).ConfigureAwait(false);
+            if (state is not null)
+            {
+                foreach (var i in state.Indexes("states"))
+                {
+                    if (state.Int($"states[{i}].channel") is { } ch && state.Get($"states[{i}].connectionState") is { } cs)
+                        online[ch] = cs.Equals("Connected", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            var all = await TryTextAsync("/cgi-bin/LogicDeviceManager.cgi?action=getCameraAll", ct).ConfigureAwait(false);
+            if (all is not null)
+            {
+                foreach (var i in all.Indexes("camera"))
+                {
+                    if (all.Int($"camera[{i}].Channel") is { } ch && all.Get($"camera[{i}].DeviceInfo.Address") is { } ip && ip != "0.0.0.0")
+                        addresses[ch] = ip;
+                }
+            }
+        }
+
+        return indexes.Select(i =>
+        {
+            var number = i + 1;
+            var name = titles?.Get($"ChannelTitle[{i}].Name") ?? $"Channel {number}";
+            bool? isOnline = online.TryGetValue(i, out var o) ? o : _kind == DeviceKind.IpCamera ? true : null;
+            return new VideoChannel(number, name, isOnline, addresses.GetValueOrDefault(i),
+                StreamUri(number, true, rtspPort), StreamUri(number, false, rtspPort),
+                addresses.ContainsKey(i) ? "IP" : _kind == DeviceKind.Dvr ? "Analog / HD" : null);
+        }).ToList();
+    }
+
+    internal Uri StreamUri(int channel, bool main, int rtspPort) =>
+        new UriBuilder("rtsp", Endpoint.Host, rtspPort, "/cam/realmonitor") { Query = $"channel={channel}&subtype={(main ? 0 : 1)}" }.Uri;
+
+    public Task<byte[]> GetSnapshotAsync(int channel, CancellationToken ct = default) =>
+        _http.GetBytesAsync($"/cgi-bin/snapshot.cgi?channel={channel}", ct, TimeSpan.FromSeconds(20));
+
+    // ---- Time ----------------------------------------------------------------------------
+
+    public async Task<DateTime?> GetTimeAsync(CancellationToken ct = default)
+    {
+        var t = await GetTextAsync("/cgi-bin/global.cgi?action=getCurrentTime", ct).ConfigureAwait(false);
+        return ParseTime(t.Get("result"));
+    }
+
+    internal static DateTime? ParseTime(string? text) =>
+        text is not null && DateTime.TryParseExact(text, ["yyyy-M-d H:m:s", "yyyy-MM-dd HH:mm:ss"], CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var t) ? t : null;
+
+    public async Task SetTimeAsync(DateTime localTime, CancellationToken ct = default)
+    {
+        var text = Uri.EscapeDataString(localTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        await SetAsync($"/cgi-bin/global.cgi?action=setCurrentTime&time={text}", ct).ConfigureAwait(false);
+    }
+
+    // ---- Network -------------------------------------------------------------------------
+
+    public async Task<NetworkSettings> GetNetworkAsync(CancellationToken ct = default)
+    {
+        var n = await GetTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=Network", ct).ConfigureAwait(false);
+        if (n.Get("Network.DefaultInterface") is { } iface) _interface = iface;
+        var p = $"Network.{_interface}.";
+        return new NetworkSettings(
+            n.Bool(p + "DhcpEnable") ?? false, n.Get(p + "IPAddress"), n.Get(p + "SubnetMask"), n.Get(p + "DefaultGateway"),
+            n.Get(p + "DnsServers[0]"), n.Get(p + "DnsServers[1]"));
+    }
+
+    public async Task SetNetworkAsync(NetworkSettings s, CancellationToken ct = default)
+    {
+        await GetNetworkAsync(ct).ConfigureAwait(false); // learn the interface name
+        await SetAsync(BuildNetworkQuery(_interface, s), ct).ConfigureAwait(false);
+    }
+
+    internal static string BuildNetworkQuery(string iface, NetworkSettings s)
+    {
+        var p = $"Network.{iface}.";
+        var q = new List<string> { $"{p}DhcpEnable={(s.Dhcp ? "true" : "false")}" };
+        if (!s.Dhcp)
+        {
+            q.Add($"{p}IPAddress={s.IpAddress}");
+            q.Add($"{p}SubnetMask={s.SubnetMask}");
+            q.Add($"{p}DefaultGateway={s.Gateway ?? "0.0.0.0"}");
+            if (!string.IsNullOrWhiteSpace(s.Dns1)) q.Add($"{p}DnsServers[0]={s.Dns1}");
+            if (!string.IsNullOrWhiteSpace(s.Dns2)) q.Add($"{p}DnsServers[1]={s.Dns2}");
+        }
+        return "/cgi-bin/configManager.cgi?action=setConfig&" + string.Join("&", q.Select(Escape));
+    }
+
+    // ---- Streams -------------------------------------------------------------------------
+
+    public async Task<IReadOnlyList<StreamSettings>> GetStreamsAsync(int channel, CancellationToken ct = default)
+    {
+        var encode = await GetTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=Encode", ct).ConfigureAwait(false);
+        var caps = await TryTextAsync($"/cgi-bin/encode.cgi?action=getConfigCaps&channel={channel}", ct).ConfigureAwait(false);
+        return [ReadStream(encode, caps, channel, true), ReadStream(encode, caps, channel, false)];
+    }
+
+    internal static StreamSettings ReadStream(DahuaText encode, DahuaText? caps, int channel, bool main)
+    {
+        var p = $"Encode[{channel - 1}].{(main ? "MainFormat" : "ExtraFormat")}[0].Video.";
+        var mode = encode.Get(p + "BitRateControl")?.ToUpperInvariant() switch
+        {
+            "CBR" => BitrateMode.Constant,
+            "VBR" => BitrateMode.Variable,
+            _ => BitrateMode.Unknown,
+        };
+
+        IReadOnlyList<string> codecs = [];
+        IReadOnlyList<(int, int)> resolutions = [];
+        if (caps is not null)
+        {
+            var c = caps.Keys.FirstOrDefault(k => k.Contains(main ? "MainFormat" : "ExtraFormat", StringComparison.OrdinalIgnoreCase)
+                                                  && k.EndsWith("CompressionTypes", StringComparison.OrdinalIgnoreCase));
+            if (c is not null) codecs = caps[c]!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var r = caps.Keys.FirstOrDefault(k => k.Contains(main ? "MainFormat" : "ExtraFormat", StringComparison.OrdinalIgnoreCase)
+                                                  && k.EndsWith("ResolutionTypes", StringComparison.OrdinalIgnoreCase));
+            if (r is not null)
+            {
+                resolutions = ResolutionRegex().Matches(caps[r]!)
+                    .Select(m => (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))
+                    .Distinct().ToList();
+            }
+        }
+
+        return new StreamSettings(channel, main, encode.Get(p + "Compression"), encode.Int(p + "Width"), encode.Int(p + "Height"),
+            encode.Int(p + "FPS"), mode, encode.Int(p + "BitRate"), encode.Int(p + "GOP"), codecs, resolutions);
+    }
+
+    public Task SetStreamAsync(StreamSettings s, CancellationToken ct = default) => SetAsync(BuildStreamQuery(s), ct);
+
+    internal static string BuildStreamQuery(StreamSettings s)
+    {
+        var p = $"Encode[{s.Channel - 1}].{(s.IsMain ? "MainFormat" : "ExtraFormat")}[0].Video.";
+        var q = new List<string>();
+        if (s.Codec is not null) q.Add($"{p}Compression={s.Codec}");
+        if (s.Width is { } w && s.Height is { } h) { q.Add($"{p}Width={w}"); q.Add($"{p}Height={h}"); }
+        if (s.FrameRate is { } fps) q.Add($"{p}FPS={fps}");
+        if (s.BitrateMode != BitrateMode.Unknown) q.Add($"{p}BitRateControl={(s.BitrateMode == BitrateMode.Constant ? "CBR" : "VBR")}");
+        if (s.BitrateKbps is { } kbps) q.Add($"{p}BitRate={kbps}");
+        if (s.Gop is { } gop) q.Add($"{p}GOP={gop}");
+        return "/cgi-bin/configManager.cgi?action=setConfig&" + string.Join("&", q.Select(Escape));
+    }
+
+    // ---- Storage -------------------------------------------------------------------------
+
+    public async Task<IReadOnlyList<StorageDisk>> GetStorageAsync(CancellationToken ct = default)
+    {
+        var info = await TryTextAsync("/cgi-bin/storageDevice.cgi?action=getDeviceAllInfo", ct).ConfigureAwait(false);
+        return info is null ? [] : ReadStorage(info);
+    }
+
+    internal static IReadOnlyList<StorageDisk> ReadStorage(DahuaText t) =>
+        t.Indexes("info").Select(i =>
+        {
+            var p = $"list.info[{i}].";
+            long total = 0, used = 0;
+            var error = false;
+            foreach (var d in t.Indexes($"info[{i}].Detail"))
+            {
+                total += t.Long($"{p}Detail[{d}].TotalBytes") ?? 0;
+                used += t.Long($"{p}Detail[{d}].UsedBytes") ?? 0;
+                error |= t.Bool($"{p}Detail[{d}].IsError") ?? false;
+            }
+            var state = t.Get(p + "State") ?? "Unknown";
+            var healthy = !error && state.Equals("Success", StringComparison.OrdinalIgnoreCase);
+            return new StorageDisk(i.ToString(CultureInfo.InvariantCulture), t.Get(p + "Name") ?? $"Disk {i + 1}",
+                healthy ? "Normal" : error ? "Error — check or replace the disk" : state, healthy,
+                total == 0 ? null : total / 1048576, total == 0 ? null : (total - used) / 1048576, null);
+        }).ToList();
+
+    // ---- Maintenance ---------------------------------------------------------------------
+
+    public async Task<byte[]> BackupConfigAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var file = await _http.GetBytesAsync("/cgi-bin/Config.backup?action=All", ct, TimeSpan.FromMinutes(3)).ConfigureAwait(false);
+            if (file.Length > 0) return file;
+        }
+        catch (DeviceException ex) when (!ex.IsAuthFailure)
+        {
+            // Older firmware: fall back to a text dump of the important tables below.
+        }
+
+        var sb = new StringBuilder("# Netrix text backup of Dahua configuration (restore by hand if needed)\n");
+        foreach (var name in new[] { "General", "Network", "Encode", "ChannelTitle", "NTP", "Locales", "RTSP", "VideoInOptions", "RemoteDevice" })
+        {
+            var body = await TryRawAsync($"/cgi-bin/configManager.cgi?action=getConfig&name={name}", ct).ConfigureAwait(false);
+            if (body is not null) sb.Append("\n# ").Append(name).Append('\n').Append(body.Trim()).Append('\n');
+        }
+        return Encoding.UTF8.GetBytes(sb.ToString());
+    }
+
+    public async Task UpgradeFirmwareAsync(Stream firmware, long length, IProgress<UpgradeProgress> progress, CancellationToken ct = default)
+    {
+        var body = new ProgressStream(firmware, length, (done, total) =>
+            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, total == 0 ? 0 : (int)(done * 100 / total), $"Uploading {done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB")));
+        var request = new HttpRequestMessage(HttpMethod.Post, "/cgi-bin/upgrader.cgi?action=uploadFirmware")
+        {
+            Content = new StreamContent(body, 64 * 1024),
+        };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        request.Content.Headers.ContentLength = length;
+        request.Headers.ExpectContinue = true;
+
+        progress.Report(new UpgradeProgress(UpgradeStage.Uploading, 0, "Uploading firmware…"));
+        var response = await _http.SendStringAsync(request, ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+        if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
+            throw new DeviceException($"The device rejected the firmware: {DeviceHttp.Trim(response)}");
+
+        for (var i = 0; i < 300; i++)
+        {
+            var state = await TryTextAsync("/cgi-bin/upgrader.cgi?action=getState", ct).ConfigureAwait(false);
+            var s = state?.Get("state");
+            var pct = state?.Int("progress") ?? 0;
+            if (s is null) break; // rebooting already
+            if (s.Equals("Succeeded", StringComparison.OrdinalIgnoreCase)) break;
+            if (s is "Failed" or "Invalid" or "DownloadFailed" or "NotEnoughMemory")
+                throw new DeviceException(s == "Invalid"
+                    ? "The device says this firmware file isn't for this model."
+                    : $"The upgrade failed on the device ({s}). The old firmware is still running.");
+            progress.Report(new UpgradeProgress(UpgradeStage.Installing, pct, $"Installing… {pct}%"));
+            await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        }
+
+        progress.Report(new UpgradeProgress(UpgradeStage.Rebooting, 100, "The device restarts by itself. It's back in 2–5 minutes."));
+        progress.Report(new UpgradeProgress(UpgradeStage.Done, 100, "Firmware sent. Reconnect after the device restarts and check the version."));
+    }
+
+    public Task RebootAsync(CancellationToken ct = default) => SetAsync("/cgi-bin/magicBox.cgi?action=reboot", ct);
+
+    // ---- Helpers -------------------------------------------------------------------------
+
+    private static string Escape(string pair)
+    {
+        // Keep key brackets/dots readable for the device; escape only the value.
+        var eq = pair.IndexOf('=');
+        return pair[..(eq + 1)] + Uri.EscapeDataString(pair[(eq + 1)..]);
+    }
+
+    private async Task SetAsync(string path, CancellationToken ct)
+    {
+        var body = await _http.GetStringAsync(path, ct).ConfigureAwait(false);
+        if (!DahuaText.IsOk(body)) throw new DeviceException($"The device refused the change: {DeviceHttp.Trim(body)}");
+    }
+
+    private async Task<DahuaText> GetTextAsync(string path, CancellationToken ct)
+    {
+        var body = await _http.GetStringAsync(path, ct).ConfigureAwait(false);
+        var text = DahuaText.Parse(body);
+        if (text.Count == 0)
+            throw new DeviceException("The device's answer wasn't Dahua API text. It may not be a Dahua/CP Plus device.");
+        return text;
+    }
+
+    private async Task<DahuaText?> TryTextAsync(string path, CancellationToken ct)
+    {
+        var raw = await TryRawAsync(path, ct).ConfigureAwait(false);
+        if (raw is null) return null;
+        var text = DahuaText.Parse(raw);
+        return text.Count == 0 ? null : text;
+    }
+
+    private async Task<string?> TryRawAsync(string path, CancellationToken ct)
+    {
+        try
+        {
+            return await _http.GetStringAsync(path, ct).ConfigureAwait(false);
+        }
+        catch (DeviceException ex) when (!ex.IsAuthFailure)
+        {
+            return null;
+        }
+    }
+
+    [GeneratedRegex(@"(\d{3,4})\s*[x\*]\s*(\d{3,4})")]
+    private static partial Regex ResolutionRegex();
+
+    public void Dispose() => _http.Dispose();
+}

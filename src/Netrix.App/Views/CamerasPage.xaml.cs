@@ -1,0 +1,40 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using Netrix.App.ViewModels.Cameras;
+
+namespace Netrix.App.Views;
+
+public partial class CamerasPage : UserControl
+{
+    public CamerasPage()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) =>
+        {
+            if (DataContext is CamerasViewModel vm) await vm.RefreshTargetsAsync();
+        };
+        // Leaving the page stops video so it doesn't keep streaming in the background.
+        Unloaded += (_, _) => (DataContext as CamerasViewModel)?.StopLive();
+    }
+
+    private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CamerasViewModel vm) vm.SetTypedPassword(PasswordBox.Password);
+    }
+}
+
+/// <summary>Shows the "not connected" hint on device tabs, but not on Batch (which logs in per device).</summary>
+public sealed class NotConnectedHint : IMultiValueConverter
+{
+    public static NotConnectedHint Instance { get; } = new();
+
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values is [bool connected, CameraSection section] && !connected && section != CameraSection.Batch
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

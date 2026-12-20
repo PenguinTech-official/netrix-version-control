@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:tools="clr-namespace:Netrix.App.ViewModels.Tools"
+        xmlns:cams="clr-namespace:Netrix.App.ViewModels.Cameras"
         xmlns:vm="clr-namespace:Netrix.App.ViewModels"
         xmlns:views="clr-namespace:Netrix.App.Views"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
@@ -27,6 +28,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:SitesViewModel}">
             <views:SitesPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type cams:CamerasViewModel}">
+            <views:CamerasPage />
         </DataTemplate>
         <DataTemplate DataType="{x:Type tools:ToolsViewModel}">
             <views:ToolsPage />
