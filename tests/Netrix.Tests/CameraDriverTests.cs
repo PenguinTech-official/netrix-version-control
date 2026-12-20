@@ -450,3 +450,41 @@ public class OnvifDriverTests
         Assert.Equal(1, calls);
     }
 }
+
+public class FirmwareCheckTests
+{
+    private static CameraInfo Hik(string model) => new(Netrix.Core.Brands.BrandFamily.Hikvision, "ISAPI", DeviceKind.IpCamera, null, "Hikvision", model, null, null, null, null, null);
+    private const CameraFeatures All = CameraFeatures.FirmwareUpgrade;
+
+    [Fact]
+    public void Blocks_archives_tiny_files_and_unsupported_protocols()
+    {
+        Assert.False(FirmwareCheck.Check("fw.zip", 50_000_000, Hik("DS-2CD2143G2-I"), All).CanProceed);
+        Assert.False(FirmwareCheck.Check("digicap.dav", 1000, Hik("DS-2CD2143G2-I"), All).CanProceed);
+        Assert.False(FirmwareCheck.Check("digicap.dav", 50_000_000, Hik("DS-2CD2143G2-I"), CameraFeatures.None).CanProceed);
+    }
+
+    [Fact]
+    public void Warns_on_wrong_extension_and_model_mismatch()
+    {
+        var r = FirmwareCheck.Check("NVR_K51_EN_STD_V4.30.bin", 60_000_000, Hik("DS-2CD2143G2-I"), All);
+        Assert.True(r.CanProceed);
+        Assert.Contains(r.Warnings, w => w.Contains(".dav"));
+        Assert.Contains(r.Warnings, w => w.Contains("doesn't mention"));
+    }
+
+    [Fact]
+    public void Matching_model_in_name_has_no_mismatch_warning()
+    {
+        var r = FirmwareCheck.Check("DS-2CD2143G2_V5.7.3.dav", 60_000_000, Hik("DS-2CD2143G2-I"), All);
+        Assert.DoesNotContain(r.Warnings, w => w.Contains("doesn't mention"));
+    }
+
+    [Fact]
+    public void Model_tokens()
+    {
+        Assert.Contains("2CD2143G2", FirmwareCheck.ModelTokens("DS-2CD2143G2-I"));
+        Assert.Contains("2CD2143", FirmwareCheck.ModelTokens("DS-2CD2143G2-I"));
+        Assert.DoesNotContain("DS", FirmwareCheck.ModelTokens("DS-2CD2143G2-I"));
+    }
+}

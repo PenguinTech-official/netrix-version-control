@@ -9,14 +9,16 @@ public partial class MainViewModel : ObservableObject
     private readonly SitesViewModel _sites;
     private readonly SettingsViewModel _settings;
     private readonly Tools.ToolsViewModel _tools;
+    private readonly Cameras.CamerasViewModel _cameras;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras)
     {
         App = app;
         _scanner = scanner;
         _sites = sites;
         _settings = settings;
         _tools = tools;
+        _cameras = cameras;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
     }
@@ -41,11 +43,7 @@ public partial class MainViewModel : ObservableObject
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
 
-        new("DEVICES", "Cameras & NVR", Icons.Camera, new PageViewModel(
-            "Cameras & NVR",
-            "Live view, settings and firmware for CP Plus, Hikvision, Prama, Dahua, Tapo and ONVIF devices.",
-            "Phase 2",
-            ["Live view (main / sub stream), snapshot, clip", "Image, encoding, network, users, time settings", "Firmware upgrade from file with model check and config backup", "Batch IP change and time sync", "NVR / DVR channel and HDD status"])),
+        new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
         new("DEVICES", "Biometrics", Icons.Biometric, new PageViewModel(
             "Biometrics",
             "Manage users and admins on eSSL and ZKTeco devices.",

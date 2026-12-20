@@ -38,6 +38,31 @@ public sealed class DeviceKindLabel : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Visible when the value's text equals the converter parameter (for section panels).</summary>
+public sealed class EqualsToVisible : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.Ordinal) ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Megabytes → "3.6 TB" / "931 GB".</summary>
+public sealed class MegabytesText : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        long mb when mb >= 1024 * 1024 => $"{mb / 1048576.0:0.0} TB",
+        long mb when mb >= 1024 => $"{mb / 1024.0:0} GB",
+        long mb => $"{mb} MB",
+        _ => "—",
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Boolean negation.</summary>
 public sealed class Not : IValueConverter
 {

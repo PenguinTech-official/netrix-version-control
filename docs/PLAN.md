@@ -74,6 +74,8 @@ Signals combined into a confidence score:
 
 **Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites, encrypted vault and the Tools page (laptop IP profiles, ping, traceroute, port check, DNS lookup, Wake-on-LAN, subnet calculator) are built. Still to do from Phase 1: Excel export (CSV is done) and encrypted vault backup/export.
 
+**Phase 2 status (2026-12-20):** Cameras & NVR page built: drivers for Hikvision/Prama (ISAPI), Dahua/CP Plus (HTTP API) and ONVIF (Tapo and others); device info, channels with online status, storage health, live view (LibVLC, main/sub stream), snapshot, time sync, network change, video encoding, config backup, firmware upgrade with file checks + automatic backup + typed confirmation, reboot, batch time sync and batch IP change. Tested against simulated devices only, not yet on real hardware. Still to do: PTZ, image settings, user management, IP change by MAC (SADP / Dahua search) for many cameras on one default IP.
+
 ## 7. Extra recommendations
 
 1. **NIC IP profile switcher** — save "Hikvision default", "Dahua default", "Site X" profiles; one click to change your laptop IP. Saves a lot of time on site.

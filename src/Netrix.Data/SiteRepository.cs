@@ -88,6 +88,8 @@ public sealed class SiteRepository(IDbContextFactory<NetrixDbContext> dbFactory)
                 match.SerialNumber = s.SerialNumber ?? match.SerialNumber;
                 match.Firmware = s.Firmware ?? match.Firmware;
                 match.OpenPorts = s.OpenPorts ?? match.OpenPorts;
+                match.CredentialId = s.CredentialId ?? match.CredentialId;
+                match.DisplayName = s.DisplayName ?? match.DisplayName;
                 match.LastSeenAt = DateTimeOffset.UtcNow;
                 updated++;
             }
