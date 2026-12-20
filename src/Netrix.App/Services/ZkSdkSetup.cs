@@ -59,13 +59,13 @@ public static class ZkSdkSetup
         try
         {
             var summary = await InstallAsync(folder);
-            MessageBox.Show($"{summary} is installed and registered.\n\nYou can now connect to eSSL / ZKTeco devices from the Biometrics page.",
-                "Netrix", MessageBoxButton.OK, MessageBoxImage.Information);
+            Views.Dialog.Show("ZKTeco SDK installed", $"{summary} is installed and registered.\n\nYou can now connect to eSSL / ZKTeco devices from the Biometrics page.",
+                Views.DialogKind.Success);
             return 0;
         }
         catch (Exception ex)
         {
-            MessageBox.Show("The ZKTeco SDK was not installed.\n\n" + ex.Message, "Netrix", MessageBoxButton.OK, MessageBoxImage.Error);
+            Views.Dialog.Show("The ZKTeco SDK was not installed", ex.Message, Views.DialogKind.Danger);
             return 1;
         }
     }

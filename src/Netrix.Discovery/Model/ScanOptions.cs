@@ -21,8 +21,10 @@ public enum ScanMethods
     Dhcp = 1 << 5,
     /// <summary>Npcap: listen to traffic and ARP-probe other IP series. Ignored if Npcap is missing.</summary>
     Passive = 1 << 6,
+    /// <summary>UPnP / SSDP search: routers, NVRs, smart TVs, printers and media boxes announce themselves.</summary>
+    Upnp = 1 << 7,
 
-    Default = ArpSweep | Ping | Onvif | VendorDiscovery | PortScan | Dhcp | Passive,
+    Default = ArpSweep | Ping | Onvif | VendorDiscovery | PortScan | Dhcp | Passive | Upnp,
 }
 
 public sealed class ScanOptions

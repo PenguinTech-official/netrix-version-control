@@ -97,6 +97,15 @@ public readonly record struct Ipv4Subnet
     public static IPAddress FromUInt32(uint value) =>
         new([(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value]);
 
+    /// <summary>Prefix length of a dotted mask (255.255.255.0 gives 24); counts the leading one bits.</summary>
+    public static int PrefixFromMask(IPAddress mask)
+    {
+        var v = ToUInt32(mask);
+        var n = 0;
+        while (n < 32 && (v & (0x80000000u >> n)) != 0) n++;
+        return n;
+    }
+
     private static uint MaskFor(int prefix) => prefix == 0 ? 0u : uint.MaxValue << (32 - prefix);
 
     private static bool TryParseIpv4(string text, [NotNullWhen(true)] out IPAddress? address)

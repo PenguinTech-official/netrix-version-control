@@ -91,8 +91,7 @@ public sealed partial class CamerasViewModel
         var reach = NetDhcp || !IsReachableFromHere(NetIp!)
             ? "\n\nThis PC isn't on that network, so Netrix will lose the connection. Add a temporary IP in the scanner to reach it afterwards."
             : "";
-        if (MessageBox.Show($"Change {Host} to {target}?{reach}", "Change device IP",
-                MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (!Views.Dialog.Confirm("Change device IP?", $"{Host} → {target}{reach}", "Change IP")) return;
 
         await RunAsync(async () =>
         {
@@ -354,8 +353,7 @@ public sealed partial class CamerasViewModel
     [RelayCommand(CanExecute = nameof(CanSync))]
     private async Task RebootAsync()
     {
-        if (MessageBox.Show($"Reboot {Info?.Model ?? Host} at {Host}? Recording and live view stop for 1–3 minutes.", "Reboot device",
-                MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (!Views.Dialog.Confirm($"Reboot {Info?.Model ?? Host}?", $"At {Host}. Recording and live view stop for 1–3 minutes.", "Reboot", Views.DialogKind.Danger)) return;
         await RunAsync(async () =>
         {
             await _driver!.RebootAsync();
@@ -395,8 +393,7 @@ public sealed partial class CamerasViewModel
             return;
         }
         var plan = string.Join("\n", targets.Select((t, i) => $"{t.Host} → {Ipv4Subnet.FromUInt32(start + (uint)i)}"));
-        if (MessageBox.Show($"Change these IPs (mask {BatchMask}, gateway {(string.IsNullOrWhiteSpace(BatchGateway) ? "none" : BatchGateway)})?\n\n{plan}",
-                "Batch IP change", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (!Views.Dialog.Confirm($"Change {targets.Count} device IPs?", $"Mask {BatchMask}, gateway {(string.IsNullOrWhiteSpace(BatchGateway) ? "none" : BatchGateway)}\n\n{plan}", "Change IPs")) return;
 
         await RunBatchAsync("Change IP", async (driver, target, index) =>
         {

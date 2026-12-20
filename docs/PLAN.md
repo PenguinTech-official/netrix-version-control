@@ -93,6 +93,16 @@ Signals combined into a confidence score:
 - **SDK:** the ZKTeco SDK now ships beside Netrix.exe (copied in at build time from this PC's verified copy), and Netrix registers it automatically on a PC where it is missing.
 - Tested against simulated panels and devices only.
 
+**UI refresh and Network monitor (2026-12-20):**
+- **Compact theme:** 30 px controls, tighter spacing, icons on buttons, one solid accent colour, fixed-width numbers in tables. It follows the baseline-ui rules from the UI Skills catalogue.
+- **Loading animations:** a ring spinner inside busy buttons, a radar sweep while scanning or monitoring, a sweeping progress bar, and pulsing online dots. Pages fade in when you switch.
+- **Network monitor:**
+  - Live bulk ping of IPs, ranges, /22–/32 blocks, scan results or a site's saved devices.
+  - A device counts as offline after N misses in a row. It's flagged when it comes back, gets slow, or a different MAC answers at its IP.
+  - It's found again after an IP change by sweeping its /24 for its MAC.
+  - Shows a 60-ping sparkline, loss, drops and an event feed, with Excel export.
+  - The sidebar shows the offline count. The device list is kept between runs.
+
 ## 7. Extra recommendations
 
 1. **NIC IP profile switcher** — save "Hikvision default", "Dahua default", "Site X" profiles; one click to change your laptop IP. Saves a lot of time on site.
@@ -143,3 +153,41 @@ Signals combined into a confidence score:
 ## 12. MAC vendor database
 
 - IEEE's `oui.csv` blocks automated downloads, so it is not embedded. The user downloads it once in a browser (Settings → Vendor database → "Get from IEEE") and imports it; it's stored in `%LOCALAPPDATA%\Netrix\oui.csv`. Brand detection still works without it through vendor discovery protocols, HTTP and port fingerprints.
+
+## Light theme, Dashboard and themed popups (2026-12-20)
+
+- Light theme (`Themes/Light.xaml`) replaces the dark one: white cards on a pale blue-grey page, a navy gradient sidebar with a blue pill for the open page, and an own title bar (WindowChrome) with the window buttons top right.
+- Pages no longer hard-code colours: status surfaces use theme keys (`InfoBg/Border/Text`, `Warn…`, `Danger…`, `Success…`, `Subtle`, `AccentBorder`, `FaintText`, `Track`).
+- New **Dashboard** home page: quick-tool tiles, network overview (device families from the last scan; online/offline from Network monitor), four rings (network health, ping replies, identified devices, free disk), recent activity and the scanned devices. All figures are real; a ring shows "—" until it has data.
+- `ActivityLog` keeps the last 100 events (scans, security devices found, IP conflicts, monitor offline/online/IP/MAC changes) in `activity.json`.
+- `Views.Dialog` replaces every Windows message box with a themed popup (icon by kind, red button for destructive actions, the app dims behind it); the password prompt uses the same card.
+
+## SpyGlass features and laptop IP fix (2026-12-20)
+
+- **Laptop IP fix:** applying a static profile to an unplugged adapter left DHCP on with no address (netsh half-applies it).
+  Connected adapters now use the NetTCPIP cmdlets. Unplugged ones get their saved TCP/IP settings written and the adapter restarted.
+  The result is read back before Netrix reports success.
+- **IP tools:** new panels:
+  - Find stream: RTSP DESCRIBE over each brand's usual paths, then play in LibVLC or take a snapshot.
+  - SNMP: v1/v2c get and walk with presets; read-only.
+  - Send packet: TCP/UDP send, or listen on a port.
+  - Live traffic.
+  - Time server: SNTP check.
+  - WHOIS / IP info.
+  - Ping gains a TCP-port mode.
+  - Port check can read what each open port says.
+- **Wi-Fi & internet page:**
+  - Internet check: link → IP → gateway → DNS → internet → public IP.
+  - Quick fixes: flush DNS, renew IP, restart adapter, hosts file, network stack reset.
+  - VLAN tag, when the adapter's driver supports it.
+  - Nearby Wi-Fi, with the least crowded 2.4 GHz channel.
+  - Saved Wi-Fi and their passwords.
+  - Routes.
+- **Servers page:**
+  - DHCP for bench / factory-reset devices.
+  - TFTP: firmware recovery and config uploads, with blksize/tsize; file names are kept inside the folder.
+  - Syslog on UDP 514.
+  - A Windows Firewall rule for Netrix is added only after asking.
+- **Scanner:**
+  - UPnP/SSDP discovery method: maker, model and serial from the description XML.
+  - Drawer actions: Find stream, SNMP and Send packet.

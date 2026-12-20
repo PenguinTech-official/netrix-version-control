@@ -46,7 +46,7 @@ public abstract partial class ToolPanel : ObservableObject
         {
             Write("Can't find that host name.");
         }
-        catch (Exception ex) when (ex is SocketException or PingException or ArgumentException or FormatException)
+        catch (Exception ex) when (ex is SocketException or PingException or ArgumentException or FormatException or InvalidOperationException || Handles(ex))
         {
             Write(ex.InnerException?.Message ?? ex.Message);
         }
@@ -62,6 +62,9 @@ public abstract partial class ToolPanel : ObservableObject
     private void Stop() => _cts?.Cancel();
 
     protected abstract Task RunCoreAsync(CancellationToken ct);
+
+    /// <summary>Extra exception types a tool reports as a message instead of crashing.</summary>
+    protected virtual bool Handles(Exception ex) => false;
 
     protected void Write(string line)
     {
@@ -81,10 +84,18 @@ public sealed partial class PingPanel : ToolPanel
 
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private bool _continuous = true;
+    /// <summary>When set, ping by opening this TCP port instead of ICMP (for devices and firewalls that block ping).</summary>
+    [ObservableProperty] private string _tcpPort = "";
 
     protected override async Task RunCoreAsync(CancellationToken ct)
     {
         var target = await NetTools.ResolveAsync(Host, ct);
+        if (TcpPort.Trim().Length > 0)
+        {
+            if (!int.TryParse(TcpPort.Trim(), out var port) || port is < 1 or > 65535) { Write("Enter a TCP port from 1 to 65535, or leave it empty for normal ping."); return; }
+            await TcpPingAsync(target, port, ct);
+            return;
+        }
         var stats = new PingStats();
         Write($"Pinging {Host.Trim()}{(target.ToString() == Host.Trim() ? "" : $" [{target}]")}");
         using var ping = new Ping();
@@ -104,6 +115,27 @@ public sealed partial class PingPanel : ToolPanel
                     stats.Add(null);
                     Write(reply.Status == IPStatus.TimedOut ? "Request timed out." : $"No reply ({reply.Status}).");
                 }
+                Summary = stats.ToString();
+            }
+        }
+        finally
+        {
+            Summary = stats.ToString();
+        }
+    }
+
+    private async Task TcpPingAsync(IPAddress target, int port, CancellationToken ct)
+    {
+        var stats = new PingStats();
+        Write($"TCP ping {target} port {port}");
+        try
+        {
+            for (var i = 0; Continuous || i < 4; i++)
+            {
+                if (i > 0) await Task.Delay(1000, ct);
+                var ms = await NetQueries.TcpPingAsync(target, port, 2000, ct);
+                stats.Add(ms);
+                Write(ms is null ? $"Port {port} closed or no answer." : $"Connected to {target}:{port}: time={ms} ms");
                 Summary = stats.ToString();
             }
         }
@@ -156,6 +188,8 @@ public sealed partial class PortPanel : ToolPanel
 
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private string _ports = "80, 443, 554, 8000, 37777, 4370";
+    /// <summary>Also read what each open port says (web server name, SSH/FTP greeting).</summary>
+    [ObservableProperty] private bool _readBanners = true;
 
     protected override async Task RunCoreAsync(CancellationToken ct)
     {
@@ -177,7 +211,8 @@ public sealed partial class PortPanel : ToolPanel
                 if (await NetTools.IsPortOpenAsync(target, port, 1500, ct))
                 {
                     lock (open) open.Add(port);
-                    Write($"{port,5}  open   {PortName(port)}");
+                    var banner = ReadBanners ? await NetQueries.GrabBannerAsync(target, port, ct) : null;
+                    Write($"{port,5}  open   {PortName(port)}{(banner is null ? "" : $"   {banner}")}");
                 }
             }
             finally
@@ -234,7 +269,7 @@ public sealed partial class WolPanel(Func<NetworkAdapterInfo?> adapter) : ToolPa
 
 public sealed partial class SubnetPanel : ToolPanel
 {
-    public override string Title => "Subnet calculator";
+    public override string Title => "Subnet calc";
 
     [ObservableProperty] private string _input = "192.168.1.64/24";
 

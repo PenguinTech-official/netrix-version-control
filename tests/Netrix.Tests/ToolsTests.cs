@@ -7,33 +7,33 @@ namespace Netrix.Tests;
 public class IpProfileTests
 {
     [Fact]
-    public void Static_profile_builds_netsh_commands_by_interface_index()
+    public void Static_profile_turns_dhcp_off_adds_the_address_and_checks_it()
     {
         var p = new IpProfile { Name = "Cams", Address = "192.168.1.250/24", Gateway = "192.168.1.1", Dns1 = "8.8.8.8", Dns2 = "1.1.1.1" };
-        var cmds = NicConfigurator.BuildCommands(12, p);
+        var s = NicConfigurator.BuildScript(12, p);
 
-        Assert.Equal(3, cmds.Count);
-        Assert.Equal(["interface", "ipv4", "set", "address", "name=12", "source=static", "address=192.168.1.250", "mask=255.255.255.0", "gateway=192.168.1.1"], cmds[0]);
-        Assert.Contains("address=8.8.8.8", cmds[1]);
-        Assert.Equal("add", cmds[2][2]);
-        Assert.Contains("index=2", cmds[2]);
+        Assert.Contains("$i = 12", s);
+        Assert.Contains("$dhcp = $false; $ip = '192.168.1.250'; $prefix = '24'; $mask = '255.255.255.0'; $gw = '192.168.1.1'; $dns = @('8.8.8.8','1.1.1.1')", s);
+        Assert.Contains("-Dhcp Disabled", s);
+        Assert.True(s.IndexOf("-Dhcp Disabled") < s.IndexOf("New-NetIPAddress"));
+        // Unplugged adapters get the saved settings written and the adapter restarted.
+        Assert.Contains("EnableDHCP 0", s);
+        Assert.Contains("Restart-NetAdapter", s);
+        Assert.Contains("did not keep $ip", s);
     }
 
     [Fact]
     public void Mask_form_and_no_gateway_or_dns()
     {
-        var p = new IpProfile { Name = "x", Address = "10.0.0.5 255.255.0.0" };
-        var cmds = NicConfigurator.BuildCommands(3, p);
-        Assert.Contains("mask=255.255.0.0", cmds[0]);
-        Assert.Contains("gateway=none", cmds[0]);
-        Assert.Contains("address=none", cmds[1]);
+        var s = NicConfigurator.BuildScript(3, new IpProfile { Name = "x", Address = "10.0.0.5 255.255.0.0" });
+        Assert.Contains("$ip = '10.0.0.5'; $prefix = '16'; $mask = '255.255.0.0'; $gw = ''; $dns = @()", s);
     }
 
     [Fact]
     public void Dhcp_profile()
     {
-        var cmds = NicConfigurator.BuildCommands(7, new IpProfile { Name = "Auto", UseDhcp = true });
-        Assert.All(cmds, c => Assert.Contains("source=dhcp", c));
+        var s = NicConfigurator.BuildScript(7, new IpProfile { Name = "Auto", UseDhcp = true });
+        Assert.Contains("$dhcp = $true; $ip = ''", s);
     }
 
     [Theory]
@@ -51,8 +51,8 @@ public class IpProfileTests
     }
 
     [Fact]
-    public void Invalid_profile_never_builds_commands() =>
-        Assert.Throws<ArgumentException>(() => NicConfigurator.BuildCommands(1, new IpProfile { Name = "x", Address = "nonsense" }));
+    public void Invalid_profile_never_builds_a_script() =>
+        Assert.Throws<ArgumentException>(() => NicConfigurator.BuildScript(1, new IpProfile { Name = "x", Address = "nonsense" }));
 
     [Fact]
     public void Default_profiles_are_valid() =>

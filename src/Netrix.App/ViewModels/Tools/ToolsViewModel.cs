@@ -13,12 +13,17 @@ public partial class ToolsViewModel : ObservableObject
 {
     private readonly SettingsStore _settings;
 
-    public ToolsViewModel(SettingsStore settings)
+    public ToolsViewModel(SettingsStore settings, VideoService video)
     {
         _settings = settings;
         foreach (var p in settings.Current.IpProfiles ?? [.. IpProfile.Defaults()]) Profiles.Add(p);
 
-        Panels = [new PingPanel(), new TracePanel(), new PortPanel(), new DnsPanel(), new WolPanel(() => SelectedAdapter), new SubnetPanel()];
+        Panels =
+        [
+            new PingPanel(), new PortPanel(), new StreamPanel(video), new TracePanel(), new DnsPanel(), new SnmpPanel(),
+            new PacketPanel(), new WolPanel(() => SelectedAdapter), new TrafficPanel(() => SelectedAdapter),
+            new TimePanel(), new WhoisPanel(), new SubnetPanel(),
+        ];
         _selectedPanel = Panels[0];
         RefreshAdapters();
     }
@@ -84,17 +89,17 @@ public partial class ToolsViewModel : ObservableObject
         var error = profile.Validate();
         if (error is not null) { Show(error, true); return; }
 
-        var answer = MessageBox.Show(
-            $"Change \"{adapter.Name}\" to:\n\n{profile.Summary}\n\nThe connection on this adapter will drop for a moment.",
-            "Change laptop IP", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK);
-        if (answer != MessageBoxResult.OK) return;
+        if (!Views.Dialog.Confirm($"Change \"{adapter.Name}\"?",
+                $"{profile.Summary}\n\nThe connection on this adapter will drop for a moment.", "Apply", Views.DialogKind.Question)) return;
 
         IsApplying = true;
         ApplyProfileCommand.NotifyCanExecuteChanged();
         try
         {
-            await NicConfigurator.ApplyAsync(adapter.InterfaceIndex, profile);
-            Show($"{adapter.Name} is now set to {profile.Name}.", false);
+            var result = await NicConfigurator.ApplyAsync(adapter.InterfaceIndex, profile);
+            Show(result.Connected || profile.UseDhcp
+                ? $"{adapter.Name} is now set to {profile.Summary}."
+                : $"{adapter.Name} is set to {profile.Summary}. It isn't connected, so the address goes live when you plug in the cable.", false);
             await Task.Delay(profile.UseDhcp ? 3000 : 1000); // let Windows settle before re-reading
         }
         catch (InvalidOperationException ex)
@@ -103,7 +108,7 @@ public partial class ToolsViewModel : ObservableObject
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            Show($"Couldn't run netsh: {ex.Message}", true);
+            Show($"Couldn't run PowerShell: {ex.Message}", true);
         }
         finally
         {
@@ -185,8 +190,7 @@ public partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private void DeleteProfile(IpProfile profile)
     {
-        if (MessageBox.Show($"Delete the IP profile \"{profile.Name}\"?", "Delete profile",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!Views.Dialog.Confirm($"Delete the profile \"{profile.Name}\"?", "The saved IP settings are removed from the list.", "Delete", Views.DialogKind.Danger)) return;
         Profiles.Remove(profile);
         Persist();
     }
@@ -209,6 +213,12 @@ public partial class ToolsViewModel : ObservableObject
 
     [ObservableProperty] private ToolPanel _selectedPanel;
 
+    /// <summary>Stops any video when you leave the stream tool.</summary>
+    partial void OnSelectedPanelChanged(ToolPanel? oldValue, ToolPanel newValue)
+    {
+        if (oldValue is StreamPanel s && newValue != s) s.StopVideoCommand.Execute(null);
+    }
+
     /// <summary>Opens a tool with a host already filled in (used from the scanner later).</summary>
     public void UseHost(string host)
     {
@@ -219,6 +229,9 @@ public partial class ToolsViewModel : ObservableObject
                 case PingPanel ping: ping.Host = host; break;
                 case TracePanel trace: trace.Host = host; break;
                 case PortPanel port: port.Host = host; break;
+                case StreamPanel stream: stream.Host = host; break;
+                case SnmpPanel snmp: snmp.Host = host; break;
+                case PacketPanel packet: packet.Host = host; break;
             }
         }
     }

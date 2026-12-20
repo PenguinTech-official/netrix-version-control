@@ -53,13 +53,15 @@ public partial class ScannerViewModel : ObservableObject
     private readonly AppState _app;
     private readonly SiteRepository _sites;
     private readonly SettingsStore _settings;
+    private readonly ActivityLog _activity;
     private readonly ConcurrentDictionary<DiscoveredDevice, bool> _pending = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<DiscoveredDevice, DeviceRow> _rows = new(ReferenceEqualityComparer.Instance);
     private readonly DispatcherTimer _flush;
     private CancellationTokenSource? _cts;
 
-    public ScannerViewModel(OuiService oui, TempIpManager tempIps, AppState app, SiteRepository sites, SettingsStore settings)
+    public ScannerViewModel(OuiService oui, TempIpManager tempIps, AppState app, SiteRepository sites, SettingsStore settings, ActivityLog activity)
     {
+        _activity = activity;
         _oui = oui;
         _tempIps = tempIps;
         _app = app;
@@ -81,6 +83,9 @@ public partial class ScannerViewModel : ObservableObject
 
     public string Title => "Network scanner";
 
+    /// <summary>When the last scan finished (null before the first one this session).</summary>
+    [ObservableProperty] private DateTime? _lastScanAt;
+
     public ObservableCollection<NetworkAdapterInfo> Adapters { get; } = [];
     [ObservableProperty] private NetworkAdapterInfo? _selectedAdapter;
 
@@ -93,6 +98,7 @@ public partial class ScannerViewModel : ObservableObject
     [ObservableProperty] private bool _usePorts = true;
     [ObservableProperty] private bool _useDhcp = true;
     [ObservableProperty] private bool _usePassive = true;
+    [ObservableProperty] private bool _useUpnp = true;
 
     [ObservableProperty] private bool _npcapAvailable;
 
@@ -122,26 +128,107 @@ public partial class ScannerViewModel : ObservableObject
     public int DeviceCount => Devices.Count;
     public int SeriesCount => Subnets.Count(s => s.Seen.DeviceCount > 0 || s.Seen.HasDhcpServer);
     public int ConflictCount => Conflicts.Count(c => c.Conflict.Severity != ConflictSeverity.Info);
-    public int CameraCount => Devices.Count(d => d.Device.Kind is DeviceKind.IpCamera or DeviceKind.Nvr or DeviceKind.Dvr);
-    public int BiometricCount => Devices.Count(d => d.Device.Kind == DeviceKind.Biometric);
+    public int CameraCount => Devices.Count(d => Family(d.Kind) == "Cameras");
+    public int BiometricCount => Devices.Count(d => Family(d.Kind) == "Access");
+    public int NetworkCount => Devices.Count(d => Family(d.Kind) == "Network");
+    public int ComputerCount => Devices.Count(d => Family(d.Kind) == "Computers");
+    public int IotOtherCount => Devices.Count(d => Family(d.Kind) == "IoT");
+    public int OtherSeriesCount => Devices.Count(d => !d.Device.IsOnLocalSubnet);
+    public int VisibleCount => DevicesView.Cast<object>().Count();
 
-    partial void OnFilterTextChanged(string value) => DevicesView.Refresh();
-    partial void OnFilterModeChanged(string value) => DevicesView.Refresh();
+    /// <summary>Filter chip a device kind falls under.</summary>
+    public static string Family(DeviceKind kind) => kind switch
+    {
+        DeviceKind.IpCamera or DeviceKind.Nvr or DeviceKind.Dvr => "Cameras",
+        DeviceKind.Biometric => "Access",
+        DeviceKind.Router or DeviceKind.Switch or DeviceKind.AccessPoint or DeviceKind.Firewall => "Network",
+        DeviceKind.Computer => "Computers",
+        _ => "IoT",
+    };
+
+    // ---- Side drawer: device details, IP series or conflicts ---------------------------
+
+    /// <summary>What the drawer shows: "device", "series", "conflicts", or null when closed.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsDrawerOpen))] private string? _drawer;
+    public bool IsDrawerOpen => Drawer is not null;
+
+    public ObservableCollection<DeviceAction> Actions { get; } = [];
+
+    /// <summary>Raised for actions another page handles (ping, traceroute, open in Cameras…). Set by the main view model.</summary>
+    public Action<string, DeviceRow>? ActionRequested { get; set; }
+
+    partial void OnSelectedDeviceChanged(DeviceRow? value)
+    {
+        Actions.Clear();
+        if (value is null)
+        {
+            if (Drawer == "device") Drawer = null;
+            return;
+        }
+        foreach (var a in DeviceAction.For(value)) Actions.Add(a);
+        Drawer = "device";
+    }
 
     [RelayCommand]
-    private void SetFilter(string mode) => FilterMode = mode;
+    private void CloseDrawer()
+    {
+        Drawer = null;
+        SelectedDevice = null;
+    }
+
+    [RelayCommand]
+    private void ShowSeries()
+    {
+        SelectedDevice = null;
+        Drawer = Drawer == "series" ? null : "series";
+    }
+
+    [RelayCommand]
+    private void ShowConflicts()
+    {
+        SelectedDevice = null;
+        Drawer = Drawer == "conflicts" ? null : "conflicts";
+    }
+
+    [RelayCommand]
+    private void RunAction(DeviceAction? action)
+    {
+        if (action is null || SelectedDevice is not { } row) return;
+        switch (action.Key)
+        {
+            case "web": OpenWeb(); break;
+            case "rdp": Shell.Run("mstsc.exe", $"/v:{row.Ip}"); break;
+            case "ssh": Shell.Run("cmd.exe", $"/k ssh admin@{row.Ip}"); break;
+            case "telnet": Shell.Run("cmd.exe", $"/k telnet {row.Ip}"); break;
+            case "copyip": CopyIp(); break;
+            case "copymac": CopyMac(); break;
+            default: ActionRequested?.Invoke(action.Key, row); break;
+        }
+    }
+
+    partial void OnFilterTextChanged(string value) { DevicesView.Refresh(); OnPropertyChanged(nameof(VisibleCount)); }
+    partial void OnFilterModeChanged(string value) { DevicesView.Refresh(); OnPropertyChanged(nameof(VisibleCount)); }
+
+    /// <summary>Tile click: filter by that family; clicking the active tile again shows all.</summary>
+    [RelayCommand]
+    private void SetFilter(string mode) => FilterMode = FilterMode == mode ? "All" : mode;
 
     private bool Matches(DeviceRow row)
     {
         if (FilterMode == "Other" && row.Device.IsOnLocalSubnet) return false;
         if (FilterMode == "Conflicts" && row.State is RowState.Normal or RowState.OtherSeries) return false;
+        if (FilterMode is "Cameras" or "Access" or "Network" or "Computers" or "IoT" && Family(row.Kind) != FilterMode) return false;
         if (string.IsNullOrWhiteSpace(FilterText)) return true;
         var f = FilterText.Trim();
         return row.Ip.Contains(f, StringComparison.OrdinalIgnoreCase)
             || row.Mac.Contains(f, StringComparison.OrdinalIgnoreCase)
             || row.BrandModel.Contains(f, StringComparison.OrdinalIgnoreCase)
             || row.Serial.Contains(f, StringComparison.OrdinalIgnoreCase)
-            || row.KindText.Contains(f, StringComparison.OrdinalIgnoreCase);
+            || row.KindText.Contains(f, StringComparison.OrdinalIgnoreCase)
+            || row.NameText.Contains(f, StringComparison.OrdinalIgnoreCase)
+            || row.Manufacturer.Contains(f, StringComparison.OrdinalIgnoreCase)
+            || (row.Hostname?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)
+            || row.Device.OpenPorts.Any(p => p.ToString() == f);
     }
 
     [RelayCommand]
@@ -187,6 +274,7 @@ public partial class ScannerViewModel : ObservableObject
         if (UsePorts) methods |= ScanMethods.PortScan;
         if (UseDhcp) methods |= ScanMethods.Dhcp;
         if (UsePassive) methods |= ScanMethods.Passive;
+        if (UseUpnp) methods |= ScanMethods.Upnp;
 
         Devices.Clear();
         _rows.Clear();
@@ -195,6 +283,7 @@ public partial class ScannerViewModel : ObservableObject
         Conflicts.Clear();
         WarningsText = null;
         SelectedDevice = null;
+        Drawer = null;
         RaiseCounts();
 
         _cts = new CancellationTokenSource();
@@ -218,14 +307,18 @@ public partial class ScannerViewModel : ObservableObject
             }, _cts.Token));
 
             FlushPending();
+            AddThisComputer();
             ApplyResult(result);
             StatusText = (_cts.IsCancellationRequested ? "Stopped. " : "") +
                          $"{result.Devices.Count} devices in {result.Duration.TotalSeconds:F0} s" +
                          (result.NpcapUsed ? " · Npcap used" : "");
+            LastScanAt = DateTime.Now;
+            LogScan(result.Devices.Count, _cts.IsCancellationRequested);
         }
         catch (Exception ex)
         {
             StatusText = $"Scan failed: {ex.Message}";
+            _activity.Add(ActivityKind.Danger, $"Scan failed: {ex.Message}");
         }
         finally
         {
@@ -234,6 +327,28 @@ public partial class ScannerViewModel : ObservableObject
             _cts.Dispose();
             _cts = null;
         }
+    }
+
+    /// <summary>One line for the scan, then one per kind of security device found and one for IP conflicts.</summary>
+    private void LogScan(int count, bool stopped)
+    {
+        var ranges = Subnets.Where(s => s.Seen.DeviceCount > 0).Select(s => s.Cidr).Take(2).ToList();
+        var where = ranges.Count == 0 ? "" : $" ({string.Join(", ", ranges)}{(Subnets.Count(s => s.Seen.DeviceCount > 0) > 2 ? ", …" : "")})";
+        _activity.Add(stopped ? ActivityKind.Warning : ActivityKind.Success, $"Network scan {(stopped ? "stopped" : "completed")}{where} · {count} devices");
+
+        void Found(string label, Func<DeviceKind, bool> kind)
+        {
+            var hits = Devices.Where(d => kind(d.Device.Kind)).ToList();
+            if (hits.Count == 0) return;
+            var brands = hits.Select(h => h.Device.Brand).Where(b => !string.IsNullOrWhiteSpace(b)).Distinct().Take(3).ToList();
+            var first = hits.Count == 1 ? hits[0].Title : $"{hits.Count} devices";
+            _activity.Add(ActivityKind.Info, $"{label} found: {first}" + (hits.Count > 1 && brands.Count > 0 ? $" ({string.Join(", ", brands)})" : ""));
+        }
+        Found("CCTV", k => k is DeviceKind.IpCamera or DeviceKind.Nvr or DeviceKind.Dvr);
+        Found("Biometric", k => k == DeviceKind.Biometric);
+        Found("Alarm panel", k => k == DeviceKind.AlarmPanel);
+        Found("Firewall", k => k == DeviceKind.Firewall);
+        if (ConflictCount > 0) _activity.Add(ActivityKind.Warning, $"{ConflictCount} IP conflict{(ConflictCount == 1 ? "" : "s")} found in the last scan");
     }
 
     private bool CanStop() => IsScanning;
@@ -261,8 +376,38 @@ public partial class ScannerViewModel : ObservableObject
         RaiseCounts();
     }
 
+    /// <summary>Adds the PC running the scan, which no probe reports, tagged "you".</summary>
+    /// <summary>Fills the list with sample devices ("Netrix --demo") so every page can be tried without a site.</summary>
+    public void LoadDemo()
+    {
+        Devices.Clear();
+        foreach (var d in Netrix.Discovery.Model.DemoDevices.Create())
+            Devices.Add(new DeviceRow(d) { Tag = d.Kind == Netrix.Core.Models.DeviceKind.Router ? "gateway" : null });
+        AddThisComputer();
+        RaiseCounts();
+        StatusText = "Demo mode: sample devices, not a real scan. Start a scan to replace them.";
+    }
+
+    private void AddThisComputer()
+    {
+        if (SelectedAdapter?.PrimaryAddress is not { } ip || Devices.Any(d => d.Device.Ip.Equals(ip))) return;
+        int[] ports;
+        try
+        {
+            ports = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners()
+                .Where(e => e.Address.Equals(System.Net.IPAddress.Any) || e.Address.Equals(ip))
+                .Select(e => e.Port).Where(p => p < 49152).Distinct().Order().ToArray();
+        }
+        catch (System.Net.NetworkInformation.NetworkInformationException) { ports = []; }
+        var device = DiscoveredDevice.ForThisComputer(ip, SelectedAdapter.Mac, Environment.MachineName, ports);
+        var row = new DeviceRow(device) { IsThisComputer = true, Tag = "you" };
+        _rows[device] = row;
+        Devices.Add(row);
+    }
+
     private void UpdateRowTag(DeviceRow row)
     {
+        if (row.IsThisComputer) return;
         if (row.State == RowState.Conflict) return; // set from conflict results
         var gateway = SelectedAdapter?.Gateways.Any(g => g.Equals(row.Device.Ip)) == true;
         if (row.Device.Ip.GetAddressBytes() is [169, 254, ..])
@@ -278,7 +423,7 @@ public partial class ScannerViewModel : ObservableObject
         else
         {
             row.State = RowState.Normal;
-            row.Tag = gateway ? "Gateway" : null;
+            row.Tag = gateway ? "gateway" : null;
         }
     }
 
@@ -319,6 +464,11 @@ public partial class ScannerViewModel : ObservableObject
         OnPropertyChanged(nameof(ConflictCount));
         OnPropertyChanged(nameof(CameraCount));
         OnPropertyChanged(nameof(BiometricCount));
+        OnPropertyChanged(nameof(NetworkCount));
+        OnPropertyChanged(nameof(ComputerCount));
+        OnPropertyChanged(nameof(IotOtherCount));
+        OnPropertyChanged(nameof(OtherSeriesCount));
+        OnPropertyChanged(nameof(VisibleCount));
     }
 
     private void AddTempIp(Ipv4Subnet subnet)
@@ -410,7 +560,7 @@ public partial class ScannerViewModel : ObservableObject
             StatusText = "Create or choose a site first (Sites & vault), then save the scan to it.";
             return;
         }
-        var (added, updated) = await _sites.UpsertDevicesAsync(site.Id, Devices.Select(d => d.ToEntity()).ToList());
+        var (added, updated) = await _sites.UpsertDevicesAsync(site.Id, Devices.Where(d => !d.IsThisComputer).Select(d => d.ToEntity()).ToList());
         StatusText = $"Saved to {site.Name}: {added} new, {updated} updated.";
     }
 

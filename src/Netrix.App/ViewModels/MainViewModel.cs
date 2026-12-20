@@ -12,9 +12,17 @@ public partial class MainViewModel : ObservableObject
     private readonly Cameras.CamerasViewModel _cameras;
     private readonly Biometrics.BiometricsViewModel _biometrics;
     private readonly Alarm.AlarmViewModel _alarm;
+    private readonly MonitorViewModel _monitor;
+    private readonly DashboardViewModel _dashboard;
+    private readonly NetworkViewModel _network;
+    private readonly ServersViewModel _servers;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard,
+        NetworkViewModel network, ServersViewModel servers)
     {
+        _network = network;
+        _servers = servers;
+        _dashboard = dashboard;
         App = app;
         _scanner = scanner;
         _sites = sites;
@@ -23,11 +31,78 @@ public partial class MainViewModel : ObservableObject
         _cameras = cameras;
         _biometrics = biometrics;
         _alarm = alarm;
+        _monitor = monitor;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
+        _dashboard.Navigate = page => SelectedItem = NavItems.First(n => n.Page == page);
+        _dashboard.AddTool("Network", "Scanner", Icons.Search, "#1E88F5", _scanner);
+        _dashboard.AddTool("Network", "Monitor", Icons.Pulse, "#0EA5A4", _monitor);
+        _dashboard.AddTool("CCTV &", "NVR tools", Icons.Camera, "#16A34A", _cameras);
+        _dashboard.AddTool("Biometric", "& access", Icons.Biometric, "#7C5CE6", _biometrics);
+        _dashboard.AddTool("Alarm", "& IoT", Icons.Bell, "#F08A24", _alarm);
+        _dashboard.AddTool("IP & adapter", "tools", Icons.Adapter, "#2F4FB8", _tools);
+        _dashboard.IsActive = true;
+        _scanner.ActionRequested = OnDeviceAction;
+        var monitorNav = NavItems.First(n => n.Page == _monitor);
+        _monitor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MonitorViewModel.OfflineCount))
+                monitorNav.Badge = _monitor.OfflineCount > 0 ? _monitor.OfflineCount.ToString() : null;
+        };
     }
 
     public AppState App { get; }
+
+    private void Go(object page) => SelectedItem = NavItems.First(n => n.Page == page);
+
+    /// <summary>Quick actions from the scanner's device drawer that open another page.</summary>
+    private void OnDeviceAction(string key, DeviceRow row)
+    {
+        switch (key)
+        {
+            case "cameras": _cameras.AddHost = row.Ip; _cameras.AddDeviceCommand.Execute(null); Go(_cameras); break;
+            case "biometrics": _biometrics.AddHost = row.Ip; _biometrics.AddDeviceCommand.Execute(null); Go(_biometrics); break;
+            case "alarm": _alarm.AddHost = row.Ip; _alarm.AddDeviceCommand.Execute(null); Go(_alarm); break;
+            case "watch":
+                _monitor.AddText = $"{row.Ip} {(row.NameText == "–" ? row.Manufacturer : row.NameText)}";
+                _monitor.AddCommand.Execute(null);
+                if (_monitor.StartCommand.CanExecute(null)) _monitor.StartCommand.Execute(null);
+                Go(_monitor);
+                break;
+            case "stream" or "snmp" or "packet":
+            {
+                _tools.UseHost(row.Ip);
+                Tools.ToolPanel tool = key switch
+                {
+                    "stream" => _tools.Panels.OfType<Tools.StreamPanel>().First(),
+                    "snmp" => _tools.Panels.OfType<Tools.SnmpPanel>().First(),
+                    _ => _tools.Panels.OfType<Tools.PacketPanel>().First(),
+                };
+                if (tool is Tools.StreamPanel stream) stream.Brand = row.Device.Brand;
+                _tools.SelectedPanel = tool;
+                Go(_tools);
+                if (tool is Tools.SnmpPanel && tool.RunCommand.CanExecute(null)) tool.RunCommand.Execute(null);
+                break;
+            }
+            case "ping" or "ports" or "trace" or "dns" or "wol":
+                _tools.UseHost(row.Ip);
+                Tools.ToolPanel panel = key switch
+                {
+                    "ping" => _tools.Panels.OfType<Tools.PingPanel>().First(),
+                    "ports" => _tools.Panels.OfType<Tools.PortPanel>().First(),
+                    "trace" => _tools.Panels.OfType<Tools.TracePanel>().First(),
+                    "dns" => _tools.Panels.OfType<Tools.DnsPanel>().First(),
+                    _ => _tools.Panels.OfType<Tools.WolPanel>().First(),
+                };
+                if (panel is Tools.DnsPanel dns) dns.Query = row.Ip;
+                if (panel is Tools.WolPanel wol) wol.Mac = row.Mac;
+                if (panel is Tools.PingPanel ping) ping.Continuous = true;
+                _tools.SelectedPanel = panel;
+                Go(_tools);
+                if (key != "wol" && panel.RunCommand.CanExecute(null)) panel.RunCommand.Execute(null);
+                break;
+        }
+    }
 
     public IReadOnlyList<NavItem> NavItems { get; }
 
@@ -37,6 +112,8 @@ public partial class MainViewModel : ObservableObject
 
     public object CurrentPage => SelectedItem.Page;
 
+    partial void OnSelectedItemChanged(NavItem value) => _dashboard.IsActive = value.Page == _dashboard;
+
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
 
@@ -44,13 +121,18 @@ public partial class MainViewModel : ObservableObject
 
     private List<NavItem> BuildNavigation() =>
     [
+        new("OVERVIEW", "Dashboard", Icons.Home, _dashboard),
+
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
+        new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
+        new("DISCOVER", "Wi-Fi & internet", Icons.Wifi, _network),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
         new("DEVICES", "Biometrics", Icons.Biometric, _biometrics),
         new("DEVICES", "Alarm & IoT", Icons.Bell, _alarm),
 
+        new("MANAGE", "Servers", Icons.Server, _servers),
         new("MANAGE", "Sites & vault", Icons.Building, _sites),
         new("MANAGE", "Settings", Icons.Settings, _settings),
     ];
@@ -60,6 +142,11 @@ public partial class MainViewModel : ObservableObject
 internal static class Icons
 {
     public const string Scanner = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,12 L17,7 M7.5,12 A4.5,4.5 0 0 0 16.5,12";
+    public const string Wifi = "M2,9 A14,14 0 0 1 22,9 M5.5,12.5 A9,9 0 0 1 18.5,12.5 M9,16 A4,4 0 0 1 15,16 M12,19.5 H12.01";
+    public const string Server = "M4,4 H20 V10 H4 Z M4,14 H20 V20 H4 Z M7.5,7 H8.5 M7.5,17 H8.5";
+    public const string Home = "M3,11 L12,3 L21,11 M5,9.5 V21 H10 V15 H14 V21 H19 V9.5";
+    public const string Search = "M4,10 A6,6 0 1 0 16,10 A6,6 0 1 0 4,10 M14.5,14.5 L20,20";
+    public const string Pulse = "M3,12 H7 L10,5 L14,19 L17,12 H21";
     public const string Adapter = "M4,6 H20 V14 H4 Z M8,18 H16 M12,14 V18";
     public const string Camera = "M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14";
     public const string Biometric = "M12,11 V14 M8,9 A4,4 0 0 1 16,9 V13 M5,10 A7,7 0 0 1 19,10 V13 M9,13 V15 A3,3 0 0 0 15,15";

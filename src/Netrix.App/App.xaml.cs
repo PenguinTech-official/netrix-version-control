@@ -24,10 +24,9 @@ public partial class App : Application
 
         if (!Elevation.IsAdministrator())
         {
-            MessageBox.Show(
+            Views.Dialog.Show("Administrator rights needed",
                 "Netrix needs Administrator rights to scan networks and change adapter IPs.\n\n" +
-                "Right-click Netrix and choose \"Run as administrator\".",
-                "Netrix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Right-click Netrix and choose \"Run as administrator\".", Views.DialogKind.Warning, "Close");
             Shutdown(1);
             return;
         }
@@ -51,10 +50,15 @@ public partial class App : Application
                 services.AddSingleton<OuiService>();
                 services.AddSingleton(_ => new TempIpManager(Path.Combine(AppPaths.DataDirectory, "temp-ips.json")));
                 services.AddSingleton<ScannerViewModel>();
+                services.AddSingleton<MonitorViewModel>();
+                services.AddSingleton<ActivityLog>();
+                services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<SitesViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<ViewModels.Tools.ToolsViewModel>();
                 services.AddSingleton<VideoService>();
+                services.AddSingleton<NetworkViewModel>();
+                services.AddSingleton<ServersViewModel>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
@@ -74,6 +78,7 @@ public partial class App : Application
 
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
+        if (e.Args.Contains("--demo")) _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();
     }
 
     private void StartAutoLock()
@@ -98,6 +103,8 @@ public partial class App : Application
             _host.Services.GetService<VaultService>()?.Lock();
             try { _host.Services.GetService<TempIpManager>()?.RemoveAll(); }
             catch (Exception) { /* best effort on exit; retried at next start */ }
+            var servers = _host.Services.GetService<ServersViewModel>();
+            if (servers is not null) await servers.StopAllAsync();
             await _host.StopAsync(TimeSpan.FromSeconds(3));
             _host.Dispose();
         }
@@ -106,8 +113,7 @@ public partial class App : Application
 
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show($"Unexpected error:\n\n{e.Exception.Message}", "Netrix",
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        Views.Dialog.Show("Something went wrong", e.Exception.Message, Views.DialogKind.Danger);
         e.Handled = true;
     }
 }

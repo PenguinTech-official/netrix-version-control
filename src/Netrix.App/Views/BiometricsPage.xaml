@@ -19,11 +19,11 @@
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="12,0" />
         </Style>
         <Style x:Key="SmallPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="14,0" />
         </Style>
         <Style x:Key="Key" TargetType="TextBlock" BasedOn="{StaticResource SubText}">
@@ -41,7 +41,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
-                                BorderThickness="1" CornerRadius="8" Padding="14,7" Margin="0,0,8,0">
+                                BorderThickness="1" CornerRadius="8" Padding="10,5" Margin="0,0,6,0">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -60,24 +60,24 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid Margin="18,12,18,12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="300" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ================= Device list ================= -->
-        <DockPanel Grid.Column="0" Margin="0,0,20,0">
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshTargetsCommand}" />
-                <TextBlock Text="Biometrics" Style="{StaticResource PageTitle}" FontSize="24" />
+        <DockPanel Grid.Column="0" Margin="0,0,12,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button AutomationProperties.Name="Reload the list" ToolTip="Reload the list" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding RefreshTargetsCommand}" />
+                <TextBlock Text="Biometrics" Style="{StaticResource PageTitle}" FontSize="19" />
             </DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="8,0,0,0" />
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button AutomationProperties.Name="Add this device" ToolTip="Add this device" v:Ui.Icon="{StaticResource I.Plus}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
                 <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                          ToolTip="Type an IP to add a device that isn't in the list" AutomationProperties.Name="Add device by IP" />
             </DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,7"
                        Visibility="{Binding HasTargets, Converter={StaticResource Hidden}}"
                        Text="No eSSL / ZKTeco devices yet. Run a scan (they answer on port 4370), choose a site with saved devices, or type an IP above." />
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
@@ -92,16 +92,16 @@
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border x:Name="Bd" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="10" Padding="10,9" Margin="0,0,0,8">
+                                            CornerRadius="10" Padding="9,6" Margin="0,0,0,8">
                                         <ContentPresenter />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -126,7 +126,7 @@
                                 <Setter TargetName="St" Property="Foreground" Value="{StaticResource SuccessBrush}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding StatusOk}" Value="False">
-                                <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                                <Setter TargetName="St" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
@@ -137,14 +137,14 @@
         <!-- ================= Right side ================= -->
         <DockPanel Grid.Column="1">
             <!-- SDK missing -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12" BorderBrush="#7A5A1E"
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,8" BorderBrush="{StaticResource WarnBorderBrush}"
                     Visibility="{Binding SdkMissing, Converter={StaticResource Visible}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Install ZKTeco SDK" Style="{StaticResource SmallPrimary}" Command="{Binding InstallSdkCommand}" Margin="0,0,8,0" />
-                        <Button Content="Use SDK from folder…" Style="{StaticResource Small}" Command="{Binding InstallSdkFromFolderCommand}" />
+                        <Button v:Ui.Icon="{StaticResource I.Download}" Content="Install ZKTeco SDK" Style="{StaticResource SmallPrimary}" Command="{Binding InstallSdkCommand}" Margin="0,0,6,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Download}" Content="Use SDK from folder…" Style="{StaticResource Small}" Command="{Binding InstallSdkFromFolderCommand}" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,16,0">
+                    <StackPanel Margin="0,0,10,0">
                         <TextBlock Text="{Binding Sdk.Summary}" Style="{StaticResource H2}" Margin="0,0,0,4" />
                         <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="12.5"
                                    Text="Netrix uses ZKTeco's standalone SDK for eSSL / ZKTeco devices. Install downloads ZKTeco's official 32-bit SDK from ZKTeco's GitHub, checks every file, and registers it (about 1 MB). Or choose a newer SDK folder from your dealer." />
@@ -154,43 +154,43 @@
             </Border>
 
             <!-- Connection bar -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12">
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,8">
                 <StackPanel>
                     <WrapPanel>
-                        <StackPanel Width="170" Margin="0,0,10,8">
+                        <StackPanel Width="170" Margin="0,0,8,6">
                             <TextBlock Text="IP address" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Device IP" />
                         </StackPanel>
-                        <StackPanel Width="80" Margin="0,0,10,8">
+                        <StackPanel Width="80" Margin="0,0,8,6">
                             <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding Port}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Port" />
                         </StackPanel>
-                        <StackPanel Width="230" Margin="0,0,10,8">
+                        <StackPanel Width="230" Margin="0,0,8,6">
                             <TextBlock Text="Comm Key" Style="{StaticResource FieldLabel}" />
                             <ComboBox ItemsSource="{Binding CredentialChoices}" SelectedItem="{Binding SelectedCredential}" AutomationProperties.Name="Saved Comm Key" />
                         </StackPanel>
-                        <StackPanel Width="110" Margin="0,0,10,8" Visibility="{Binding IsTypingCommKey, Converter={StaticResource Visible}}">
+                        <StackPanel Width="110" Margin="0,0,8,6" Visibility="{Binding IsTypingCommKey, Converter={StaticResource Visible}}">
                             <TextBlock Text="Key (blank = 0)" Style="{StaticResource FieldLabel}" />
                             <PasswordBox x:Name="CommKeyBox" PasswordChanged="CommKeyBox_PasswordChanged" AutomationProperties.Name="Comm Key" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
-                            <Button Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="36" Padding="18,0" IsDefault="True" />
-                            <Button Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="8,0,0,0"
+                            <Button v:Ui.Icon="{StaticResource I.Plug}" Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="30" Padding="13,0" IsDefault="True" />
+                            <Button AutomationProperties.Name="Disconnect" ToolTip="Disconnect" v:Ui.Icon="{StaticResource I.Power}" Style="{StaticResource IconButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
                                     Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </WrapPanel>
                     <TextBlock Text="{Binding Sdk.Summary}" Style="{StaticResource SubText}" FontSize="11.5" Margin="0,0,0,4"
                                Visibility="{Binding Sdk.Installed, Converter={StaticResource Visible}}" />
                     <ProgressBar IsIndeterminate="{Binding IsBusy}" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}" Margin="0,2,0,6" />
-                    <Border Padding="12,8" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
+                    <Border Padding="10,6" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="#10202E" />
-                                <Setter Property="BorderBrush" Value="#1F4260" />
+                                <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                                        <Setter Property="Background" Value="#2A1414" />
-                                        <Setter Property="BorderBrush" Value="#5A2424" />
+                                        <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -202,7 +202,7 @@
 
             <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Sections}" SelectedValuePath="Section" SelectedValue="{Binding Section}"
                      DisplayMemberPath="Label" ItemContainerStyle="{StaticResource Tab}" Background="Transparent" BorderThickness="0"
-                     Margin="0,0,0,12" AutomationProperties.Name="Sections">
+                     Margin="0,0,0,8" AutomationProperties.Name="Sections">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
@@ -222,13 +222,13 @@
                     <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" VerticalAlignment="Top">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="10" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource Panel}" VerticalAlignment="Top">
                             <StackPanel>
-                                <TextBlock Text="{Binding Info.Model}" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Info.Brand}" Style="{StaticResource SubText}" Margin="0,0,0,10" />
+                                <TextBlock Text="{Binding Info.Model}" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Info.Brand}" Style="{StaticResource SubText}" Margin="0,0,0,7" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -251,8 +251,8 @@
                                     <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding DeviceTimeText}" Style="{StaticResource Val}" />
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <Button Content="Sync time to this PC" Style="{StaticResource SmallPrimary}" Command="{Binding SyncTimeCommand}" Margin="0,0,8,0" />
-                                    <Button Content="Restart" Style="{StaticResource Small}" Command="{Binding RestartCommand}" Foreground="{StaticResource DangerBrush}" />
+                                    <Button v:Ui.Icon="{StaticResource I.Clock}" Content="Sync time to this PC" Style="{StaticResource SmallPrimary}" Command="{Binding SyncTimeCommand}" Margin="0,0,6,0" />
+                                    <Button v:Ui.Icon="{StaticResource I.Power}" Content="Restart" Style="{StaticResource Small}" Command="{Binding RestartCommand}" Foreground="{StaticResource DangerBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -270,12 +270,12 @@
                     <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="10" />
                             <ColumnDefinition Width="270" />
                         </Grid.ColumnDefinitions>
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Small}" Command="{Binding LoadUsersCommand}" Margin="8,0,0,0" />
+                                <Button AutomationProperties.Name="Reload" ToolTip="Reload" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding LoadUsersCommand}" Margin="6,0,0,0" />
                                 <TextBox Text="{Binding UserFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search users"
                                          ToolTip="Search by ID, name or card" />
                             </DockPanel>
@@ -290,7 +290,7 @@
                                                 <TextBlock x:Name="R" Text="{Binding Role}" />
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsAdmin}" Value="True">
-                                                        <Setter TargetName="R" Property="Foreground" Value="#F5C46B" />
+                                                        <Setter TargetName="R" Property="Foreground" Value="{StaticResource WarnTextBrush}" />
                                                         <Setter TargetName="R" Property="FontWeight" Value="SemiBold" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
@@ -304,7 +304,7 @@
                         </DockPanel>
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <Button DockPanel.Dock="Right" Content="New" Style="{StaticResource Small}" Command="{Binding NewUserCommand}" />
@@ -320,19 +320,19 @@
                                         <TextBox Text="{Binding EditCard, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" Margin="0,0,0,8" AutomationProperties.Name="Card number" />
                                         <TextBlock Text="Password (digits)" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding EditPassword, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" Margin="0,0,0,8" AutomationProperties.Name="User password" />
-                                        <CheckBox Content="Enabled" IsChecked="{Binding EditEnabled}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                                        <CheckBox Content="Enabled" IsChecked="{Binding EditEnabled}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,7" />
                                         <StackPanel Orientation="Horizontal">
-                                            <Button Content="Save to device" Style="{StaticResource SmallPrimary}" Command="{Binding SaveUserCommand}" Margin="0,0,8,0" />
-                                            <Button Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteUserCommand}" Foreground="{StaticResource DangerBrush}" />
+                                            <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save to device" Style="{StaticResource SmallPrimary}" Command="{Binding SaveUserCommand}" Margin="0,0,6,0" />
+                                            <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteUserCommand}" Foreground="{StaticResource DangerBrush}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                                     <StackPanel>
                                         <TextBlock Text="Enrol fingerprint" Style="{StaticResource H2}" />
                                         <TextBlock Text="For the selected user. The person scans at the device." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8" />
                                         <ComboBox ItemsSource="{Binding Fingers}" SelectedIndex="{Binding EnrollFinger}" Margin="0,0,0,8" AutomationProperties.Name="Finger" />
-                                        <Button Content="Start enrolment" Style="{StaticResource Small}" Command="{Binding EnrollFingerCommand}" HorizontalAlignment="Left" />
+                                        <Button v:Ui.Icon="{StaticResource I.Users}" Content="Start enrolment" Style="{StaticResource Small}" Command="{Binding EnrollFingerCommand}" HorizontalAlignment="Left" />
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Panel}">
@@ -352,31 +352,31 @@
                 <!-- ===== Copy & backup ===== -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Copy}">
                     <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="Copy users to other devices" Style="{StaticResource H2}" />
-                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,7"
                                            Text="Copies every user (name, role, card, password) from this device to the ticked devices, for adding a door or replacing a machine. Fingerprints and faces only copy between devices that use the same format; Netrix checks and tells you which must be enrolled again." />
-                                <WrapPanel Margin="0,0,0,10">
-                                    <CheckBox Content="Fingerprints" IsChecked="{Binding CopyFingers}" Style="{StaticResource ChipCheckBox}" Margin="0,0,8,0" />
+                                <WrapPanel Margin="0,0,0,7">
+                                    <CheckBox Content="Fingerprints" IsChecked="{Binding CopyFingers}" Style="{StaticResource ChipCheckBox}" Margin="0,0,6,0" />
                                     <CheckBox Content="Faces" IsChecked="{Binding CopyFaces}" Style="{StaticResource ChipCheckBox}" />
                                 </WrapPanel>
-                                <Button Content="Copy to ticked devices" Style="{StaticResource SmallPrimary}" Command="{Binding CopyToTickedCommand}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding CopyReport}" TextWrapping="Wrap" Margin="0,12,0,0" FontSize="12.5"
+                                <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy to ticked devices" Style="{StaticResource SmallPrimary}" Command="{Binding CopyToTickedCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding CopyReport}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12.5"
                                            Visibility="{Binding CopyReport, Converter={StaticResource IfAny}}" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <TextBlock Text="Backup &amp; restore" Style="{StaticResource H2}" />
-                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,7"
                                            Text="Saves all users with fingerprints and faces to an encrypted .nxbio file. Fingerprint data is personal data: keep the password safe; without it the file can't be opened." />
                                 <TextBlock Text="Backup password (8+ characters)" Style="{StaticResource FieldLabel}" />
                                 <PasswordBox x:Name="BackupPasswordBox" PasswordChanged="BackupPasswordBox_PasswordChanged" Width="260" HorizontalAlignment="Left"
-                                             Margin="0,0,0,10" AutomationProperties.Name="Backup password" />
+                                             Margin="0,0,0,7" AutomationProperties.Name="Backup password" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Back up users…" Style="{StaticResource SmallPrimary}" Command="{Binding BackupUsersCommand}" Margin="0,0,8,0" />
-                                    <Button Content="Restore to this device…" Style="{StaticResource Small}" Command="{Binding RestoreUsersCommand}" />
+                                    <Button v:Ui.Icon="{StaticResource I.Download}" Content="Back up users…" Style="{StaticResource SmallPrimary}" Command="{Binding BackupUsersCommand}" Margin="0,0,6,0" />
+                                    <Button v:Ui.Icon="{StaticResource I.Upload}" Content="Restore to this device…" Style="{StaticResource Small}" Command="{Binding RestoreUsersCommand}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -385,22 +385,22 @@
 
                 <!-- ===== Attendance ===== -->
                 <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Attendance}">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
-                        <Button Content="Download records" Style="{StaticResource SmallPrimary}" Command="{Binding DownloadLogsCommand}" Margin="0,0,14,0" VerticalAlignment="Bottom" />
-                        <StackPanel Margin="0,0,8,0">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,7" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Button v:Ui.Icon="{StaticResource I.Download}" Content="Download records" Style="{StaticResource SmallPrimary}" Command="{Binding DownloadLogsCommand}" Margin="0,0,9,0" VerticalAlignment="Bottom" />
+                        <StackPanel Margin="0,0,6,0">
                             <TextBlock Text="From" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding LogsFromText, UpdateSourceTrigger=LostFocus}" Width="132" FontFamily="{StaticResource MonoFont}"
                                      ToolTip="yyyy-mm-dd" AutomationProperties.Name="From date" />
                         </StackPanel>
-                        <StackPanel Margin="0,0,8,0">
+                        <StackPanel Margin="0,0,6,0">
                             <TextBlock Text="To" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding LogsToText, UpdateSourceTrigger=LostFocus}" Width="132" FontFamily="{StaticResource MonoFont}"
                                      ToolTip="yyyy-mm-dd" AutomationProperties.Name="To date" />
                         </StackPanel>
-                        <ComboBox ItemsSource="{Binding LogRanges}" SelectedItem="{Binding LogRange}" Width="130" Margin="0,0,14,0" VerticalAlignment="Bottom"
+                        <ComboBox ItemsSource="{Binding LogRanges}" SelectedItem="{Binding LogRange}" Width="130" Margin="0,0,9,0" VerticalAlignment="Bottom"
                                   AutomationProperties.Name="Date range" />
-                        <Button Content="Export…" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource Small}" Command="{Binding ExportLogsCommand}" Margin="0,0,8,0" VerticalAlignment="Bottom" />
-                        <Button Content="Delete from device…" Style="{StaticResource Small}" Command="{Binding ClearLogsCommand}"
+                        <Button AutomationProperties.Name="Export" v:Ui.Icon="{StaticResource I.Download}" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource IconButton}" Command="{Binding ExportLogsCommand}" Margin="0,0,6,0" VerticalAlignment="Bottom" />
+                        <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete from device…" Style="{StaticResource Small}" Command="{Binding ClearLogsCommand}"
                                 Foreground="{StaticResource DangerBrush}" VerticalAlignment="Bottom" />
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding LogsSummary}" Style="{StaticResource SubText}" Margin="0,8,0,0" />
