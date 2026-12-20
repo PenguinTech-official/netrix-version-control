@@ -16,10 +16,12 @@ public partial class MainViewModel : ObservableObject
     private readonly DashboardViewModel _dashboard;
     private readonly NetworkViewModel _network;
     private readonly ServersViewModel _servers;
+    private readonly NetworkMapViewModel _map;
 
     public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard,
-        NetworkViewModel network, ServersViewModel servers)
+        NetworkViewModel network, ServersViewModel servers, NetworkMapViewModel map)
     {
+        _map = map;
         _network = network;
         _servers = servers;
         _dashboard = dashboard;
@@ -125,6 +127,7 @@ public partial class MainViewModel : ObservableObject
 
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
+        new("DISCOVER", "Network map", Icons.Switch, _map),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
         new("DISCOVER", "Wi-Fi & internet", Icons.Wifi, _network),
 
@@ -146,6 +149,7 @@ internal static class Icons
     public const string Server = "M4,4 H20 V10 H4 Z M4,14 H20 V20 H4 Z M7.5,7 H8.5 M7.5,17 H8.5";
     public const string Home = "M3,11 L12,3 L21,11 M5,9.5 V21 H10 V15 H14 V21 H19 V9.5";
     public const string Search = "M4,10 A6,6 0 1 0 16,10 A6,6 0 1 0 4,10 M14.5,14.5 L20,20";
+    public const string Switch = "M12,3 V8 M6,13 V10 H18 V13 M12,8 V10 M3,13 H9 V19 H3 Z M15,13 H21 V19 H15 Z";
     public const string Pulse = "M3,12 H7 L10,5 L14,19 L17,12 H21";
     public const string Adapter = "M4,6 H20 V14 H4 Z M8,18 H16 M12,14 V18";
     public const string Camera = "M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14";

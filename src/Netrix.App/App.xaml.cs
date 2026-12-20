@@ -59,6 +59,7 @@ public partial class App : Application
                 services.AddSingleton<VideoService>();
                 services.AddSingleton<NetworkViewModel>();
                 services.AddSingleton<ServersViewModel>();
+                services.AddSingleton<NetworkMapViewModel>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
@@ -76,6 +77,7 @@ public partial class App : Application
 
         StartAutoLock();
 
+        Themes.Theme.Apply(Resources, _host.Services.GetRequiredService<SettingsStore>().Current.DarkTheme);
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
         if (e.Args.Contains("--demo")) _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();

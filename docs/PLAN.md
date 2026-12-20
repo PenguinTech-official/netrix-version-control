@@ -207,3 +207,23 @@ Signals combined into a confidence score:
   - Storage: cameras, resolution, codec, FPS, bitrate, recording % → TB for N days / days on a disk.
   - Bandwidth against the link speed.
   - PoE switch budget.
+
+## Phase 7: network map, remote-access check and polish (2026-12-20)
+
+- **Network map page:**
+  - Reads managed switches over SNMP, read-only, using standard MIBs:
+    - IF-MIB: ports, speed, errors.
+    - BRIDGE and Q-BRIDGE: MAC table.
+    - LLDP-MIB: neighbours.
+    - POWER-ETHERNET-MIB: PoE.
+  - Shows a front panel of ports and which device is on each port, with names from the scan and offline state from the Network monitor.
+  - Labels uplinks and lists devices not seen on any read switch.
+  - Unmanaged switches can't be read.
+- **Remote access** step in the internet check: traces the first hops to spot carrier NAT (100.64/10, or a private hop deep in a mobile network) or double NAT, and says whether port forwarding can work.
+- **Polish:**
+  - Dark theme (Settings, restart to apply). All colours now live in Colors.Light.xaml / Colors.Dark.xaml.
+  - The window reopens where it was left.
+  - Settings backup and restore as a zip; it defaults to a plugged-in USB drive, and so does the vault backup.
+- **Not done:**
+  - Auto-update: there is no hosting for updates. The repo is private, and putting a token in the app would leak it.
+  - Router-specific 4G signal readings: these need the router brands.

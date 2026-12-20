@@ -76,7 +76,16 @@ public static partial class PcNetwork
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or FormatException or JsonException) { }
         yield return info is null
             ? new("Public IP", CheckState.Warn, "Couldn't look up the public IP.")
-            : new("Public IP", CheckState.Ok, $"{info.Ip} · {info.Isp ?? info.Org} · {string.Join(", ", new[] { info.City, info.Country }.Where(s => s is not null))}");
+            : new("Public IP", CheckState.Ok, $"{info.Ip} · {info.Isp ?? info.Org}{(info.Mobile ? " (mobile)" : "")} · {string.Join(", ", new[] { info.City, info.Country }.Where(s => s is not null))}");
+
+        // Port forwarding from outside: look for carrier NAT or a second router in the first hops.
+        var hops = new List<IPAddress?>();
+        await foreach (var hop in NetTools.TraceAsync(IPAddress.Parse("8.8.8.8"), 6, 1000, ct).ConfigureAwait(false))
+        {
+            hops.Add(hop.Address);
+            if (hop.IsDestination) break;
+        }
+        yield return NatCheck.Classify(hops, info?.Mobile == true);
     }
 
     // ---- Wi-Fi -------------------------------------------------------------------------------

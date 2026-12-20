@@ -8,6 +8,7 @@
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
     <UserControl.Resources>
         <v:NullToCollapsed x:Key="IfAny" />
+        <v:BoolToVisibility x:Key="Visible" />
         <Style x:Key="H2" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -28,6 +29,21 @@
             <Border Background="{StaticResource InfoBgBrush}" BorderBrush="{StaticResource InfoBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,10"
                     Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource InfoTextBrush}" />
+            </Border>
+
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Appearance" Style="{StaticResource H2}" />
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox Content="Dark theme" IsChecked="{Binding DarkTheme}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Center" />
+                        <TextBlock Text="Restart Netrix to apply." Style="{StaticResource Body}" Margin="12,0,8,0" VerticalAlignment="Center"
+                                   Visibility="{Binding ThemeNeedsRestart, Converter={StaticResource Visible}}" />
+                        <Button Content="Restart now" Style="{StaticResource SecondaryButton}" Command="{Binding RestartCommand}"
+                                Visibility="{Binding ThemeNeedsRestart, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"
+                               Text="The window also opens where you last left it, at the same size." />
+                </StackPanel>
             </Border>
 
             <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
@@ -68,7 +84,13 @@
                     <TextBlock Text="Data" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Body}" Text="Sites, devices and encrypted passwords are stored only on this PC, for your Windows user:" />
                     <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Mono}" Margin="0,0,0,7" />
-                    <Button v:Ui.Icon="{StaticResource I.Folder}" Content="Open data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Body}"
+                               Text="Back up settings (IP profiles, monitor list, vendor list) to a USB stick to move them to another laptop. Sites and passwords: use Backup on the Sites &amp; vault page." />
+                    <StackPanel Orientation="Horizontal">
+                        <Button v:Ui.Icon="{StaticResource I.Save}" Content="Back up settings…" Style="{StaticResource PrimaryButton}" Command="{Binding BackupSettingsCommand}" />
+                        <Button Content="Restore settings…" Style="{StaticResource SecondaryButton}" Command="{Binding RestoreSettingsCommand}" Margin="6,0,0,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Folder}" Content="Open data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}" Margin="6,0,0,0" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

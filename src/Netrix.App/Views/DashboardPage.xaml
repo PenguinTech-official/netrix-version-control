@@ -132,7 +132,7 @@
                         <Button Content="Scan now" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource PrimaryButton}" Command="{Binding ScanNowCommand}" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Netrix" FontSize="36" FontWeight="Bold" Foreground="#0B1F45" />
+                        <TextBlock Text="Netrix" FontSize="36" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
                         <TextBlock FontSize="15" Foreground="{StaticResource TextMutedBrush}" Margin="1,0,0,0">
                             <Run Text="Discover" /><Run Text="  •  " Foreground="{StaticResource AccentBrush}" /><Run Text="Diagnose" /><Run Text="  •  " Foreground="{StaticResource AccentBrush}" /><Run Text="Manage" />
                         </TextBlock>

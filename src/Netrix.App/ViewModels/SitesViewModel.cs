@@ -252,6 +252,7 @@ public partial class SitesViewModel : ObservableObject
         {
             Filter = $"Netrix backup (*{VaultBackup.Extension})|*{VaultBackup.Extension}",
             FileName = $"netrix-backup-{DateTime.Now:yyyyMMdd-HHmm}{VaultBackup.Extension}",
+            InitialDirectory = SettingsViewModel.UsbFolder() ?? "",
         };
         if (dialog.ShowDialog() != true) return;
         try
@@ -276,7 +277,7 @@ public partial class SitesViewModel : ObservableObject
     [RelayCommand]
     private async Task RestoreVaultAsync()
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = $"Netrix backup (*{VaultBackup.Extension})|*{VaultBackup.Extension}" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = $"Netrix backup (*{VaultBackup.Extension})|*{VaultBackup.Extension}", InitialDirectory = SettingsViewModel.UsbFolder() ?? "" };
         if (dialog.ShowDialog() != true) return;
         var password = Views.PasswordPrompt.Ask("Restore backup", "Enter the password of this backup file.", confirm: false, minLength: 1);
         if (password is null) return;

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,6 +22,7 @@ public partial class SettingsViewModel : ObservableObject
         _oui = oui;
         _settings = settings;
         _autoLock = AutoLockOptions.FirstOrDefault(o => o.Minutes == settings.Current.VaultAutoLockMinutes) ?? AutoLockOptions[1];
+        _darkTheme = settings.Current.DarkTheme;
         Refresh();
     }
 
@@ -39,6 +41,88 @@ public partial class SettingsViewModel : ObservableObject
 
     public string DataFolder => AppPaths.DataDirectory;
     public string Version => $"Netrix {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3)}";
+
+    // ---- Appearance ------------------------------------------------------------------------
+
+    [ObservableProperty] private bool _darkTheme;
+    [ObservableProperty] private bool _themeNeedsRestart;
+
+    partial void OnDarkThemeChanged(bool value)
+    {
+        _settings.Current.DarkTheme = value;
+        _settings.Save();
+        ThemeNeedsRestart = true;
+    }
+
+    /// <summary>Starts a new Netrix (already elevated, so no prompt) and closes this one.</summary>
+    [RelayCommand]
+    private void Restart()
+    {
+        if (Environment.ProcessPath is not { } exe) return;
+        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    // ---- Settings backup ---------------------------------------------------------------------
+
+    /// <summary>Files that make up Netrix's settings (sites and passwords are in the vault backup).</summary>
+    private static readonly string[] SettingsFiles = ["settings.json", "monitor.json", "activity.json", "oui.csv"];
+
+    /// <summary>The first USB drive plugged in, to offer it as the backup location.</summary>
+    public static string? UsbFolder() =>
+        System.IO.DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == System.IO.DriveType.Removable && d.IsReady)?.RootDirectory.FullName;
+
+    [RelayCommand]
+    private void BackupSettings()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Netrix settings (*.zip)|*.zip",
+            FileName = $"netrix-settings-{DateTime.Now:yyyyMMdd-HHmm}.zip",
+            InitialDirectory = UsbFolder() ?? "",
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            _settings.Save();
+            if (System.IO.File.Exists(dialog.FileName)) System.IO.File.Delete(dialog.FileName);
+            using var zip = System.IO.Compression.ZipFile.Open(dialog.FileName, System.IO.Compression.ZipArchiveMode.Create);
+            var count = 0;
+            foreach (var name in SettingsFiles)
+            {
+                var path = System.IO.Path.Combine(DataFolder, name);
+                if (!System.IO.File.Exists(path)) continue;
+                zip.CreateEntryFromFile(path, name);
+                count++;
+            }
+            Message = $"Saved {count} settings file(s) to {dialog.FileName}. Sites and passwords are backed up separately on Sites & vault.";
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Message = "Couldn't save: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void RestoreSettings()
+    {
+        var dialog = new OpenFileDialog { Filter = "Netrix settings (*.zip)|*.zip", InitialDirectory = UsbFolder() ?? "" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(dialog.FileName);
+            var entries = zip.Entries.Where(e => SettingsFiles.Contains(e.FullName)).ToList();
+            if (entries.Count == 0) { Message = "That file isn't a Netrix settings backup."; return; }
+            if (!Views.Dialog.Confirm("Restore settings?",
+                    $"This replaces {string.Join(", ", entries.Select(e => e.FullName))} on this PC, then restarts Netrix.", "Restore")) return;
+            foreach (var entry in entries) entry.ExtractToFile(System.IO.Path.Combine(DataFolder, entry.FullName), overwrite: true);
+            Restart();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.IO.InvalidDataException)
+        {
+            Message = "Couldn't restore: " + ex.Message;
+        }
+    }
 
     partial void OnAutoLockChanged(AutoLockOption value)
     {

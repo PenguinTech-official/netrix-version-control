@@ -276,6 +276,7 @@ public partial class ScannerViewModel : ObservableObject
         if (UsePassive) methods |= ScanMethods.Passive;
         if (UseUpnp) methods |= ScanMethods.Upnp;
 
+        IsDemo = false;
         Devices.Clear();
         _rows.Clear();
         _pending.Clear();
@@ -378,8 +379,12 @@ public partial class ScannerViewModel : ObservableObject
 
     /// <summary>Adds the PC running the scan, which no probe reports, tagged "you".</summary>
     /// <summary>Fills the list with sample devices ("Netrix --demo") so every page can be tried without a site.</summary>
+    /// <summary>True while the list holds the demo devices.</summary>
+    public bool IsDemo { get; private set; }
+
     public void LoadDemo()
     {
+        IsDemo = true;
         Devices.Clear();
         foreach (var d in Netrix.Discovery.Model.DemoDevices.Create())
             Devices.Add(new DeviceRow(d) { Tag = d.Kind == Netrix.Core.Models.DeviceKind.Router ? "gateway" : null });

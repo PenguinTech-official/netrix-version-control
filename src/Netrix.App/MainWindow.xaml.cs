@@ -9,9 +9,14 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
 
-    public MainWindow(MainViewModel viewModel)
+    private readonly Services.SettingsStore _settings;
+
+    public MainWindow(MainViewModel viewModel, Services.SettingsStore settings)
     {
         InitializeComponent();
+        _settings = settings;
+        RestorePlacement();
+        Closing += (_, _) => SavePlacement();
         DataContext = _viewModel = viewModel;
         Loaded += async (_, _) => await _viewModel.LoadAsync();
         StateChanged += (_, _) => FitToScreen();
@@ -20,6 +25,27 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(MainViewModel.CurrentPage)) Views.Ui.PlayEnter(PageHost);
         };
+    }
+
+    /// <summary>Opens where it was last closed, if that spot is still on a screen.</summary>
+    private void RestorePlacement()
+    {
+        if (_settings.Current.Window is not { } p || p.Width < 600 || p.Height < 400) return;
+        var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        var title = new Rect(p.Left, p.Top, p.Width, 40);
+        if (!screen.IntersectsWith(title)) return;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = p.Left; Top = p.Top; Width = p.Width; Height = p.Height;
+        if (p.Maximized) SourceInitialized += (_, _) => WindowState = WindowState.Maximized;
+    }
+
+    private void SavePlacement()
+    {
+        var b = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        if (b.IsEmpty || double.IsInfinity(b.Width)) return;
+        _settings.Current.Window = new Services.WindowPlacement(b.Left, b.Top, b.Width, b.Height, WindowState == WindowState.Maximized);
+        _settings.Save();
     }
 
     /// <summary>
