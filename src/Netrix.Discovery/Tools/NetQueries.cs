@@ -11,7 +11,7 @@ namespace Netrix.Discovery.Tools;
 public sealed record SntpResult(DateTime ServerTimeUtc, TimeSpan Offset, int Stratum, long RoundTripMs);
 
 /// <summary>Location and owner of a public IP.</summary>
-public sealed record IpInfo(string Ip, string? Country, string? Region, string? City, string? Isp, string? Org, string? As);
+public sealed record IpInfo(string Ip, string? Country, string? Region, string? City, string? Isp, string? Org, string? As, bool Mobile = false);
 
 /// <summary>Small one-shot network queries used by the IP tools.</summary>
 public static partial class NetQueries
@@ -144,12 +144,13 @@ public static partial class NetQueries
     /// <summary>Country, city and ISP of a public IP (ip-api.com).</summary>
     public static async Task<IpInfo> IpInfoAsync(string ip, CancellationToken ct = default)
     {
-        var json = await Http.GetStringAsync($"http://ip-api.com/json/{Uri.EscapeDataString(ip.Trim())}?fields=status,message,query,country,regionName,city,isp,org,as", ct).ConfigureAwait(false);
+        var json = await Http.GetStringAsync($"http://ip-api.com/json/{Uri.EscapeDataString(ip.Trim())}?fields=status,message,query,country,regionName,city,isp,org,as,mobile", ct).ConfigureAwait(false);
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement;
         string? S(string n) => r.TryGetProperty(n, out var v) && v.GetString() is { Length: > 0 } s ? s : null;
         if (S("status") != "success") throw new FormatException(S("message") switch { "private range" => "That's a private (LAN) address; it has no public location.", var m => m ?? "No information for that IP." });
-        return new IpInfo(S("query") ?? ip, S("country"), S("regionName"), S("city"), S("isp"), S("org"), S("as"));
+        return new IpInfo(S("query") ?? ip, S("country"), S("regionName"), S("city"), S("isp"), S("org"), S("as"),
+            r.TryGetProperty("mobile", out var mob) && mob.ValueKind == JsonValueKind.True);
     }
 
     // ---- Packets -----------------------------------------------------------------------------

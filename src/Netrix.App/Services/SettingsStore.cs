@@ -16,7 +16,12 @@ public sealed class AppSettings
     public List<Netrix.Discovery.Tools.IpProfile>? IpProfiles { get; set; }
     public string? ToolsAdapterId { get; set; }
     public string? TftpFolder { get; set; }
+    public bool DarkTheme { get; set; }
+    /// <summary>Last window position and size (device-independent pixels); null until first closed.</summary>
+    public WindowPlacement? Window { get; set; }
 }
+
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
 
 /// <summary>Small JSON settings file in the user's data folder.</summary>
 public sealed class SettingsStore

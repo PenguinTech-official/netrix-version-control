@@ -1,0 +1,227 @@
+<UserControl x:Class="Netrix.App.Views.NetworkMapPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Netrix.App.ViewModels"
+             xmlns:v="clr-namespace:Netrix.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:NetworkMapViewModel}">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Visible" />
+        <v:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <v:NullToCollapsed x:Key="IfAny" />
+        <v:KindIcon x:Key="KindIcon" />
+        <Style x:Key="H2" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- One port on the switch front panel -->
+        <Style x:Key="PortItem" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Width="46" Height="44" Margin="0,0,5,5" CornerRadius="6" BorderThickness="1.5"
+                                Background="{StaticResource SubtleBrush}" BorderBrush="{StaticResource ControlBorderBrush}" ToolTip="{Binding Tip}">
+                            <Grid>
+                                <TextBlock Text="{Binding Number}" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding Speed}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                                <Path x:Name="Bolt" Data="{StaticResource I.Bolt}" Stretch="Uniform" Width="9" Height="9" Fill="{StaticResource WarnTextBrush}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,3,0" Visibility="{Binding Poe, Converter={StaticResource Visible}}" />
+                                <Ellipse x:Name="Alarm" Width="8" Height="8" Fill="{StaticResource DangerBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,4,0,0"
+                                         Visibility="{Binding HasDown, Converter={StaticResource Visible}}" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Up}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SuccessBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsUplink}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource InfoBgBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="18,12,18,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Network map" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Which device is on which switch port, with link, PoE and monitor state" Style="{StaticResource PageSubtitle}" VerticalAlignment="Bottom" Margin="12,0,0,3" />
+        </StackPanel>
+
+        <!-- Switches to read -->
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" v:Ui.Icon="{StaticResource I.Radar}" Content="Read switches" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding ReadCommand}" v:Ui.Busy="{Binding IsBusy}" VerticalAlignment="Bottom" Margin="8,0,0,0" />
+                <Button DockPanel.Dock="Right" Content="From last scan" Style="{StaticResource SecondaryButton}" Command="{Binding FromScanCommand}" VerticalAlignment="Bottom" Margin="8,0,0,0" />
+                <CheckBox DockPanel.Dock="Right" Content="SNMP v1" IsChecked="{Binding UseV1}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="8,0,0,4" />
+                <StackPanel DockPanel.Dock="Right" Width="120" Margin="8,0,0,0">
+                    <TextBlock Text="Community" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Community, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="SNMP community" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Managed switch IPs" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding SwitchHosts, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Switch IPs" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Switch list and devices not seen on a port -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="2,8,0,0" />
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource Panel}" Margin="0,8,0,0" MaxHeight="230"
+                        Visibility="{Binding HasSwitches, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Not on a read switch" Style="{StaticResource H2}" />
+                        <TextBlock DockPanel.Dock="Top" Text="Wi-Fi, behind an unmanaged switch, or on a switch you didn't read" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding NotOnSwitch}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Line}" FontSize="12" Margin="0,0,0,2" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+                <ListBox ItemsSource="{Binding Switches}" SelectedItem="{Binding SelectedSwitch}" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Switches">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Style="{StaticResource Panel}" Margin="0,0,0,6" Padding="12,9" BorderThickness="1.5">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <DockPanel>
+                                    <Path DockPanel.Dock="Left" Data="{Binding Source={x:Static vm:NetworkMapViewModel.SwitchKind}, Converter={StaticResource KindIcon}}" Stroke="{StaticResource AccentBrush}"
+                                          StrokeThickness="1.6" Width="20" Height="20" Stretch="Uniform" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding Ip}" Style="{StaticResource Mono}" Margin="0,3,0,0" />
+                                <TextBlock Text="{Binding Summary}" Style="{StaticResource SubText}" />
+                                <TextBlock Text="{Binding PoeText}" Style="{StaticResource SubText}" Visibility="{Binding PoeText, Converter={StaticResource IfAny}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Selected switch -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="0">
+                <Grid>
+                    <TextBlock Text="No switch read yet. Managed switches need SNMP turned on (read-only community, usually &quot;public&quot;). Unmanaged switches can't be read: their devices show under &quot;Not on a read switch&quot;."
+                               Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="16" Visibility="{Binding HasSwitches, Converter={StaticResource Hidden}}" />
+                    <DockPanel DataContext="{Binding SelectedSwitch}" Visibility="{Binding Converter={StaticResource IfAny}}">
+                        <StackPanel DockPanel.Dock="Top" Margin="14,12,14,6">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PoeText}" Style="{StaticResource SubText}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Model}" Style="{StaticResource SubText}" />
+                            <TextBlock Text="{Binding Uplink}" Foreground="{StaticResource InfoTextBrush}" Margin="0,2,0,0" Visibility="{Binding Uplink, Converter={StaticResource IfAny}}" />
+                            <TextBlock Text="{Binding Notes}" Foreground="{StaticResource WarnTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding Notes, Converter={StaticResource IfAny}}" />
+                            <!-- Front panel -->
+                            <ListBox ItemsSource="{Binding Tiles}" SelectedItem="{Binding DataContext.SelectedPort, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                     ItemContainerStyle="{StaticResource PortItem}" Background="Transparent" BorderThickness="0" Margin="0,10,0,0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Switch ports">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                            </ListBox>
+                            <WrapPanel Margin="0,2,0,0">
+                                <Border Width="10" Height="10" CornerRadius="2" Background="{StaticResource SuccessBgBrush}" BorderBrush="{StaticResource SuccessBorderBrush}" BorderThickness="1" Margin="0,0,4,0" />
+                                <TextBlock Text="link up" Style="{StaticResource SubText}" Margin="0,0,12,0" />
+                                <Border Width="10" Height="10" CornerRadius="2" Background="{StaticResource InfoBgBrush}" BorderBrush="{StaticResource InfoBorderBrush}" BorderThickness="1" Margin="0,0,4,0" />
+                                <TextBlock Text="uplink" Style="{StaticResource SubText}" Margin="0,0,12,0" />
+                                <Path Data="{StaticResource I.Bolt}" Fill="{StaticResource WarnTextBrush}" Width="9" Height="9" Stretch="Uniform" Margin="0,0,4,0" />
+                                <TextBlock Text="PoE on" Style="{StaticResource SubText}" Margin="0,0,12,0" />
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource DangerBrush}" Margin="0,0,4,0" />
+                                <TextBlock Text="offline in Network monitor" Style="{StaticResource SubText}" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding Tiles}" SelectedItem="{Binding DataContext.SelectedPort, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  AutomationProperties.Name="Ports">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="PORT" Width="60" Binding="{Binding Number}" />
+                                <DataGridTextColumn Header="LINK" Width="60" Binding="{Binding Speed}" />
+                                <DataGridTemplateColumn Header="POE" Width="50">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Path Data="{StaticResource I.Bolt}" Fill="{StaticResource WarnTextBrush}" Width="10" Height="10" Stretch="Uniform" HorizontalAlignment="Left"
+                                                  Visibility="{Binding Poe, Converter={StaticResource Visible}}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="CONNECTED" Width="3*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding What}" TextWrapping="Wrap" Margin="0,3" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="MONITOR" Width="90">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock x:Name="T" Text="{Binding MonitorText}" Foreground="{StaticResource SuccessTextBrush}" Margin="0,3" />
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasDown}" Value="True">
+                                                    <Setter TargetName="T" Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                    <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="ERRORS" Width="60" Binding="{Binding Port.Errors}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

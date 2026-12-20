@@ -42,4 +42,28 @@ public static class DemoDevices
             return d;
         })];
     }
+
+    /// <summary>The demo's 10-port PoE switch at 192.168.1.4, wired to the demo devices.</summary>
+    public static Netrix.Discovery.Switches.SwitchReport SampleSwitch()
+    {
+        Netrix.Discovery.Switches.SwitchPort P(int n, bool up, long? speed, bool? poe, params string[] macs) =>
+            new(n, n, $"GigabitEthernet1/0/{n}", null, up, speed, n == 6 ? 42 : 0, poe, macs, null);
+        var uplink = new Netrix.Discovery.Switches.SwitchPort(10, 10, "GigabitEthernet1/0/10", "Uplink to router", true, 1000, 0, null,
+            ["1C:BF:CE:1D:6F:44", "00:0D:B9:4A:11:20", "70:85:C2:6A:01:9B", "00:26:73:11:2C:40", "1C:BF:CE:1D:6F:45"],
+            new("ER605", "LAN1", "1C:BF:CE:1D:6F:44", null));
+        Netrix.Discovery.Switches.SwitchPort[] ports =
+        [
+            P(1, true, 100, true, "BC:AD:28:00:00:01"),
+            P(2, true, 100, true, "3C:EF:8C:2A:10:4E"),
+            P(3, true, 100, true, "BC:AD:28:00:00:07"),
+            P(4, true, 1000, false, "24:28:FD:00:00:09"),
+            P(5, true, 1000, false, "3C:EF:8C:00:00:01"),
+            P(6, true, 100, true, "00:17:61:10:A2:3F"),
+            P(7, true, 1000, true, "B4:FB:E4:22:90:0A", "D8:1F:12:3A:88:01", "1E:26:9B:60:D0:77", "6A:11:22:33:44:55"),
+            P(8, false, null, false),
+            P(9, true, 100, false, "00:1D:94:0A:22:51"),
+            uplink,
+        ];
+        return new(System.Net.IPAddress.Parse("192.168.1.4"), "PoE-Switch-Rack1", "TP-Link JetStream 10-Port Gigabit PoE+ (demo)", ports, 116, 38, []);
+    }
 }
