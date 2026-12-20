@@ -51,7 +51,7 @@ public sealed class NotConnectedHint : IMultiValueConverter
     public static NotConnectedHint Instance { get; } = new();
 
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
-        values is [bool connected, CameraSection section] && !connected && section != CameraSection.Batch
+        values is [bool connected, CameraSection section] && !connected && section is not (CameraSection.Batch or CameraSection.Setup or CameraSection.Calculators)
             ? Visibility.Visible
             : Visibility.Collapsed;
 

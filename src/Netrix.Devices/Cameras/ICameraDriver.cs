@@ -42,6 +42,13 @@ public interface ICameraDriver : IDisposable
 
     Task RebootAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// True when the device has a recording on <paramref name="channel"/> between the two local
+    /// times, false when it searched and found none, null when this protocol can't search.
+    /// </summary>
+    Task<bool?> HasRecordingAsync(int channel, DateTime from, DateTime to, CancellationToken ct = default) =>
+        Task.FromResult<bool?>(null);
+
     // ---- PTZ (speeds -1..1; zoom > 0 = in) --------------------------------------------------
 
     Task PtzMoveAsync(int channel, double pan, double tilt, double zoom, CancellationToken ct = default) =>

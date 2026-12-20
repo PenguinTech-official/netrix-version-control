@@ -191,3 +191,19 @@ Signals combined into a confidence score:
 - **Scanner:**
   - UPnP/SSDP discovery method: maker, model and serial from the description XML.
   - Drawer actions: Find stream, SNMP and Send packet.
+
+## Phase 6: camera setup and CCTV calculators (2026-12-20)
+
+- **New devices tab (Cameras & NVR):**
+  - Lists factory-new devices from the last scan: Hikvision/Prama "not activated" and CP Plus/Dahua "not initialised".
+  - Sets one admin password on all of them, then gives each its own IP from a start address, skipping addresses that answer.
+  - Several devices on the same factory IP are handled in turns: set up the one that answers, move it, clear the ARP entry, repeat.
+  - Adds a temporary IP automatically when the factory IP is on another series.
+  - Hikvision/Prama: activated over ISAPI. The RSA challenge is followed by an AES-encrypted password, as SADP does.
+  - CP Plus/Dahua: their initialisation encryption isn't published, so Netrix opens the device's own setup page. It logs in once the password is set, then changes the IP.
+  - Not yet tried on real factory-new hardware.
+- **Check recording (Overview):** searches the last 2 hours of recordings per online channel (Hikvision ISAPI search, Dahua mediaFileFind).
+- **Calculators tab:**
+  - Storage: cameras, resolution, codec, FPS, bitrate, recording % → TB for N days / days on a disk.
+  - Bandwidth against the link speed.
+  - PoE switch budget.

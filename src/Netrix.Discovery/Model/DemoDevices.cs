@@ -21,9 +21,10 @@ public static class DemoDevices
             ("192.168.1.57", "D8:1F:12:3A:88:01", "Tuya Smart", "Ravoz", "4 Gang Switch Module", DeviceKind.IotDevice, "ESP-3A8801", 9, [6668], null, null, arp | DiscoverySource.Passive),
             ("192.168.1.64", "BC:AD:28:00:00:01", "Hikvision", "Hikvision", "DS-2CD2143G2-I", DeviceKind.IpCamera, null, 3, [80, 554, 8000], "G12345678", "V5.7.15", DiscoverySource.Sadp | DiscoverySource.Onvif),
             ("192.168.1.77", "1E:26:9B:60:D0:77", null, null, null, DeviceKind.Unknown, null, null, [], null, null, DiscoverySource.ArpTable),
-            ("192.168.1.108", "3C:EF:8C:00:00:01", "Dahua", "CP Plus", "CP-UVR-0801E1", DeviceKind.Dvr, null, 2, [80, 554, 37777], "7K0A1B2C3D", "4.001.0000000.3", DiscoverySource.DahuaDiscovery),
+            ("192.168.1.109", "3C:EF:8C:00:00:01", "Dahua", "CP Plus", "CP-UVR-0801E1", DeviceKind.Dvr, null, 2, [80, 554, 37777], "7K0A1B2C3D", "4.001.0000000.3", DiscoverySource.DahuaDiscovery),
             ("192.168.1.110", "24:28:FD:00:00:09", "Hikvision", "Prama", "PT-NR108", DeviceKind.Nvr, null, 2, [80, 443, 554, 8000], "PRN0820231", "V4.74.105", DiscoverySource.Sadp),
             ("192.168.1.201", "00:17:61:10:A2:3F", "ZKTeco", "eSSL", "X990", DeviceKind.Biometric, null, 4, [80, 4370], "CKJT204960012", "Ver 6.60", arp | DiscoverySource.Ping),
+            ("192.168.1.108", "3C:EF:8C:2A:10:4E", "Dahua", "CP Plus", "CP-UNC-TA21PL3", DeviceKind.IpCamera, null, 3, [80, 554, 37777], "8L0C2D4E6F", "2.800.0000000.13", DiscoverySource.DahuaDiscovery),
             ("192.168.0.64", "BC:AD:28:00:00:07", "Hikvision", "Hikvision", "DS-2CD1023G0-I", DeviceKind.IpCamera, null, null, [], "G87654321", "V5.6.3", DiscoverySource.Sadp),
         ];
         return [.. rows.Select(r =>
@@ -35,7 +36,8 @@ public static class DemoDevices
                 IsOnLocalSubnet = r.Ip.StartsWith("192.168.1.", StringComparison.Ordinal), LatencyMs = r.Ms,
                 SerialNumber = r.Serial, Firmware = r.Fw, Sources = r.Src,
             };
-            if (!d.IsOnLocalSubnet) d.Notes.Add("Demo: factory-default camera on another IP series (192.168.0.x).");
+            if (r.Ip == "192.168.0.64") d.Notes.Add("Not activated (set a password with SADP / Netrix)");
+            if (r.Ip == "192.168.1.108") d.Notes.Add("Not initialised");
             foreach (var p in r.Ports) d.OpenPorts.Add(p);
             return d;
         })];
