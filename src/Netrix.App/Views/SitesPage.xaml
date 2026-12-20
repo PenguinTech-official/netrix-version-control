@@ -139,6 +139,10 @@
                         <StackPanel>
                             <DockPanel Margin="0,0,0,12">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsVaultUnlocked, Converter={StaticResource Visible}}">
+                                    <Button Content="Back up all…" Style="{StaticResource SmallButton}" Command="{Binding BackupVaultCommand}" Margin="0,0,8,0"
+                                            ToolTip="Save every site, device and password to one encrypted file" />
+                                    <Button Content="Restore…" Style="{StaticResource SmallButton}" Command="{Binding RestoreVaultCommand}" Margin="0,0,8,0"
+                                            ToolTip="Add sites and passwords from a Netrix backup file" />
                                     <Button Content="Lock vault" Style="{StaticResource SmallButton}" Command="{Binding LockVaultCommand}" />
                                     <Button Content="Add password" Style="{StaticResource PrimaryButton}" Command="{Binding AddCredentialCommand}" Margin="8,0,0,0" MinHeight="34" Padding="14,0" />
                                 </StackPanel>

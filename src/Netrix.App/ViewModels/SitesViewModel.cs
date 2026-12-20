@@ -38,11 +38,14 @@ public partial class SitesViewModel : ObservableObject
     private readonly SiteRepository _repo;
     private readonly VaultService _vault;
 
-    public SitesViewModel(AppState app, SiteRepository repo, VaultService vault)
+    private readonly VaultBackup _backup;
+
+    public SitesViewModel(AppState app, SiteRepository repo, VaultService vault, VaultBackup backup)
     {
         _app = app;
         _repo = repo;
         _vault = vault;
+        _backup = backup;
         _vault.StateChanged += state => Application.Current.Dispatcher.BeginInvoke(() =>
         {
             VaultState = state;
@@ -238,6 +241,74 @@ public partial class SitesViewModel : ObservableObject
 
     [RelayCommand]
     private void LockVault() => _vault.Lock();
+
+    /// <summary>Saves every site, device and password to one encrypted file (for a new laptop or safe keeping).</summary>
+    [RelayCommand]
+    private async Task BackupVaultAsync()
+    {
+        var password = Views.PasswordPrompt.Ask("Back up all sites",
+            "Choose a password for the backup file. It protects every saved device and app password; without it the backup can't be opened.", confirm: true);
+        if (password is null) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = $"Netrix backup (*{VaultBackup.Extension})|*{VaultBackup.Extension}",
+            FileName = $"netrix-backup-{DateTime.Now:yyyyMMdd-HHmm}{VaultBackup.Extension}",
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            IsBusy = true;
+            var (file, summary) = await Task.Run(() => _backup.CreateAsync(password));
+            await System.IO.File.WriteAllBytesAsync(dialog.FileName, file);
+            Message = $"Backed up {summary.Sites} site(s), {summary.Devices} device(s) and {summary.Passwords} password(s) to {dialog.FileName}. " +
+                      "Keep the file and its password somewhere other than this laptop.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            Message = "Backup failed: " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Merges a backup into this PC; existing sites and passwords are kept, new ones are added.</summary>
+    [RelayCommand]
+    private async Task RestoreVaultAsync()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = $"Netrix backup (*{VaultBackup.Extension})|*{VaultBackup.Extension}" };
+        if (dialog.ShowDialog() != true) return;
+        var password = Views.PasswordPrompt.Ask("Restore backup", "Enter the password of this backup file.", confirm: false, minLength: 1);
+        if (password is null) return;
+        try
+        {
+            IsBusy = true;
+            var bytes = await System.IO.File.ReadAllBytesAsync(dialog.FileName);
+            var summary = await Task.Run(() => VaultBackup.Inspect(bytes, password));
+            if (MessageBox.Show($"The backup has {summary.Sites} site(s), {summary.Devices} device(s) and {summary.Passwords} password(s).\n\n" +
+                                "Add them to this PC? Sites and passwords that already exist here are kept unchanged; devices are merged by MAC/IP.",
+                    "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                return;
+            var r = await Task.Run(() => _backup.RestoreAsync(bytes, password));
+            Message = $"Restored: {r.SitesAdded} new site(s) ({r.SitesKept} already here), {r.DevicesAdded} new and {r.DevicesUpdated} updated device(s), " +
+                      $"{r.PasswordsAdded} password(s) added ({r.PasswordsKept} already here).";
+            await LoadAsync();
+            await _app.ReloadSitesAsync(_app.ActiveSite?.Id);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            Message = "Wrong backup password, or the file is damaged.";
+        }
+        catch (Exception ex) when (ex is System.IO.InvalidDataException or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            Message = "Restore failed: " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     // ---- Credentials ---------------------------------------------------------------------
 
