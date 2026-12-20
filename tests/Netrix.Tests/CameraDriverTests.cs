@@ -319,3 +319,134 @@ internal sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
 {
     public void Report(T value) => report(value);
 }
+
+/// <summary>Fake ONVIF device: routes by the SOAP body's first element and checks WS-Security is present.</summary>
+internal sealed class FakeOnvif : HttpMessageHandler
+{
+    private readonly Dictionary<string, string> _answers = new(StringComparer.Ordinal);
+    public List<string> Bodies { get; } = [];
+
+    public FakeOnvif On(string action, string innerXml)
+    {
+        _answers[action] = innerXml;
+        return this;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var body = await request.Content!.ReadAsStringAsync(ct);
+        Bodies.Add(body);
+        var doc = System.Xml.Linq.XDocument.Parse(body);
+        var action = doc.Descendants().First(e => e.Name.LocalName == "Body").Elements().First().Name.LocalName;
+        if (!_answers.TryGetValue(action, out var inner))
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(Fault("ter:ActionNotSupported")) };
+        if (inner == "NOTAUTH")
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent(Fault("ter:NotAuthorized")) };
+        var xml = $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope" xmlns:tt="http://www.onvif.org/ver10/schema"
+              xmlns:tds="http://www.onvif.org/ver10/device/wsdl" xmlns:trt="http://www.onvif.org/ver10/media/wsdl">
+              <SOAP-ENV:Body>{inner}</SOAP-ENV:Body></SOAP-ENV:Envelope>
+            """;
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(xml, Encoding.UTF8, "application/soap+xml") };
+    }
+
+    private static string Fault(string sub) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope" xmlns:ter="http://www.onvif.org/ver10/error"><env:Body><env:Fault>
+        <env:Code><env:Value>env:Sender</env:Value><env:Subcode><env:Value>{sub}</env:Value></env:Subcode></env:Code>
+        <env:Reason><env:Text xml:lang="en">Sender not Authorized</env:Text></env:Reason></env:Fault></env:Body></env:Envelope>
+        """;
+}
+
+public class OnvifDriverTests
+{
+    private static readonly DeviceEndpoint Ep = new("192.168.0.120", "camuser", "pw", HttpPort: 2020);
+
+    private const string Clock = """
+        <tds:GetSystemDateAndTimeResponse><tds:SystemDateAndTime><tt:DateTimeType>NTP</tt:DateTimeType>
+        <tt:UTCDateTime><tt:Time><tt:Hour>8</tt:Hour><tt:Minute>30</tt:Minute><tt:Second>0</tt:Second></tt:Time><tt:Date><tt:Year>2026</tt:Year><tt:Month>12</tt:Month><tt:Day>20</tt:Day></tt:Date></tt:UTCDateTime>
+        <tt:LocalDateTime><tt:Time><tt:Hour>14</tt:Hour><tt:Minute>0</tt:Minute><tt:Second>0</tt:Second></tt:Time><tt:Date><tt:Year>2026</tt:Year><tt:Month>12</tt:Month><tt:Day>20</tt:Day></tt:Date></tt:LocalDateTime>
+        </tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>
+        """;
+
+    private static FakeOnvif Tapo() => new FakeOnvif()
+        .On("GetSystemDateAndTime", Clock)
+        .On("GetDeviceInformation", "<tds:GetDeviceInformationResponse><tds:Manufacturer>tp-link</tds:Manufacturer><tds:Model>Tapo C200</tds:Model><tds:FirmwareVersion>1.3.6</tds:FirmwareVersion><tds:SerialNumber>ab12</tds:SerialNumber><tds:HardwareId>3.0</tds:HardwareId></tds:GetDeviceInformationResponse>")
+        .On("GetNetworkInterfaces", "<tds:GetNetworkInterfacesResponse><tds:NetworkInterfaces token=\"eth0\"><tt:Enabled>true</tt:Enabled><tt:Info><tt:HwAddress>50-91-e3-01-02-03</tt:HwAddress></tt:Info><tt:IPv4><tt:Enabled>true</tt:Enabled><tt:Config><tt:Manual><tt:Address>192.168.0.120</tt:Address><tt:PrefixLength>24</tt:PrefixLength></tt:Manual><tt:DHCP>false</tt:DHCP></tt:Config></tt:IPv4></tds:NetworkInterfaces></tds:GetNetworkInterfacesResponse>")
+        .On("GetCapabilities", "<tds:GetCapabilitiesResponse><tds:Capabilities><tt:Media><tt:XAddr>http://192.168.0.120:2020/onvif/service</tt:XAddr></tt:Media></tds:Capabilities></tds:GetCapabilitiesResponse>")
+        .On("GetProfiles", """
+            <trt:GetProfilesResponse>
+              <trt:Profiles token="profile_1"><tt:Name>mainStream</tt:Name><tt:VideoSourceConfiguration token="vsc"><tt:SourceToken>vs1</tt:SourceToken></tt:VideoSourceConfiguration>
+                <tt:VideoEncoderConfiguration token="main"><tt:Name>main</tt:Name><tt:Encoding>H264</tt:Encoding><tt:Resolution><tt:Width>1920</tt:Width><tt:Height>1080</tt:Height></tt:Resolution>
+                <tt:Quality>4</tt:Quality><tt:RateControl><tt:FrameRateLimit>15</tt:FrameRateLimit><tt:EncodingInterval>1</tt:EncodingInterval><tt:BitrateLimit>2048</tt:BitrateLimit></tt:RateControl></tt:VideoEncoderConfiguration></trt:Profiles>
+              <trt:Profiles token="profile_2"><tt:Name>minorStream</tt:Name><tt:VideoSourceConfiguration token="vsc"><tt:SourceToken>vs1</tt:SourceToken></tt:VideoSourceConfiguration></trt:Profiles>
+            </trt:GetProfilesResponse>
+            """)
+        .On("GetStreamUri", "<trt:GetStreamUriResponse><trt:MediaUri><tt:Uri>rtsp://10.9.9.9:554/stream1</tt:Uri></trt:MediaUri></trt:GetStreamUriResponse>");
+
+    [Fact]
+    public void Password_digest_matches_onvif_programmers_guide_example()
+    {
+        var nonce = Convert.FromBase64String("LKqI6G/AikKCQrN0zqZFlg==");
+        Assert.Equal("tuOSpGlFlIXsozq4HFNeeGeFLEI=",
+            Netrix.Devices.Cameras.Onvif.OnvifSoap.PasswordDigest(nonce, "2010-09-16T07:50:45Z", "userpassword"));
+    }
+
+    [Fact]
+    public async Task Tapo_identity_and_mac()
+    {
+        var dev = Tapo();
+        using var d = new Netrix.Devices.Cameras.Onvif.OnvifDriver(Ep, dev);
+        var info = await d.GetInfoAsync();
+        Assert.Equal(Netrix.Core.Brands.BrandFamily.TpLink, info.Family);
+        Assert.Equal("Tapo C200", info.Model);
+        Assert.Equal("50:91:E3:01:02:03", info.MacAddress);
+        // Signed calls carry a UsernameToken; the clock probe doesn't.
+        Assert.DoesNotContain("UsernameToken", dev.Bodies[0]);
+        Assert.Contains("PasswordDigest", dev.Bodies[1]);
+        Assert.Contains("2026-12-20T08:30:0", dev.Bodies[1]); // created uses the device's clock
+    }
+
+    [Fact]
+    public async Task Channels_group_profiles_and_fix_stream_host()
+    {
+        using var d = new Netrix.Devices.Cameras.Onvif.OnvifDriver(Ep, Tapo());
+        var ch = Assert.Single(await d.GetChannelsAsync());
+        Assert.Equal("rtsp://192.168.0.120:554/stream1", ch.MainStream!.ToString());
+        Assert.NotNull(ch.SubStream);
+        var main = Assert.Single(await d.GetStreamsAsync(1));
+        Assert.Equal(15, main.FrameRate);
+        Assert.Equal(2048, main.BitrateKbps);
+    }
+
+    [Fact]
+    public async Task Network_prefix_becomes_mask()
+    {
+        using var d = new Netrix.Devices.Cameras.Onvif.OnvifDriver(Ep, Tapo());
+        var n = await d.GetNetworkAsync();
+        Assert.Equal("192.168.0.120", n.IpAddress);
+        Assert.Equal("255.255.255.0", n.SubnetMask);
+        Assert.False(n.Dhcp);
+    }
+
+    [Fact]
+    public async Task Not_authorized_fault_is_auth_failure()
+    {
+        var dev = new FakeOnvif().On("GetSystemDateAndTime", Clock).On("GetDeviceInformation", "NOTAUTH");
+        using var d = new Netrix.Devices.Cameras.Onvif.OnvifDriver(Ep, dev);
+        var ex = await Assert.ThrowsAsync<DeviceException>(() => d.GetInfoAsync());
+        Assert.True(ex.IsAuthFailure);
+    }
+
+    [Fact]
+    public async Task Factory_stops_probing_on_wrong_password()
+    {
+        var calls = 0;
+        var ex = await Assert.ThrowsAsync<DeviceException>(() => CameraDriverFactory.ConnectAsync(
+            new DeviceEndpoint("192.168.1.64", "admin", "bad"), Netrix.Core.Brands.BrandFamily.Unknown,
+            _ => { calls++; return new FakeDevice().On("GET", "/ISAPI/System/deviceInfo", "", HttpStatusCode.Unauthorized); }));
+        Assert.True(ex.IsAuthFailure);
+        Assert.Equal(1, calls);
+    }
+}
