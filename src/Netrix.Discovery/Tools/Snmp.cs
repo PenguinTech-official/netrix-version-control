@@ -112,7 +112,7 @@ public static class Snmp
 
     private static byte[] Int(int value)
     {
-        var bytes = BitConverter.GetBytes(value).Reverse().SkipWhile((b, i) => i < 3 && b == 0).ToArray();
+        var bytes = Enumerable.Reverse(BitConverter.GetBytes(value)).SkipWhile((b, i) => i < 3 && b == 0).ToArray();
         if ((bytes[0] & 0x80) != 0) bytes = [0, .. bytes];
         return Tlv(0x02, bytes);
     }
