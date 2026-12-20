@@ -150,7 +150,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
+    <Grid PreviewMouseLeftButtonDown="OnPagePreviewMouseDown">
         <Grid Margin="18,12,18,12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -273,11 +273,11 @@
                     <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding IotOtherCount}" Style="{StaticResource TileCount}" />
                         <Path Data="M9,18 H15 M10,21 H14 M12,3 A6,6 0 0 0 8,13.5 V16 H16 V13.5 A6,6 0 0 0 12,3" Style="{StaticResource TileIcon}" /><TextBlock Text="IoT" Style="{StaticResource TileLabel}" /></DockPanel>
                 </Button>
-                <Button Style="{StaticResource FilterTile}" Command="{Binding ShowSeriesCommand}" Tag="{Binding Drawer, Converter={StaticResource Is}, ConverterParameter=series}" ToolTip="IP series seen on this switch, and how to reach them">
+                <Button x:Name="SeriesTile" Style="{StaticResource FilterTile}" Command="{Binding ShowSeriesCommand}" Tag="{Binding Drawer, Converter={StaticResource Is}, ConverterParameter=series}" ToolTip="IP series seen on this switch, and how to reach them">
                     <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding OtherSeriesCount}" Style="{StaticResource TileCount}" />
                         <Path Data="M12,3 L21,8 L12,13 L3,8 Z M3,12 L12,17 L21,12 M3,16 L12,21 L21,16" Style="{StaticResource TileIcon}" /><TextBlock Text="Subnets" Style="{StaticResource TileLabel}" /></DockPanel>
                 </Button>
-                <Button Style="{StaticResource FilterTile}" Command="{Binding ShowConflictsCommand}" Tag="{Binding Drawer, Converter={StaticResource Is}, ConverterParameter=conflicts}" ToolTip="Duplicate IPs, rogue DHCP servers and other problems">
+                <Button x:Name="ConflictsTile" Style="{StaticResource FilterTile}" Command="{Binding ShowConflictsCommand}" Tag="{Binding Drawer, Converter={StaticResource Is}, ConverterParameter=conflicts}" ToolTip="Duplicate IPs, rogue DHCP servers and other problems">
                     <DockPanel><TextBlock x:Name="ConflictCount" DockPanel.Dock="Right" Text="{Binding ConflictCount}" Style="{StaticResource TileCount}" />
                         <Path Data="{StaticResource I.Alert}" Style="{StaticResource TileIcon}" /><TextBlock Text="Conflicts" Style="{StaticResource TileLabel}" /></DockPanel>
                 </Button>
