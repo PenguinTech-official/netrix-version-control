@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Netrix.Core\Netrix.Core.csproj" />
     <ProjectReference Include="..\..\src\Netrix.Data\Netrix.Data.csproj" />
     <ProjectReference Include="..\..\src\Netrix.Discovery\Netrix.Discovery.csproj" />
+    <ProjectReference Include="..\..\src\Netrix.Devices\Netrix.Devices.csproj" />
   </ItemGroup>
 
 </Project>

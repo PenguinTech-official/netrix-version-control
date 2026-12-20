@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Netrix.Core\Netrix.Core.csproj" />
     <ProjectReference Include="..\Netrix.Data\Netrix.Data.csproj" />
     <ProjectReference Include="..\Netrix.Discovery\Netrix.Discovery.csproj" />
+    <ProjectReference Include="..\Netrix.Devices\Netrix.Devices.csproj" />
   </ItemGroup>
 
   <ItemGroup>
