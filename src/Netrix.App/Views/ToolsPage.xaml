@@ -160,7 +160,7 @@
                     <TextBlock Text="Laptop IP profiles" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}" DisplayMemberPath="DisplayName"
                               AutomationProperties.Name="Adapter to change" />
-                    <Button Grid.Column="2" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshAdaptersCommand}" Margin="6,0,0,0" />
+                    <Button AutomationProperties.Name="Reload network adapters" ToolTip="Reload network adapters" v:Ui.Icon="{StaticResource I.Refresh}" Grid.Column="2" Style="{StaticResource IconButton}" Command="{Binding RefreshAdaptersCommand}" Margin="6,0,0,0" />
                     <StackPanel Grid.Column="4" Orientation="Horizontal">
                         <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save current as profile" Style="{StaticResource Small}" Command="{Binding SaveCurrentAsProfileCommand}" Margin="0,0,6,0" />
                         <Button v:Ui.Icon="{StaticResource I.Plus}" Content="New profile" Style="{StaticResource PrimaryButton}" Command="{Binding NewProfileCommand}" MinHeight="30" Padding="14,0" />

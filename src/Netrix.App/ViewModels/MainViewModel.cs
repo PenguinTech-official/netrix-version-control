@@ -37,6 +37,7 @@ public partial class MainViewModel : ObservableObject
         _dashboard.AddTool("Alarm", "& IoT", Icons.Bell, "#F08A24", _alarm);
         _dashboard.AddTool("IP & adapter", "tools", Icons.Adapter, "#2F4FB8", _tools);
         _dashboard.IsActive = true;
+        _scanner.ActionRequested = OnDeviceAction;
         var monitorNav = NavItems.First(n => n.Page == _monitor);
         _monitor.PropertyChanged += (_, e) =>
         {
@@ -46,6 +47,42 @@ public partial class MainViewModel : ObservableObject
     }
 
     public AppState App { get; }
+
+    private void Go(object page) => SelectedItem = NavItems.First(n => n.Page == page);
+
+    /// <summary>Quick actions from the scanner's device drawer that open another page.</summary>
+    private void OnDeviceAction(string key, DeviceRow row)
+    {
+        switch (key)
+        {
+            case "cameras": _cameras.AddHost = row.Ip; _cameras.AddDeviceCommand.Execute(null); Go(_cameras); break;
+            case "biometrics": _biometrics.AddHost = row.Ip; _biometrics.AddDeviceCommand.Execute(null); Go(_biometrics); break;
+            case "alarm": _alarm.AddHost = row.Ip; _alarm.AddDeviceCommand.Execute(null); Go(_alarm); break;
+            case "watch":
+                _monitor.AddText = $"{row.Ip} {(row.NameText == "–" ? row.Manufacturer : row.NameText)}";
+                _monitor.AddCommand.Execute(null);
+                if (_monitor.StartCommand.CanExecute(null)) _monitor.StartCommand.Execute(null);
+                Go(_monitor);
+                break;
+            case "ping" or "ports" or "trace" or "dns" or "wol":
+                _tools.UseHost(row.Ip);
+                Tools.ToolPanel panel = key switch
+                {
+                    "ping" => _tools.Panels.OfType<Tools.PingPanel>().First(),
+                    "ports" => _tools.Panels.OfType<Tools.PortPanel>().First(),
+                    "trace" => _tools.Panels.OfType<Tools.TracePanel>().First(),
+                    "dns" => _tools.Panels.OfType<Tools.DnsPanel>().First(),
+                    _ => _tools.Panels.OfType<Tools.WolPanel>().First(),
+                };
+                if (panel is Tools.DnsPanel dns) dns.Query = row.Ip;
+                if (panel is Tools.WolPanel wol) wol.Mac = row.Mac;
+                if (panel is Tools.PingPanel ping) ping.Continuous = true;
+                _tools.SelectedPanel = panel;
+                Go(_tools);
+                if (key != "wol" && panel.RunCommand.CanExecute(null)) panel.RunCommand.Execute(null);
+                break;
+        }
+    }
 
     public IReadOnlyList<NavItem> NavItems { get; }
 

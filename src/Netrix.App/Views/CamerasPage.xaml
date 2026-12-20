@@ -72,11 +72,11 @@
         <!-- ================= Device list ================= -->
         <DockPanel Grid.Column="0" Margin="0,0,12,0">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshTargetsCommand}" />
+                <Button AutomationProperties.Name="Reload the list" ToolTip="Reload the list" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding RefreshTargetsCommand}" />
                 <TextBlock Text="Cameras &amp; NVR" Style="{StaticResource PageTitle}" FontSize="19" />
             </DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
+                <Button AutomationProperties.Name="Add this device" ToolTip="Add this device" v:Ui.Icon="{StaticResource I.Plus}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
                 <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                          ToolTip="Type an IP to add a device that isn't in the list" AutomationProperties.Name="Add device by IP" />
             </DockPanel>
@@ -167,7 +167,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
                             <Button v:Ui.Icon="{StaticResource I.Plug}" Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="30" Padding="13,0" IsDefault="True" />
-                            <Button v:Ui.Icon="{StaticResource I.Close}" Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
+                            <Button AutomationProperties.Name="Disconnect" ToolTip="Disconnect" v:Ui.Icon="{StaticResource I.Power}" Style="{StaticResource IconButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
                                     Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </WrapPanel>
@@ -493,7 +493,7 @@
                         <Border Style="{StaticResource Panel}" Margin="0,8,0,0" Visibility="{Binding HasImage, Converter={StaticResource Visible}}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
-                                    <Button DockPanel.Dock="Right" Content="Read again" Style="{StaticResource Small}" Command="{Binding LoadImageCommand}" />
+                                    <Button AutomationProperties.Name="Read the settings again" ToolTip="Read the settings again" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding LoadImageCommand}" />
                                     <TextBlock Text="Picture (channel chosen above)" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <Grid IsEnabled="{Binding ImageLoaded}" Width="520" HorizontalAlignment="Left">
@@ -538,7 +538,7 @@
                                    Visibility="{Binding HasUsers, Converter={StaticResource Hidden}}" Text="User management isn't available on this device." />
                         <DockPanel Visibility="{Binding HasUsers, Converter={StaticResource Visible}}">
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Small}" Command="{Binding LoadCameraUsersCommand}" />
+                                <Button AutomationProperties.Name="Reload" ToolTip="Reload" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding LoadCameraUsersCommand}" />
                                 <TextBlock Text="Logins on this device" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
                             </DockPanel>
                             <DataGrid ItemsSource="{Binding CameraUsers}" SelectedItem="{Binding SelectedCameraUser}" AutomationProperties.Name="Device users">

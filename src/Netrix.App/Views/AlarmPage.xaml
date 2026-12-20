@@ -117,7 +117,7 @@
 
             <DockPanel Margin="0,0,12,0">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
+                    <Button AutomationProperties.Name="Add this device" ToolTip="Add this device" v:Ui.Icon="{StaticResource I.Plus}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
                     <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                              ToolTip="SmartCom / ComIP IP address" AutomationProperties.Name="Add panel by IP" />
                 </DockPanel>
@@ -162,7 +162,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
                                 <Button v:Ui.Icon="{StaticResource I.Plug}" Content="Connect" Style="{StaticResource SmallPrimary}" Command="{Binding ConnectCommand}" />
-                                <Button v:Ui.Icon="{StaticResource I.Close}" Content="Disconnect" Style="{StaticResource Small}" Command="{Binding DisconnectCommand}" />
+                                <Button AutomationProperties.Name="Disconnect" ToolTip="Disconnect" v:Ui.Icon="{StaticResource I.Power}" Style="{StaticResource IconButton}" Command="{Binding DisconnectCommand}" />
                             </StackPanel>
                         </WrapPanel>
                         <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="12.5"
@@ -227,7 +227,7 @@
                                         </TextBlock>
                                     </Button.Content>
                                 </Button>
-                                <Button v:Ui.Icon="{StaticResource I.Refresh}" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshZonesCommand}" Margin="0" />
+                                <Button AutomationProperties.Name="Reload the list" ToolTip="Reload the list" v:Ui.Icon="{StaticResource I.Refresh}" Style="{StaticResource IconButton}" Command="{Binding RefreshZonesCommand}" Margin="0" />
                             </StackPanel>
                             <TextBlock Text="{Binding WalkTestText}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
                         </DockPanel>
@@ -313,7 +313,7 @@
                     <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Log}">
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,7">
                             <Button v:Ui.Icon="{StaticResource I.Download}" Content="Read last 100 events" Style="{StaticResource SmallPrimary}" Command="{Binding LoadLogCommand}" />
-                            <Button v:Ui.Icon="{StaticResource I.Download}" Content="Export to Excel" Style="{StaticResource Small}" Command="{Binding ExportLogCommand}" />
+                            <Button AutomationProperties.Name="Export to Excel" ToolTip="Export to Excel" v:Ui.Icon="{StaticResource I.Download}" Style="{StaticResource IconButton}" Command="{Binding ExportLogCommand}" />
                             <TextBlock Text="New events appear at the top while connected." Style="{StaticResource SubText}" VerticalAlignment="Center" Margin="6,0,0,0" />
                         </StackPanel>
                         <DataGrid ItemsSource="{Binding LogRows}" AutomationProperties.Name="Event log">

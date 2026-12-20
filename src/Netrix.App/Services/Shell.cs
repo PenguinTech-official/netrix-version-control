@@ -31,4 +31,11 @@ public static class Shell
     }
 
     public static void Copy(string text) => Clipboard.SetText(text);
+
+    /// <summary>Starts a Windows program (mstsc, cmd…) with arguments; failures are ignored.</summary>
+    public static void Run(string file, string arguments)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, arguments) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception) { }
+    }
 }

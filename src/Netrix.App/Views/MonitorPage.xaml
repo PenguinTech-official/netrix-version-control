@@ -92,7 +92,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Site devices" v:Ui.Icon="{StaticResource I.Folder}" Style="{StaticResource GhostButton}" Command="{Binding AddFromSiteCommand}" ToolTip="Add every saved device of the active site" />
                     <Button DockPanel.Dock="Right" Content="Scan results" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource GhostButton}" Command="{Binding AddFromScanCommand}" ToolTip="Add every device from the last network scan" />
-                    <Button DockPanel.Dock="Right" Content="Add" v:Ui.Icon="{StaticResource I.Plus}" Style="{StaticResource SecondaryButton}" Command="{Binding AddCommand}" Margin="6,0,4,0" IsDefault="{Binding IsKeyboardFocusWithin, ElementName=AddBox}" />
+                    <Button AutomationProperties.Name="Add to the watch list" ToolTip="Add to the watch list" DockPanel.Dock="Right" v:Ui.Icon="{StaticResource I.Plus}" Style="{StaticResource IconButton}" Command="{Binding AddCommand}" Margin="6,0,4,0" IsDefault="{Binding IsKeyboardFocusWithin, ElementName=AddBox}" />
                     <Grid>
                         <TextBox x:Name="AddBox" Text="{Binding AddText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Devices to add" />
                         <TextBlock Text="IPs to watch: 192.168.1.64 Gate cam, 192.168.1.10-40, 192.168.1.0/24" Margin="9,0,0,0" VerticalAlignment="Center"

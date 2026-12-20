@@ -43,5 +43,18 @@ public sealed class DiscoveredDevice
     /// <summary>"0.0.0.0" style key used to group and sort.</summary>
     public uint IpValue => Core.Networking.Ipv4Subnet.ToUInt32(Ip);
 
+    /// <summary>
+    /// Row for the PC running the scan (scans never see their own adapter): its IP, MAC, name and listening TCP ports.
+    /// </summary>
+    public static DiscoveredDevice ForThisComputer(IPAddress ip, string? mac, string hostname, IEnumerable<int> listeningPorts)
+    {
+        var d = new DiscoveredDevice(ip)
+        {
+            Mac = mac, Kind = DeviceKind.Computer, Hostname = hostname, IsOnLocalSubnet = true, LatencyMs = 0,
+        };
+        foreach (var p in listeningPorts) d.OpenPorts.Add(p);
+        return d;
+    }
+
     public override string ToString() => $"{Ip} {Mac} {Brand} {Model}";
 }

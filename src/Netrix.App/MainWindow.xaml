@@ -10,7 +10,7 @@
         xmlns:vm="clr-namespace:Netrix.App.ViewModels"
         xmlns:views="clr-namespace:Netrix.App.Views"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
-        Title="Netrix (Administrator)" Width="1440" Height="900" MinWidth="1000" MinHeight="640"
+        Title="Netrix (Administrator)" Icon="pack://application:,,,/Netrix;component/Assets/netrix.ico" Width="1440" Height="900" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen" WindowState="Maximized"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="{StaticResource UiFont}" TextOptions.TextFormattingMode="Display">
@@ -127,11 +127,9 @@
                 <DockPanel Margin="14,22,14,14">
                     <!-- Brand -->
                     <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,16">
-                        <Grid Width="50" Height="44" HorizontalAlignment="Center">
-                            <Path Data="M5,39 V9 L31,39 V9" Stroke="{StaticResource LogoGradient}" StrokeThickness="8"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                            <Ellipse Width="10" Height="10" Fill="#33C8FF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="38,0,0,0" />
-                        </Grid>
+                        <Image Source="{StaticResource LogoMark}" Width="52" Height="52" HorizontalAlignment="Center">
+                            <Image.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Color="#000A2A" Opacity="0.5" /></Image.Effect>
+                        </Image>
                         <TextBlock Text="Netrix" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,6,0,0" />
                         <TextBlock Text="Network Multi-Tool &amp; Scanner" FontSize="11" Foreground="{StaticResource SideTextBrush}" HorizontalAlignment="Center" Margin="0,1,0,0" />
                     </StackPanel>

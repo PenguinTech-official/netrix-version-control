@@ -10,6 +10,14 @@
                       SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PlatformTarget" />
   </ItemGroup>
 
+  <!-- App icon (Assets/netrix.ico, drawn from Themes/Logo.xaml) -->
+  <PropertyGroup>
+    <ApplicationIcon>Assets\netrix.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\netrix.ico" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />

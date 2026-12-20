@@ -69,11 +69,11 @@
         <!-- ================= Device list ================= -->
         <DockPanel Grid.Column="0" Margin="0,0,12,0">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshTargetsCommand}" />
+                <Button AutomationProperties.Name="Reload the list" ToolTip="Reload the list" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding RefreshTargetsCommand}" />
                 <TextBlock Text="Biometrics" Style="{StaticResource PageTitle}" FontSize="19" />
             </DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
+                <Button AutomationProperties.Name="Add this device" ToolTip="Add this device" v:Ui.Icon="{StaticResource I.Plus}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
                 <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                          ToolTip="Type an IP to add a device that isn't in the list" AutomationProperties.Name="Add device by IP" />
             </DockPanel>
@@ -175,7 +175,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
                             <Button v:Ui.Icon="{StaticResource I.Plug}" Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="30" Padding="13,0" IsDefault="True" />
-                            <Button v:Ui.Icon="{StaticResource I.Close}" Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
+                            <Button AutomationProperties.Name="Disconnect" ToolTip="Disconnect" v:Ui.Icon="{StaticResource I.Power}" Style="{StaticResource IconButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
                                     Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </WrapPanel>
@@ -275,7 +275,7 @@
                         </Grid.ColumnDefinitions>
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Small}" Command="{Binding LoadUsersCommand}" Margin="6,0,0,0" />
+                                <Button AutomationProperties.Name="Reload" ToolTip="Reload" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding LoadUsersCommand}" Margin="6,0,0,0" />
                                 <TextBox Text="{Binding UserFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search users"
                                          ToolTip="Search by ID, name or card" />
                             </DockPanel>
@@ -399,7 +399,7 @@
                         </StackPanel>
                         <ComboBox ItemsSource="{Binding LogRanges}" SelectedItem="{Binding LogRange}" Width="130" Margin="0,0,9,0" VerticalAlignment="Bottom"
                                   AutomationProperties.Name="Date range" />
-                        <Button v:Ui.Icon="{StaticResource I.Download}" Content="Export…" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource Small}" Command="{Binding ExportLogsCommand}" Margin="0,0,6,0" VerticalAlignment="Bottom" />
+                        <Button AutomationProperties.Name="Export" v:Ui.Icon="{StaticResource I.Download}" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource IconButton}" Command="{Binding ExportLogsCommand}" Margin="0,0,6,0" VerticalAlignment="Bottom" />
                         <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete from device…" Style="{StaticResource Small}" Command="{Binding ClearLogsCommand}"
                                 Foreground="{StaticResource DangerBrush}" VerticalAlignment="Bottom" />
                     </WrapPanel>

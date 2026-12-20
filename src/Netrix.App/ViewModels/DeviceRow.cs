@@ -41,6 +41,54 @@ public sealed partial class DeviceRow(DiscoveredDevice device) : ObservableObjec
         [37777] = "Dahua", [6668] = "Tuya", [1883] = "MQTT", [161] = "SNMP", [139] = "NetBIOS", [3306] = "MySQL",
     };
 
+    /// <summary>True for the PC running Netrix.</summary>
+    public bool IsThisComputer { get; init; }
+
+    /// <summary>NAME column: model, else hostname (the PC running Netrix shows as "This computer").</summary>
+    public string NameText => IsThisComputer ? "This computer"
+        : !string.IsNullOrWhiteSpace(Device.Model) ? Device.Model!
+        : Hostname ?? "–";
+    /// <summary>Hostname shown muted after the model, when both are known.</summary>
+    public string? NameExtra => IsThisComputer ? Hostname : !string.IsNullOrWhiteSpace(Device.Model) && Hostname is { } h ? h : null;
+
+    /// <summary>Phones and laptops use random ("locally administered") MACs for privacy: bit 2 of the first byte.</summary>
+    public bool IsRandomMac => Device.Mac is { Length: >= 2 } m && byte.TryParse(m[..2], System.Globalization.NumberStyles.HexNumber, null, out var b) && (b & 0x02) != 0;
+
+    /// <summary>MANUFACTURER column: brand, else MAC vendor, else a note about random MACs.</summary>
+    public string Manufacturer => !string.IsNullOrWhiteSpace(Device.Brand) ? Device.Brand!
+        : !string.IsNullOrWhiteSpace(Device.MacVendor) ? Device.MacVendor!
+        : IsRandomMac ? "Private (randomized MAC)" : "–";
+
+    /// <summary>What the drawer's detail rows don't already show: web page title, server, the device's own mask/gateway and notes.</summary>
+    public string ExtraDetails => string.Join("\n", new[]
+    {
+        Device.HttpTitle is null ? null : $"Web page: {Device.HttpTitle}",
+        Device.HttpServer is null ? null : $"Web server: {Device.HttpServer}",
+        Device.ReportedMask is null ? null : $"Device mask: {Device.ReportedMask}",
+        Device.ReportedGateway is null ? null : $"Device gateway: {Device.ReportedGateway}",
+        Notes.Length > 0 ? Notes : null,
+    }.Where(s => s is not null));
+
+    /// <summary>Up to three port chips for the list (number only), then "+N".</summary>
+    public IReadOnlyList<string> PortNumbers
+    {
+        get
+        {
+            var all = Device.OpenPorts.Select(p => p.ToString()).ToList();
+            return all.Count <= 3 ? all : [.. all.Take(2), $"+{all.Count - 2}"];
+        }
+    }
+
+    /// <summary>LATENCY column: ping time, or "arp" when the device only answered ARP (blocks ping).</summary>
+    public string LatencyCell => Device.LatencyMs is { } ms ? (ms < 1 ? "<1 ms" : $"{ms} ms") : "arp";
+    public bool LatencyIsArp => Device.LatencyMs is null;
+
+    public string? FirmwareText => string.IsNullOrWhiteSpace(Device.Firmware) ? null : Device.Firmware;
+
+    /// <summary>Open ports with service names for the details drawer ("554 RTSP · 8000 Hik SDK").</summary>
+    public string PortsLong => Device.OpenPorts.Count == 0 ? "None found"
+        : string.Join(" · ", Device.OpenPorts.Select(p => Services.TryGetValue(p, out var n) ? $"{p} {n}" : p.ToString()));
+
     public string Ip => Device.Ip.ToString();
     public uint IpSort => Device.IpValue;
     public string Mac => Device.Mac ?? "—";
