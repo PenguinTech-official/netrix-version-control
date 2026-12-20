@@ -24,6 +24,9 @@ public sealed record DeviceAction(string Key, string Title, string Hint, Geometr
     private static readonly Geometry Wol = G("M12,3 V11 M6.3,6.3 A8,8 0 1 0 17.7,6.3");
     private static readonly Geometry Camera = G("M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14");
     private static readonly Geometry Finger = G("M12,11 V14 M8,9 A4,4 0 0 1 16,9 V13 M5,10 A7,7 0 0 1 19,10 V13 M9,13 V15 A3,3 0 0 0 15,15");
+    private static readonly Geometry Stream = G("M3,5 H21 V19 H3 Z M10,9 L15,12 L10,15 Z");
+    private static readonly Geometry Snmp = G("M3,12 H6 M18,12 H21 M6,8 H18 V16 H6 Z M9,11 H9.1 M12,11 H12.1 M15,11 H15.1");
+    private static readonly Geometry Packet = G("M4,12 L20,4 L14,20 L11,13 Z M11,13 L20,4");
     private static readonly Geometry Bell = G("M6,16 V11 A6,6 0 0 1 18,11 V16 L20,18 H4 Z M10,21 H14");
 
     /// <summary>Actions that make sense for this device: the matching Netrix page first, then the general tools.</summary>
@@ -43,12 +46,17 @@ public sealed record DeviceAction(string Key, string Title, string Hint, Geometr
                 yield return new("alarm", "Open in Alarm", "Zones, arming, event log", Bell, true);
                 break;
         }
+        if (d.Kind is DeviceKind.IpCamera or DeviceKind.Nvr or DeviceKind.Dvr || ports.Contains(554))
+            yield return new("stream", "Find stream", "RTSP address, play, snapshot", Stream);
         yield return new("ping", "Ping", "Live latency", Ping);
-        yield return new("ports", "Port check", "Common device ports", Ports);
+        yield return new("ports", "Port check", "Ports and what they say", Ports);
         if (row.WebUrl is not null) yield return new("web", "Open web page", row.WebUrl.TrimEnd('/'), Web);
         yield return new("watch", "Watch", "Add to Network monitor", Watch);
         yield return new("trace", "Traceroute", "Path to host", Trace);
         yield return new("dns", "DNS lookup", "Reverse name", Dns);
+        if (d.Kind is DeviceKind.Switch or DeviceKind.Router or DeviceKind.AccessPoint or DeviceKind.Firewall or DeviceKind.Printer or DeviceKind.Nvr or DeviceKind.Dvr)
+            yield return new("snmp", "SNMP", "System info, ports, supplies", Snmp);
+        yield return new("packet", "Send packet", "TCP / UDP test", Packet);
         if (ports.Contains(3389) || d.Kind == DeviceKind.Computer)
             yield return new("rdp", "Remote Desktop", $"mstsc {row.Ip}", Rdp);
         if (ports.Contains(22)) yield return new("ssh", "SSH", "Opens a terminal", Ssh);

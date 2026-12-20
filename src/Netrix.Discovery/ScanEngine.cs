@@ -53,6 +53,7 @@ public sealed class ScanEngine
         if (m.HasFlag(ScanMethods.Onvif)) stage1.Add(new OnvifProbe());
         if (m.HasFlag(ScanMethods.VendorDiscovery)) { stage1.Add(new SadpProbe()); stage1.Add(new DahuaProbe()); }
         if (m.HasFlag(ScanMethods.Dhcp)) stage1.Add(new DhcpProbe());
+        if (m.HasFlag(ScanMethods.Upnp)) stage1.Add(new SsdpProbe());
         if (m.HasFlag(ScanMethods.Passive)) stage1.Add(new NpcapProbe());
 
         var total = stage1.Count + (m.HasFlag(ScanMethods.PortScan) ? 2 : 0);

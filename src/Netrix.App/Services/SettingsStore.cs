@@ -15,6 +15,7 @@ public sealed class AppSettings
     /// <summary>Saved laptop IP profiles; null until first saved, then the defaults are copied in.</summary>
     public List<Netrix.Discovery.Tools.IpProfile>? IpProfiles { get; set; }
     public string? ToolsAdapterId { get; set; }
+    public string? TftpFolder { get; set; }
 }
 
 /// <summary>Small JSON settings file in the user's data folder.</summary>

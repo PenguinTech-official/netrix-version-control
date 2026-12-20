@@ -6,6 +6,7 @@
              xmlns:t="clr-namespace:Netrix.App.ViewModels.Tools"
              xmlns:dt="clr-namespace:Netrix.Discovery.Tools;assembly=Netrix.Discovery"
              xmlns:v="clr-namespace:Netrix.App.Views"
+             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance t:ToolsViewModel}">
     <UserControl.Resources>
         <v:BoolToVisibility x:Key="Visible" />
@@ -38,6 +39,11 @@
                         <TextBlock Text="Host or IP" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Host to ping" />
                     </StackPanel>
+                    <StackPanel Width="110" Margin="0,0,8,0">
+                        <TextBlock Text="TCP port (optional)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding TcpPort, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="TCP port"
+                                 ToolTip="Ping by connecting to this port, for devices and firewalls that block normal ping" />
+                    </StackPanel>
                     <CheckBox Content="Keep pinging until stopped" IsChecked="{Binding Continuous}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0" />
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
                 </StackPanel>
@@ -69,6 +75,8 @@
                         <TextBlock Text="Ports (80, 443, 8000-8010)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Ports" />
                     </StackPanel>
+                    <CheckBox Content="Read what each port says" IsChecked="{Binding ReadBanners}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0"
+                              ToolTip="Show the web server name, SSH or FTP greeting of open ports" />
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
                 </StackPanel>
                 <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
@@ -106,6 +114,164 @@
                 <StackPanel DockPanel.Dock="Top" Width="420" HorizontalAlignment="Left" Margin="0,0,0,8">
                     <TextBlock Text="IP with prefix or mask (updates as you type)" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Subnet" />
+                </StackPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+            </DockPanel>
+        </DataTemplate>
+
+
+        <DataTemplate DataType="{x:Type t:StreamPanel}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel Width="170" Margin="0,0,8,0">
+                        <TextBlock Text="Camera / NVR IP" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Camera IP" />
+                    </StackPanel>
+                    <StackPanel Width="70" Margin="0,0,8,0">
+                        <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="RTSP port" />
+                    </StackPanel>
+                    <StackPanel Width="70" Margin="0,0,8,0">
+                        <TextBlock Text="Channel" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Channel, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Channel" />
+                    </StackPanel>
+                    <StackPanel Width="130" Margin="0,0,8,0">
+                        <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username" />
+                    </StackPanel>
+                    <StackPanel Width="150" Margin="0,0,8,0">
+                        <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                        <PasswordBox v:PasswordBinding.Password="{Binding Password}" AutomationProperties.Name="Password" />
+                    </StackPanel>
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
+                </WrapPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="380" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Margin="0,0,10,0">
+                        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Found}" Margin="0,0,0,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type dt:RtspStream}">
+                                    <Border Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,6" Margin="0,0,0,6">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Play}" ToolTip="Play" AutomationProperties.Name="Play this stream"
+                                                        Command="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Copy}" ToolTip="Copy the address" AutomationProperties.Name="Copy stream address" Margin="4,0,0,0"
+                                                        Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                <TextBlock Style="{StaticResource SubText}">
+                                                    <Run Text="{Binding Codec, Mode=OneWay}" /> <Run Text="{Binding Resolution, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Url}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Url}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+                    </DockPanel>
+                    <Border Grid.Column="1" Background="#0B1220" CornerRadius="10" MinHeight="220">
+                        <Grid>
+                            <TextBlock Text="Find a stream, then press play" Foreground="#8A98B0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding IsPlaying, Converter={StaticResource Hidden}}" />
+                            <vlc:VideoView MediaPlayer="{Binding Player}" Visibility="{Binding IsPlaying, Converter={StaticResource Visible}}">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                                    <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Snapshot}" ToolTip="Save a snapshot" AutomationProperties.Name="Save a snapshot" Command="{Binding SnapshotCommand}" />
+                                    <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Stop}" ToolTip="Stop video" AutomationProperties.Name="Stop video" Command="{Binding StopVideoCommand}" Margin="4,0,0,0" />
+                                </StackPanel>
+                            </vlc:VideoView>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type t:SnmpPanel}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel Width="170" Margin="0,0,8,0">
+                        <TextBlock Text="Device IP" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Device IP" />
+                    </StackPanel>
+                    <StackPanel Width="110" Margin="0,0,8,0">
+                        <TextBlock Text="Community" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Community, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Community" />
+                    </StackPanel>
+                    <StackPanel Width="260" Margin="0,0,8,0">
+                        <TextBlock Text="What to read" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" DisplayMemberPath="Name" AutomationProperties.Name="What to read" />
+                    </StackPanel>
+                    <StackPanel Width="190" Margin="0,0,8,0">
+                        <TextBlock Text="OID" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Oid, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="OID" />
+                    </StackPanel>
+                    <CheckBox Content="v1" IsChecked="{Binding UseV1}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Use SNMP v1 for older devices (default is v2c)" />
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
+                </WrapPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type t:PacketPanel}">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <CheckBox Content="Listen instead of send" IsChecked="{Binding Listen}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0" />
+                    <CheckBox Content="UDP" IsChecked="{Binding Udp}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0" ToolTip="Use UDP instead of TCP" />
+                    <StackPanel Width="170" Margin="0,0,8,0" Visibility="{Binding Listen, Converter={StaticResource Hidden}}">
+                        <TextBlock Text="Host or IP" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Host" />
+                    </StackPanel>
+                    <StackPanel Width="80" Margin="0,0,8,0">
+                        <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Port" />
+                    </StackPanel>
+                    <StackPanel Width="320" Margin="0,0,8,0" Visibility="{Binding Listen, Converter={StaticResource Hidden}}">
+                        <TextBlock Text="Data (text with \r\n, or hex: 01 02 ff)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Payload, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Data to send" />
+                    </StackPanel>
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
+                </WrapPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type t:TimePanel}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
+                        <TextBlock Text="NTP server (the one the NVR / device uses)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="NTP server" />
+                    </StackPanel>
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
+                </StackPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type t:WhoisPanel}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
+                        <TextBlock Text="Domain or public IP (empty = this site's public IP)" Style="{StaticResource FieldLabel}" />
+                        <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Domain or IP" />
+                    </StackPanel>
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
+                </StackPanel>
+                <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type t:TrafficPanel}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="Shows the adapter picked above, once a second." Style="{StaticResource SubText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
                 </StackPanel>
                 <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
             </DockPanel>
@@ -258,7 +424,8 @@
         <Border Grid.Row="2" Style="{StaticResource Panel}">
             <DockPanel>
                 <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Panels}" SelectedItem="{Binding SelectedPanel}" DisplayMemberPath="Title"
-                         Background="Transparent" BorderThickness="0" Margin="0,0,0,9" AutomationProperties.Name="Tools">
+                         Background="Transparent" BorderThickness="0" Margin="0,0,0,9" AutomationProperties.Name="Tools"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
@@ -271,7 +438,7 @@
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
-                                                BorderThickness="1" CornerRadius="8" Padding="10,5" Margin="0,0,6,0">
+                                                BorderThickness="1" CornerRadius="8" Padding="10,5" Margin="0,0,6,6">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>

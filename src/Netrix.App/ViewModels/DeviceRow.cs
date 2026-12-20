@@ -172,6 +172,7 @@ public sealed partial class DeviceRow(DiscoveredDevice device) : ObservableObjec
         if (s.HasFlag(DiscoverySource.Sadp)) parts.Add("SADP");
         if (s.HasFlag(DiscoverySource.DahuaDiscovery)) parts.Add("Dahua search");
         if (s.HasFlag(DiscoverySource.Onvif)) parts.Add("ONVIF");
+        if (s.HasFlag(DiscoverySource.Ssdp)) parts.Add("UPnP");
         if (s.HasFlag(DiscoverySource.ArpProbe) || s.HasFlag(DiscoverySource.ArpTable)) parts.Add("ARP");
         if (s.HasFlag(DiscoverySource.Passive)) parts.Add("Passive");
         if (s.HasFlag(DiscoverySource.Ping)) parts.Add("Ping");

@@ -221,6 +221,7 @@
                         <CheckBox Style="{StaticResource ChipCheckBox}" Content="SADP · Dahua search" IsChecked="{Binding UseVendor}" ToolTip="Hikvision / Prama and Dahua / CP Plus discovery: finds them on any IP series" />
                         <CheckBox Style="{StaticResource ChipCheckBox}" Content="Ports &amp; web" IsChecked="{Binding UsePorts}" />
                         <CheckBox Style="{StaticResource ChipCheckBox}" Content="DHCP servers" IsChecked="{Binding UseDhcp}" />
+                        <CheckBox Style="{StaticResource ChipCheckBox}" Content="UPnP" IsChecked="{Binding UseUpnp}" ToolTip="Routers, NVRs, TVs and printers that announce themselves" />
                         <CheckBox Style="{StaticResource ChipCheckBox}" Content="Passive + other series (Npcap)" IsChecked="{Binding UsePassive}" IsEnabled="{Binding NpcapAvailable}" />
                         <CheckBox Style="{StaticResource ChipCheckBox}" Content="Probe common default ranges" IsChecked="{Binding IncludeCommonDefaults}" IsEnabled="{Binding NpcapAvailable}"
                                   ToolTip="192.168.0.x, 1.x, 100.x, 254.x, 10.0.0.x … (needs Npcap)" />

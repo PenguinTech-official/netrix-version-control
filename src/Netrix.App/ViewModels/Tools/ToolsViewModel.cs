@@ -13,12 +13,17 @@ public partial class ToolsViewModel : ObservableObject
 {
     private readonly SettingsStore _settings;
 
-    public ToolsViewModel(SettingsStore settings)
+    public ToolsViewModel(SettingsStore settings, VideoService video)
     {
         _settings = settings;
         foreach (var p in settings.Current.IpProfiles ?? [.. IpProfile.Defaults()]) Profiles.Add(p);
 
-        Panels = [new PingPanel(), new TracePanel(), new PortPanel(), new DnsPanel(), new WolPanel(() => SelectedAdapter), new SubnetPanel()];
+        Panels =
+        [
+            new PingPanel(), new PortPanel(), new StreamPanel(video), new TracePanel(), new DnsPanel(), new SnmpPanel(),
+            new PacketPanel(), new WolPanel(() => SelectedAdapter), new TrafficPanel(() => SelectedAdapter),
+            new TimePanel(), new WhoisPanel(), new SubnetPanel(),
+        ];
         _selectedPanel = Panels[0];
         RefreshAdapters();
     }
@@ -208,6 +213,12 @@ public partial class ToolsViewModel : ObservableObject
 
     [ObservableProperty] private ToolPanel _selectedPanel;
 
+    /// <summary>Stops any video when you leave the stream tool.</summary>
+    partial void OnSelectedPanelChanged(ToolPanel? oldValue, ToolPanel newValue)
+    {
+        if (oldValue is StreamPanel s && newValue != s) s.StopVideoCommand.Execute(null);
+    }
+
     /// <summary>Opens a tool with a host already filled in (used from the scanner later).</summary>
     public void UseHost(string host)
     {
@@ -218,6 +229,9 @@ public partial class ToolsViewModel : ObservableObject
                 case PingPanel ping: ping.Host = host; break;
                 case TracePanel trace: trace.Host = host; break;
                 case PortPanel port: port.Host = host; break;
+                case StreamPanel stream: stream.Host = host; break;
+                case SnmpPanel snmp: snmp.Host = host; break;
+                case PacketPanel packet: packet.Host = host; break;
             }
         }
     }

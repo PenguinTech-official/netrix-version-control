@@ -14,9 +14,14 @@ public partial class MainViewModel : ObservableObject
     private readonly Alarm.AlarmViewModel _alarm;
     private readonly MonitorViewModel _monitor;
     private readonly DashboardViewModel _dashboard;
+    private readonly NetworkViewModel _network;
+    private readonly ServersViewModel _servers;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard,
+        NetworkViewModel network, ServersViewModel servers)
     {
+        _network = network;
+        _servers = servers;
         _dashboard = dashboard;
         App = app;
         _scanner = scanner;
@@ -64,6 +69,21 @@ public partial class MainViewModel : ObservableObject
                 if (_monitor.StartCommand.CanExecute(null)) _monitor.StartCommand.Execute(null);
                 Go(_monitor);
                 break;
+            case "stream" or "snmp" or "packet":
+            {
+                _tools.UseHost(row.Ip);
+                Tools.ToolPanel tool = key switch
+                {
+                    "stream" => _tools.Panels.OfType<Tools.StreamPanel>().First(),
+                    "snmp" => _tools.Panels.OfType<Tools.SnmpPanel>().First(),
+                    _ => _tools.Panels.OfType<Tools.PacketPanel>().First(),
+                };
+                if (tool is Tools.StreamPanel stream) stream.Brand = row.Device.Brand;
+                _tools.SelectedPanel = tool;
+                Go(_tools);
+                if (tool is Tools.SnmpPanel && tool.RunCommand.CanExecute(null)) tool.RunCommand.Execute(null);
+                break;
+            }
             case "ping" or "ports" or "trace" or "dns" or "wol":
                 _tools.UseHost(row.Ip);
                 Tools.ToolPanel panel = key switch
@@ -106,11 +126,13 @@ public partial class MainViewModel : ObservableObject
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
+        new("DISCOVER", "Wi-Fi & internet", Icons.Wifi, _network),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
         new("DEVICES", "Biometrics", Icons.Biometric, _biometrics),
         new("DEVICES", "Alarm & IoT", Icons.Bell, _alarm),
 
+        new("MANAGE", "Servers", Icons.Server, _servers),
         new("MANAGE", "Sites & vault", Icons.Building, _sites),
         new("MANAGE", "Settings", Icons.Settings, _settings),
     ];
@@ -120,6 +142,8 @@ public partial class MainViewModel : ObservableObject
 internal static class Icons
 {
     public const string Scanner = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,12 L17,7 M7.5,12 A4.5,4.5 0 0 0 16.5,12";
+    public const string Wifi = "M2,9 A14,14 0 0 1 22,9 M5.5,12.5 A9,9 0 0 1 18.5,12.5 M9,16 A4,4 0 0 1 15,16 M12,19.5 H12.01";
+    public const string Server = "M4,4 H20 V10 H4 Z M4,14 H20 V20 H4 Z M7.5,7 H8.5 M7.5,17 H8.5";
     public const string Home = "M3,11 L12,3 L21,11 M5,9.5 V21 H10 V15 H14 V21 H19 V9.5";
     public const string Search = "M4,10 A6,6 0 1 0 16,10 A6,6 0 1 0 4,10 M14.5,14.5 L20,20";
     public const string Pulse = "M3,12 H7 L10,5 L14,19 L17,12 H21";

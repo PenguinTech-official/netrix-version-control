@@ -47,3 +47,31 @@ public static class Ui
         shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, time) { EasingFunction = ease });
     }
 }
+
+/// <summary>
+/// One-way binding from a PasswordBox to a view-model string (typed text → view model).
+/// PasswordBox.Password isn't bindable by design; this keeps the text out of the visual tree.
+/// </summary>
+public static class PasswordBinding
+{
+    public static readonly DependencyProperty PasswordProperty = DependencyProperty.RegisterAttached(
+        "Password", typeof(string), typeof(PasswordBinding),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnChanged));
+
+    public static string GetPassword(DependencyObject d) => (string)d.GetValue(PasswordProperty);
+    public static void SetPassword(DependencyObject d, string value) => d.SetValue(PasswordProperty, value);
+
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not System.Windows.Controls.PasswordBox box) return;
+        box.PasswordChanged -= OnPasswordChanged;
+        if (box.Password != (string?)e.NewValue) box.Password = (string?)e.NewValue ?? "";
+        box.PasswordChanged += OnPasswordChanged;
+    }
+
+    private static void OnPasswordChanged(object sender, RoutedEventArgs e)
+    {
+        var box = (System.Windows.Controls.PasswordBox)sender;
+        SetPassword(box, box.Password);
+    }
+}

@@ -57,6 +57,8 @@ public partial class App : Application
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<ViewModels.Tools.ToolsViewModel>();
                 services.AddSingleton<VideoService>();
+                services.AddSingleton<NetworkViewModel>();
+                services.AddSingleton<ServersViewModel>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
@@ -100,6 +102,8 @@ public partial class App : Application
             _host.Services.GetService<VaultService>()?.Lock();
             try { _host.Services.GetService<TempIpManager>()?.RemoveAll(); }
             catch (Exception) { /* best effort on exit; retried at next start */ }
+            var servers = _host.Services.GetService<ServersViewModel>();
+            if (servers is not null) await servers.StopAllAsync();
             await _host.StopAsync(TimeSpan.FromSeconds(3));
             _host.Dispose();
         }

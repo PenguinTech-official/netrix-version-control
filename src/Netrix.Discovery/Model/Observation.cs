@@ -19,6 +19,7 @@ public enum DiscoverySource
     Http = 1 << 8,
     Dhcp = 1 << 9,
     NetBios = 1 << 10,
+    Ssdp = 1 << 11,
 }
 
 /// <summary>

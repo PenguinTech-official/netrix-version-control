@@ -13,7 +13,7 @@ public static class Fingerprinter
     private static readonly DiscoverySource[] Priority =
     [
         DiscoverySource.Sadp, DiscoverySource.DahuaDiscovery, DiscoverySource.Onvif,
-        DiscoverySource.Http, DiscoverySource.PortScan, DiscoverySource.Dhcp,
+        DiscoverySource.Http, DiscoverySource.Ssdp, DiscoverySource.PortScan, DiscoverySource.Dhcp,
         DiscoverySource.ArpProbe, DiscoverySource.ArpTable, DiscoverySource.Passive, DiscoverySource.Ping,
     ];
 
@@ -54,7 +54,7 @@ public static class Fingerprinter
         if (fromModel is not null) return fromModel.Value;
 
         // 2. Brand stated by a discovery protocol (SADP, Dahua, ONVIF "name" scope).
-        foreach (var reported in ordered.Where(o => o.Source is DiscoverySource.Sadp or DiscoverySource.DahuaDiscovery or DiscoverySource.Onvif)
+        foreach (var reported in ordered.Where(o => o.Source is DiscoverySource.Sadp or DiscoverySource.DahuaDiscovery or DiscoverySource.Onvif or DiscoverySource.Ssdp)
                      .Select(o => o.Brand).Where(Has))
         {
             var info = BrandCatalog.Resolve(reported);

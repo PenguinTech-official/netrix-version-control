@@ -1,0 +1,217 @@
+<UserControl x:Class="Netrix.App.Views.NetworkPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Netrix.App.ViewModels"
+             xmlns:dt="clr-namespace:Netrix.Discovery.Tools;assembly=Netrix.Discovery"
+             xmlns:v="clr-namespace:Netrix.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:NetworkViewModel}">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Visible" />
+        <v:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <v:NullToCollapsed x:Key="IfAny" />
+        <v:EqualsToVisible x:Key="Shown" />
+        <v:EqualsConverter x:Key="Is" />
+
+        <Style x:Key="H2" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Fix" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="MinHeight" Value="32" />
+        </Style>
+        <Style x:Key="Seg" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="11,5" Margin="0,0,6,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="18,12,18,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Wi-Fi &amp; internet" Style="{StaticResource PageTitle}" VerticalAlignment="Bottom" />
+            <TextBlock Text="Check this laptop's connection, fix common problems, and see Wi-Fi around you" Style="{StaticResource PageSubtitle}" VerticalAlignment="Bottom" Margin="12,0,0,2" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="12,8" Margin="0,0,0,10">
+            <DockPanel>
+                <TextBlock Text="Adapter" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ComboBox Width="420" ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Adapter" />
+                <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Refresh}" ToolTip="Reload network adapters" AutomationProperties.Name="Reload network adapters"
+                        Command="{Binding RefreshAdaptersCommand}" Margin="6,0,0,0" />
+                <TextBlock Text="{Binding Message}" Style="{StaticResource SubText}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Message}" />
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="380" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Internet check -->
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Check" v:Ui.Icon="{StaticResource I.Play}" v:Ui.Busy="{Binding IsChecking}" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding CheckCommand}" MinHeight="30" Padding="14,0" />
+                                <StackPanel>
+                                    <TextBlock Text="Internet check" Style="{StaticResource H2}" />
+                                    <TextBlock Text="Link, IP, gateway, DNS, internet, public IP" Style="{StaticResource SubText}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Steps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type dt:CheckStep}">
+                                        <DockPanel Margin="0,4">
+                                            <Ellipse x:Name="Dot" Width="9" Height="9" Margin="0,4,10,0" VerticalAlignment="Top" Fill="{StaticResource SuccessBrush}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource SubText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding State}" Value="{x:Static dt:CheckState.Warn}">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource WarningBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding State}" Value="{x:Static dt:CheckState.Fail}">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Quick fixes -->
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Quick fixes" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                            <UniformGrid Columns="2" Margin="0,0,-6,0">
+                                <Button Content="Flush DNS" v:Ui.Icon="{StaticResource I.Refresh}" Style="{StaticResource Fix}" Command="{Binding FlushDnsCommand}" ToolTip="Clear cached names (after changing DNS or a device's name)" />
+                                <Button Content="Renew IP" v:Ui.Icon="{StaticResource I.Download}" Style="{StaticResource Fix}" Command="{Binding RenewCommand}" ToolTip="Ask DHCP for an address again" />
+                                <Button Content="Restart adapter" v:Ui.Icon="{StaticResource I.Power}" Style="{StaticResource Fix}" Command="{Binding RestartAdapterCommand}" ToolTip="Turn the adapter off and on" />
+                                <Button Content="Edit hosts file" v:Ui.Icon="{StaticResource I.Doc}" Style="{StaticResource Fix}" Command="{Binding EditHostsCommand}" ToolTip="Open Windows' hosts file in Notepad" />
+                            </UniformGrid>
+                            <Button Content="Reset network stack…" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Left"
+                                    Command="{Binding ResetStackCommand}" Margin="0,2,0,0" ToolTip="Winsock and TCP/IP reset; needs a restart" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- VLAN -->
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Text="VLAN tag" Style="{StaticResource H2}" />
+                            <TextBlock Text="Join a tagged VLAN on a trunk port, if the adapter driver supports it" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Text="{Binding VlanId, UpdateSourceTrigger=PropertyChanged}" Width="90" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="VLAN ID" />
+                                <Button Content="Apply" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyVlanCommand}" Margin="6,0,0,0" MinHeight="30" Padding="14,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding VlanNote}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding VlanNote, Converter={StaticResource IfAny}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Lists -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="12,10,12,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Refresh}" v:Ui.Busy="{Binding IsLoadingList}"
+                                ToolTip="Refresh" AutomationProperties.Name="Refresh the list" Command="{Binding LoadListCommand}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource Seg}" Content="Nearby Wi-Fi" Command="{Binding ShowListCommand}" CommandParameter="wifi"
+                                    Tag="{Binding List, Converter={StaticResource Is}, ConverterParameter=wifi}" />
+                            <Button Style="{StaticResource Seg}" Content="Saved Wi-Fi &amp; passwords" Command="{Binding ShowListCommand}" CommandParameter="saved"
+                                    Tag="{Binding List, Converter={StaticResource Is}, ConverterParameter=saved}" />
+                            <Button Style="{StaticResource Seg}" Content="Routes" Command="{Binding ShowListCommand}" CommandParameter="routes"
+                                    Tag="{Binding List, Converter={StaticResource Is}, ConverterParameter=routes}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ListNote}" Style="{StaticResource SubText}" Margin="14,0,14,6" TextWrapping="Wrap"
+                               Visibility="{Binding ListNote, Converter={StaticResource IfAny}}" />
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding Wifi}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0"
+                                  Background="Transparent" AutomationProperties.Name="Nearby Wi-Fi" Visibility="{Binding List, Converter={StaticResource Shown}, ConverterParameter=wifi}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="NETWORK" Binding="{Binding Ssid}" Width="*" />
+                                <DataGridTemplateColumn Header="SIGNAL" Width="110" SortMemberPath="Signal">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ProgressBar Value="{Binding Signal, Mode=OneWay}" Maximum="100" Width="50" Height="5" Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding Signal, StringFormat={}{0}%}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="CH" Binding="{Binding Channel}" Width="44" />
+                                <DataGridTextColumn Header="BAND" Binding="{Binding Band}" Width="70" />
+                                <DataGridTextColumn Header="SECURITY" Binding="{Binding Security}" Width="120" />
+                                <DataGridTextColumn Header="ACCESS POINT" Binding="{Binding Bssid}" Width="145" FontFamily="{StaticResource MonoFont}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <DataGrid ItemsSource="{Binding Saved}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0"
+                                  Background="Transparent" AutomationProperties.Name="Saved Wi-Fi" Visibility="{Binding List, Converter={StaticResource Shown}, ConverterParameter=saved}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="NETWORK" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="SECURITY" Binding="{Binding Security}" Width="140" />
+                                <DataGridTemplateColumn Header="PASSWORD" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type dt:SavedWifi}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Copy}" ToolTip="Copy (cleared after 30 s)" AutomationProperties.Name="Copy password"
+                                                        Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Password}"
+                                                        Visibility="{Binding Password, Converter={StaticResource IfAny}}" />
+                                                <TextBlock Text="{Binding Password, TargetNullValue=(open network)}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <DataGrid ItemsSource="{Binding Routes}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0"
+                                  Background="Transparent" AutomationProperties.Name="Routes" Visibility="{Binding List, Converter={StaticResource Shown}, ConverterParameter=routes}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="DESTINATION" Binding="{Binding Destination}" Width="160" FontFamily="{StaticResource MonoFont}" />
+                                <DataGridTextColumn Header="VIA" Binding="{Binding NextHop}" Width="130" FontFamily="{StaticResource MonoFont}" />
+                                <DataGridTextColumn Header="METRIC" Binding="{Binding Metric}" Width="70" />
+                                <DataGridTextColumn Header="ADAPTER" Binding="{Binding Interface}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

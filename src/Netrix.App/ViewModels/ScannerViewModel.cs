@@ -98,6 +98,7 @@ public partial class ScannerViewModel : ObservableObject
     [ObservableProperty] private bool _usePorts = true;
     [ObservableProperty] private bool _useDhcp = true;
     [ObservableProperty] private bool _usePassive = true;
+    [ObservableProperty] private bool _useUpnp = true;
 
     [ObservableProperty] private bool _npcapAvailable;
 
@@ -273,6 +274,7 @@ public partial class ScannerViewModel : ObservableObject
         if (UsePorts) methods |= ScanMethods.PortScan;
         if (UseDhcp) methods |= ScanMethods.Dhcp;
         if (UsePassive) methods |= ScanMethods.Passive;
+        if (UseUpnp) methods |= ScanMethods.Upnp;
 
         Devices.Clear();
         _rows.Clear();
