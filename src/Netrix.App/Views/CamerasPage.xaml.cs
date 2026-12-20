@@ -19,6 +19,26 @@ public partial class CamerasPage : UserControl
         Unloaded += (_, _) => (DataContext as CamerasViewModel)?.StopLive();
     }
 
+    private void NewUserPasswordBox_PasswordChanged(object sender, RoutedEventArgs e) =>
+        (DataContext as CamerasViewModel)?.SetNewUserPassword(NewUserPasswordBox.Password);
+
+    private async void Ptz_Down(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is not CamerasViewModel vm || sender is not FrameworkElement { Tag: string tag }) return;
+        if (tag == "stop")
+        {
+            await vm.PtzStopAsync();
+            return;
+        }
+        var v = tag.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        await vm.PtzStartAsync(v[0], v[1], v[2]);
+    }
+
+    private async void Ptz_Up(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CamerasViewModel vm) await vm.PtzStopAsync();
+    }
+
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
         if (DataContext is CamerasViewModel vm) vm.SetTypedPassword(PasswordBox.Password);

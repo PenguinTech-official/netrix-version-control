@@ -28,6 +28,43 @@ public enum CameraFeatures
     ConfigBackup = 512,
     FirmwareUpgrade = 1024,
     Reboot = 2048,
+    Ptz = 4096,
+    Image = 8192,
+    Users = 16384,
+}
+
+/// <summary>Picture adjustments, each 0-100 (null when the device doesn't have it).</summary>
+public sealed record ImageSettings(int Channel, int? Brightness, int? Contrast, int? Saturation, int? Sharpness);
+
+public enum CameraUserLevel { Administrator, Operator, User }
+
+/// <summary>A login on the camera/NVR. <see cref="Id"/> is the device's own key (Hikvision id, ONVIF/Dahua name).</summary>
+public sealed record CameraUser(string Id, string Name, CameraUserLevel Level)
+{
+    public string LevelText => Level switch
+    {
+        CameraUserLevel.Administrator => "Administrator",
+        CameraUserLevel.Operator => "Operator",
+        _ => "User / viewer",
+    };
+}
+
+/// <summary>Checks for a new camera user's name and password before sending them.</summary>
+public static class CameraUserRules
+{
+    public static string? Validate(string name, string password)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 32) return "User name is required (up to 32 characters).";
+        if (name.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.')))
+            return "Use only letters, digits, _ - . in the user name.";
+        if (password.Length < 8 || password.Length > 16)
+            return "Password must be 8-16 characters (most cameras refuse others).";
+        var kinds = new[] { password.Any(char.IsAsciiDigit), password.Any(char.IsAsciiLetterLower), password.Any(char.IsAsciiLetterUpper),
+            password.Any(c => !char.IsAsciiLetterOrDigit(c)) }.Count(k => k);
+        if (kinds < 2) return "Mix at least two of: digits, lowercase, uppercase, symbols (cameras reject weak passwords).";
+        if (password.Contains(name, StringComparison.OrdinalIgnoreCase)) return "The password must not contain the user name.";
+        return null;
+    }
 }
 
 public sealed record CameraInfo(

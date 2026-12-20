@@ -32,7 +32,8 @@ public sealed class HikvisionDriver : ICameraDriver
     public CameraFeatures Features =>
         CameraFeatures.LiveView | CameraFeatures.Snapshot | CameraFeatures.TimeRead | CameraFeatures.TimeSet |
         CameraFeatures.NetworkRead | CameraFeatures.NetworkSet | CameraFeatures.StreamRead | CameraFeatures.StreamSet |
-        CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot;
+        CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot |
+        CameraFeatures.Ptz | CameraFeatures.Users | (_kind is DeviceKind.Nvr or DeviceKind.Dvr ? CameraFeatures.None : CameraFeatures.Image);
 
     // ---- Identity ------------------------------------------------------------------------
 
@@ -346,7 +347,138 @@ public sealed class HikvisionDriver : ICameraDriver
         EnsureOk(response);
     }
 
+    // ---- PTZ -----------------------------------------------------------------------------
+
+    private static readonly XNamespace Hik = "http://www.hikvision.com/ver20/XMLSchema";
+
+    /// <summary>NVRs forward PTZ to the camera on that channel through PTZCtrlProxy.</summary>
+    internal string PtzPath(int channel) =>
+        _kind is DeviceKind.Nvr or DeviceKind.Dvr ? $"/ISAPI/ContentMgmt/PTZCtrlProxy/channels/{channel}" : $"/ISAPI/PTZCtrl/channels/{channel}";
+
+    private static int Speed(double v) => (int)Math.Round(Math.Clamp(v, -1, 1) * 100);
+
+    public Task PtzMoveAsync(int channel, double pan, double tilt, double zoom, CancellationToken ct = default) =>
+        SendXmlAsync(HttpMethod.Put, PtzPath(channel) + "/continuous",
+            new XElement(Hik + "PTZData", new XAttribute("version", "2.0"),
+                new XElement(Hik + "pan", Speed(pan)), new XElement(Hik + "tilt", Speed(tilt)), new XElement(Hik + "zoom", Speed(zoom))), ct);
+
+    public Task PtzStopAsync(int channel, CancellationToken ct = default) => PtzMoveAsync(channel, 0, 0, 0, ct);
+
+    public Task PtzGotoPresetAsync(int channel, int preset, CancellationToken ct = default) =>
+        SendXmlAsync(HttpMethod.Put, $"{PtzPath(channel)}/presets/{preset}/goto", null, ct);
+
+    // ---- Image ---------------------------------------------------------------------------
+
+    public async Task<ImageSettings> GetImageAsync(int channel, CancellationToken ct = default)
+    {
+        EnsureCameraForImage();
+        var color = await TryGetAsync($"/ISAPI/Image/channels/{channel}/color", ct).ConfigureAwait(false)
+                    ?? throw new NotSupportedException("This camera doesn't offer colour settings over ISAPI.");
+        var sharp = await TryGetAsync($"/ISAPI/Image/channels/{channel}/sharpness", ct).ConfigureAwait(false);
+        return ReadImage(channel, color, sharp);
+    }
+
+    internal static ImageSettings ReadImage(int channel, XDocument color, XDocument? sharp) =>
+        new(channel, Int(color, "brightnessLevel"), Int(color, "contrastLevel"), Int(color, "saturationLevel"),
+            sharp is null ? null : Int(sharp, "SharpnessLevel"));
+
+    public async Task SetImageAsync(ImageSettings s, CancellationToken ct = default)
+    {
+        EnsureCameraForImage();
+        var path = $"/ISAPI/Image/channels/{s.Channel}";
+        var color = await TryGetAsync(path + "/color", ct).ConfigureAwait(false) ?? throw new NotSupportedException("No colour settings on this camera.");
+        if (s.Brightness is { } b) Set(color.Root!, b.ToString(), "brightnessLevel");
+        if (s.Contrast is { } c) Set(color.Root!, c.ToString(), "contrastLevel");
+        if (s.Saturation is { } sa) Set(color.Root!, sa.ToString(), "saturationLevel");
+        await PutXmlAsync(path + "/color", color, ct).ConfigureAwait(false);
+        if (s.Sharpness is { } sh && await TryGetAsync(path + "/sharpness", ct).ConfigureAwait(false) is { } sharp)
+        {
+            Set(sharp.Root!, sh.ToString(), "SharpnessLevel");
+            await PutXmlAsync(path + "/sharpness", sharp, ct).ConfigureAwait(false);
+        }
+    }
+
+    private void EnsureCameraForImage()
+    {
+        if (_kind is DeviceKind.Nvr or DeviceKind.Dvr)
+            throw new NotSupportedException("Change picture settings on the camera itself: add the camera's own IP and connect to it.");
+    }
+
+    // ---- Users ---------------------------------------------------------------------------
+
+    public async Task<IReadOnlyList<CameraUser>> GetUsersAsync(CancellationToken ct = default) =>
+        ReadUsers(Parse(await _http.GetStringAsync("/ISAPI/Security/users", ct).ConfigureAwait(false)));
+
+    internal static IReadOnlyList<CameraUser> ReadUsers(XDocument doc) =>
+        All(doc, "User").Select(u => new CameraUser(
+            Value(u, "id") ?? "", Value(u, "userName") ?? "",
+            (Value(u, "userLevel") ?? "").ToLowerInvariant() switch
+            {
+                "administrator" => CameraUserLevel.Administrator,
+                "operator" => CameraUserLevel.Operator,
+                _ => CameraUserLevel.User,
+            })).Where(u => u.Id.Length > 0).ToList();
+
+    private static string LevelName(CameraUserLevel level) => level switch
+    {
+        CameraUserLevel.Administrator => "Administrator",
+        CameraUserLevel.Operator => "Operator",
+        _ => "Viewer",
+    };
+
+    public async Task AddUserAsync(string name, string password, CameraUserLevel level, CancellationToken ct = default)
+    {
+        if (level == CameraUserLevel.Administrator)
+            throw new NotSupportedException("Hikvision devices have one administrator (admin). Add the user as Operator or Viewer.");
+        var users = await GetUsersAsync(ct).ConfigureAwait(false);
+        if (users.Any(u => string.Equals(u.Name, name, StringComparison.OrdinalIgnoreCase)))
+            throw new DeviceException($"A user called {name} already exists.");
+        var id = users.Select(u => int.TryParse(u.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+        await SendUserAsync(HttpMethod.Post, "/ISAPI/Security/users",
+            UserXml(id.ToString(), name, password, LevelName(level)), ct).ConfigureAwait(false);
+    }
+
+    public Task SetUserPasswordAsync(CameraUser user, string newPassword, CancellationToken ct = default) =>
+        SendUserAsync(HttpMethod.Put, $"/ISAPI/Security/users/{user.Id}", UserXml(user.Id, user.Name, newPassword, LevelName(user.Level)), ct);
+
+    public Task DeleteUserAsync(CameraUser user, CancellationToken ct = default)
+    {
+        if (user.Level == CameraUserLevel.Administrator || user.Id == "1")
+            throw new NotSupportedException("The admin user can't be deleted.");
+        return SendXmlAsync(HttpMethod.Delete, $"/ISAPI/Security/users/{user.Id}", null, ct);
+    }
+
+    internal XElement UserXml(string id, string name, string password, string level) =>
+        new(Hik + "User", new XAttribute("version", "2.0"),
+            new XElement(Hik + "id", id), new XElement(Hik + "userName", name), new XElement(Hik + "password", password),
+            new XElement(Hik + "userLevel", level),
+            // Newer firmware wants the logged-in admin's password to confirm user changes.
+            new XElement(Hik + "loginPassword", Endpoint.Password));
+
+    /// <summary>Sends a user change; older firmware rejects the loginPassword field, so retry once without it.</summary>
+    private async Task SendUserAsync(HttpMethod method, string path, XElement body, CancellationToken ct)
+    {
+        try
+        {
+            await SendXmlAsync(method, path, body, ct).ConfigureAwait(false);
+        }
+        catch (DeviceException ex) when (!ex.IsAuthFailure && body.Elements().Any(e => e.Name.LocalName == "loginPassword"))
+        {
+            body.Elements().Where(e => e.Name.LocalName == "loginPassword").Remove();
+            await SendXmlAsync(method, path, body, ct).ConfigureAwait(false);
+        }
+    }
+
     // ---- Helpers -------------------------------------------------------------------------
+
+    private async Task SendXmlAsync(HttpMethod method, string path, XElement? body, CancellationToken ct)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+            request.Content = new StringContent(Serialize(new XDocument(new XDeclaration("1.0", "UTF-8", null), body)), Encoding.UTF8, "application/xml");
+        var response = await _http.SendStringAsync(request, ct).ConfigureAwait(false);
+        if (response.Length > 0) EnsureOk(response);
+    }
 
     private async Task PutXmlAsync(string path, XDocument doc, CancellationToken ct)
     {

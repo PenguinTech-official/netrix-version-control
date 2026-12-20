@@ -35,7 +35,8 @@ public sealed partial class DahuaDriver : ICameraDriver
     public CameraFeatures Features =>
         CameraFeatures.LiveView | CameraFeatures.Snapshot | CameraFeatures.TimeRead | CameraFeatures.TimeSet |
         CameraFeatures.NetworkRead | CameraFeatures.NetworkSet | CameraFeatures.StreamRead | CameraFeatures.StreamSet |
-        CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot;
+        CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot |
+        CameraFeatures.Ptz | CameraFeatures.Image | CameraFeatures.Users;
 
     // ---- Identity ------------------------------------------------------------------------
 
@@ -327,6 +328,135 @@ public sealed partial class DahuaDriver : ICameraDriver
     }
 
     public Task RebootAsync(CancellationToken ct = default) => SetAsync("/cgi-bin/magicBox.cgi?action=reboot", ct);
+
+    // ---- PTZ -----------------------------------------------------------------------------
+
+    private string? _ptzCode;
+
+    /// <summary>Dahua PTZ command for a direction, and its speed 1-8.</summary>
+    internal static (string Code, int Speed) PtzCode(double pan, double tilt, double zoom)
+    {
+        const double dead = 0.15;
+        if (Math.Abs(zoom) > dead && Math.Abs(pan) <= dead && Math.Abs(tilt) <= dead)
+            return (zoom > 0 ? "ZoomTele" : "ZoomWide", Math.Clamp((int)Math.Round(Math.Abs(zoom) * 8), 1, 8));
+        var h = pan > dead ? "Right" : pan < -dead ? "Left" : "";
+        var v = tilt > dead ? "Up" : tilt < -dead ? "Down" : "";
+        var code = (h, v) switch
+        {
+            ("", "") => "",
+            ("", _) => v,
+            (_, "") => h,
+            _ => h + v, // LeftUp, RightDown, ...
+        };
+        return (code, Math.Clamp((int)Math.Round(Math.Max(Math.Abs(pan), Math.Abs(tilt)) * 8), 1, 8));
+    }
+
+    public async Task PtzMoveAsync(int channel, double pan, double tilt, double zoom, CancellationToken ct = default)
+    {
+        var (code, speed) = PtzCode(pan, tilt, zoom);
+        if (code.Length == 0)
+        {
+            await PtzStopAsync(channel, ct).ConfigureAwait(false);
+            return;
+        }
+        // Diagonals take vertical speed in arg1 and horizontal in arg2; the rest use arg2.
+        var arg1 = code.Length > 5 && code is not ("ZoomTele" or "ZoomWide") ? speed : 0;
+        await SetAsync($"/cgi-bin/ptz.cgi?action=start&channel={channel}&code={code}&arg1={arg1}&arg2={speed}&arg3=0", ct).ConfigureAwait(false);
+        _ptzCode = code;
+    }
+
+    public async Task PtzStopAsync(int channel, CancellationToken ct = default)
+    {
+        var code = _ptzCode ?? "Up";
+        _ptzCode = null;
+        await SetAsync($"/cgi-bin/ptz.cgi?action=stop&channel={channel}&code={code}&arg1=0&arg2=0&arg3=0", ct).ConfigureAwait(false);
+    }
+
+    public Task PtzGotoPresetAsync(int channel, int preset, CancellationToken ct = default) =>
+        SetAsync($"/cgi-bin/ptz.cgi?action=start&channel={channel}&code=GotoPreset&arg1=0&arg2={preset}&arg3=0", ct);
+
+    // ---- Image ---------------------------------------------------------------------------
+
+    public async Task<ImageSettings> GetImageAsync(int channel, CancellationToken ct = default)
+    {
+        var color = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=VideoColor", ct).ConfigureAwait(false)
+                    ?? throw new NotSupportedException("This device doesn't offer colour settings over the HTTP API.");
+        var sharp = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=VideoInSharpness", ct).ConfigureAwait(false);
+        return ReadImage(channel, color, sharp);
+    }
+
+    internal static ImageSettings ReadImage(int channel, DahuaText color, DahuaText? sharp)
+    {
+        var c = channel - 1;
+        return new ImageSettings(channel,
+            color.Int($"VideoColor[{c}][0].Brightness"), color.Int($"VideoColor[{c}][0].Contrast"), color.Int($"VideoColor[{c}][0].Saturation"),
+            sharp?.Int($"VideoInSharpness[{c}][0].Sharpness"));
+    }
+
+    public async Task SetImageAsync(ImageSettings s, CancellationToken ct = default)
+    {
+        var color = await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=VideoColor", ct).ConfigureAwait(false)
+                    ?? throw new NotSupportedException("No colour settings on this device.");
+        var sharp = s.Sharpness is null ? null
+            : await TryTextAsync("/cgi-bin/configManager.cgi?action=getConfig&name=VideoInSharpness", ct).ConfigureAwait(false);
+        await SetAsync("/cgi-bin/configManager.cgi?action=setConfig&" + BuildImageQuery(s, color, sharp), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Sets every colour profile the channel has (day / night / normal) so the change holds round the clock.</summary>
+    internal static string BuildImageQuery(ImageSettings s, DahuaText color, DahuaText? sharp)
+    {
+        var c = s.Channel - 1;
+        var parts = new List<string>();
+        for (var p = 0; p < 3; p++)
+        {
+            if (color.Get($"VideoColor[{c}][{p}].Brightness") is null) continue;
+            if (s.Brightness is { } b) parts.Add($"VideoColor[{c}][{p}].Brightness={b}");
+            if (s.Contrast is { } ct) parts.Add($"VideoColor[{c}][{p}].Contrast={ct}");
+            if (s.Saturation is { } sa) parts.Add($"VideoColor[{c}][{p}].Saturation={sa}");
+        }
+        if (s.Sharpness is { } sh && sharp?.Get($"VideoInSharpness[{c}][0].Sharpness") is not null)
+            parts.Add($"VideoInSharpness[{c}][0].Sharpness={sh}");
+        if (parts.Count == 0) throw new NotSupportedException($"Channel {s.Channel} has no colour settings.");
+        return string.Join('&', parts);
+    }
+
+    // ---- Users ---------------------------------------------------------------------------
+
+    public async Task<IReadOnlyList<CameraUser>> GetUsersAsync(CancellationToken ct = default) =>
+        ReadUsers(await GetTextAsync("/cgi-bin/userManager.cgi?action=getUserInfoAll", ct).ConfigureAwait(false));
+
+    internal static IReadOnlyList<CameraUser> ReadUsers(DahuaText t) =>
+        t.Indexes("users").Select(i => (Name: t.Get($"users[{i}].Name"), Group: t.Get($"users[{i}].Group")))
+            .Where(u => u.Name is not null)
+            .Select(u => new CameraUser(u.Name!, u.Name!,
+                string.Equals(u.Group, "admin", StringComparison.OrdinalIgnoreCase) ? CameraUserLevel.Administrator : CameraUserLevel.User))
+            .ToList();
+
+    public Task AddUserAsync(string name, string password, CameraUserLevel level, CancellationToken ct = default) =>
+        SetAsync("/cgi-bin/userManager.cgi?action=addUser&" + string.Join('&', new[]
+        {
+            $"user.Name={name}", $"user.Password={password}",
+            $"user.Group={(level == CameraUserLevel.Administrator ? "admin" : "user")}", "user.Sharable=true", "user.Reserved=false",
+        }.Select(Escape)), ct);
+
+    public Task SetUserPasswordAsync(CameraUser user, string newPassword, CancellationToken ct = default)
+    {
+        // The HTTP API needs the user's current password; Netrix only knows it for the account it logged in with.
+        if (!string.Equals(user.Name, Endpoint.Username, StringComparison.Ordinal))
+            throw new NotSupportedException($"On Dahua / CP Plus, Netrix can only change the password of the account it logged in with ({Endpoint.Username}). " +
+                                            $"Delete {user.Name} and add it again with the new password, or change it on the device's web page.");
+        return SetAsync("/cgi-bin/userManager.cgi?action=modifyPassword&" + string.Join('&', new[]
+        {
+            $"name={user.Name}", $"pwd={newPassword}", $"pwdOld={Endpoint.Password}",
+        }.Select(Escape)), ct);
+    }
+
+    public Task DeleteUserAsync(CameraUser user, CancellationToken ct = default)
+    {
+        if (string.Equals(user.Name, "admin", StringComparison.OrdinalIgnoreCase) || string.Equals(user.Name, Endpoint.Username, StringComparison.Ordinal))
+            throw new NotSupportedException("The admin account and the account Netrix is logged in with can't be deleted from here.");
+        return SetAsync("/cgi-bin/userManager.cgi?action=deleteUser&" + Escape($"name={user.Name}"), ct);
+    }
 
     // ---- Helpers -------------------------------------------------------------------------
 
