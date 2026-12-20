@@ -91,8 +91,10 @@ public partial class ToolsViewModel : ObservableObject
         ApplyProfileCommand.NotifyCanExecuteChanged();
         try
         {
-            await NicConfigurator.ApplyAsync(adapter.InterfaceIndex, profile);
-            Show($"{adapter.Name} is now set to {profile.Name}.", false);
+            var result = await NicConfigurator.ApplyAsync(adapter.InterfaceIndex, profile);
+            Show(result.Connected || profile.UseDhcp
+                ? $"{adapter.Name} is now set to {profile.Summary}."
+                : $"{adapter.Name} is set to {profile.Summary}. It isn't connected, so the address goes live when you plug in the cable.", false);
             await Task.Delay(profile.UseDhcp ? 3000 : 1000); // let Windows settle before re-reading
         }
         catch (InvalidOperationException ex)
@@ -101,7 +103,7 @@ public partial class ToolsViewModel : ObservableObject
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            Show($"Couldn't run netsh: {ex.Message}", true);
+            Show($"Couldn't run PowerShell: {ex.Message}", true);
         }
         finally
         {
