@@ -205,6 +205,26 @@ public class ZkDeviceTests
 public class ZkSdkTests
 {
     [Fact]
+    public void Official_copy_check_needs_every_file_with_matching_hash()
+    {
+        var dir = Directory.CreateTempSubdirectory("netrix-zk").FullName;
+        try
+        {
+            Assert.False(ZkSdk.IsOfficialCopy(dir));
+            File.WriteAllText(Path.Combine(dir, "zkemkeeper.dll"), "not the real file");
+            Assert.False(ZkSdk.IsOfficialCopy(dir));
+            Assert.False(ZkSdk.IsOfficialCopy(Path.Combine(dir, "missing")));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+        // On a PC where the SDK is installed, the installed copy must pass.
+        var installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Netrix", "ZKSDK", ZkSdk.OfficialVersion);
+        if (File.Exists(Path.Combine(installed, "zkemkeeper.dll"))) Assert.True(ZkSdk.IsOfficialCopy(installed));
+    }
+
+    [Fact]
     public void Pe32_check_accepts_x86_and_rejects_others()
     {
         var dir = Directory.CreateTempSubdirectory("netrix-pe").FullName;

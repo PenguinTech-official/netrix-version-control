@@ -1,0 +1,476 @@
+<UserControl x:Class="Netrix.App.Views.AlarmPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:a="clr-namespace:Netrix.App.ViewModels.Alarm"
+             xmlns:c="clr-namespace:Netrix.App.ViewModels.Cameras"
+             xmlns:v="clr-namespace:Netrix.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance a:AlarmViewModel}">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Visible" />
+        <v:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <v:NullToCollapsed x:Key="IfAny" />
+        <v:NullToCollapsed x:Key="IfNone" Invert="True" />
+        <v:EqualsToVisible x:Key="IsSection" />
+
+        <Style x:Key="H2" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="SmallPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="Key" TargetType="TextBlock" BasedOn="{StaticResource SubText}">
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+        <Style x:Key="Tab" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="14,7" Margin="0,0,8,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tabs" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Tab}" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Card" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="10,9" Margin="0,0,0,8">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="28,24,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,14">
+            <TextBlock Text="Alarm &amp; IoT" Style="{StaticResource PageTitle}" FontSize="24" Margin="0,0,24,0" VerticalAlignment="Center" />
+            <ListBox ItemsSource="{Binding Modes}" SelectedValuePath="Mode" SelectedValue="{Binding Mode}" Style="{StaticResource Tabs}"
+                     DisplayMemberPath="Label" VerticalAlignment="Center" AutomationProperties.Name="Alarm or smart devices" />
+        </DockPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="12,8" Margin="0,0,0,12" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
+            <TextBlock x:Name="Msg" Text="{Binding Message}" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- ======================= Texecom ======================= -->
+        <Grid Grid.Row="2" Visibility="{Binding Mode, Converter={StaticResource IsSection}, ConverterParameter=Texecom}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Margin="0,0,20,0">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="8,0,0,0" />
+                    <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                             ToolTip="SmartCom / ComIP IP address" AutomationProperties.Name="Add panel by IP" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Visibility="{Binding HasTargets, Converter={StaticResource Hidden}}"
+                           Text="No Texecom panels yet. Scan the network (a SmartCom / ComIP answers on port 10001) or type its IP above." />
+                <ListBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" Background="Transparent" BorderThickness="0"
+                         ItemContainerStyle="{StaticResource Card}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Alarm panels">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type c:CameraTarget}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{StaticResource SuccessBrush}" Margin="0,3,0,0"
+                                           Visibility="{Binding Status, Converter={StaticResource IfAny}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <DockPanel Grid.Column="1">
+                <!-- Connection -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <WrapPanel>
+                            <StackPanel Width="160" Margin="0,0,10,8">
+                                <TextBlock Text="SmartCom / ComIP IP" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Panel IP" />
+                            </StackPanel>
+                            <StackPanel Width="80" Margin="0,0,10,8">
+                                <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding Port}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Port" />
+                            </StackPanel>
+                            <StackPanel Width="220" Margin="0,0,10,8">
+                                <TextBlock Text="UDL password" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding CredentialChoices}" SelectedItem="{Binding SelectedCredential}" AutomationProperties.Name="Saved UDL password" />
+                            </StackPanel>
+                            <StackPanel Width="130" Margin="0,0,10,8" Visibility="{Binding IsTypingUdl, Converter={StaticResource Visible}}">
+                                <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                                <PasswordBox x:Name="UdlBox" PasswordChanged="UdlBox_PasswordChanged" AutomationProperties.Name="UDL password" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                                <Button Content="Connect" Style="{StaticResource SmallPrimary}" Command="{Binding ConnectCommand}" />
+                                <Button Content="Disconnect" Style="{StaticResource Small}" Command="{Binding DisconnectCommand}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="12.5"
+                                   Text="Premier Elite panels on firmware V4 or later, through a SmartCom or ComIP. The UDL password is set in Wintex (factory default 1234). Only one app can use the SmartCom port at a time, so close Wintex first." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Panel status -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.1*" />
+                            <ColumnDefinition Width="1.6*" />
+                            <ColumnDefinition Width="1.3*" />
+                            <ColumnDefinition Width="1.4*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="Panel" Style="{StaticResource Key}" />
+                            <TextBlock Text="{Binding Identity.Model}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Identity.Firmware}" Style="{StaticResource SubText}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <TextBlock Text="Clock" Style="{StaticResource Key}" />
+                            <TextBlock Text="{Binding ClockText}" TextWrapping="Wrap" />
+                            <Button Content="Sync to this PC" Style="{StaticResource Small}" Command="{Binding SyncClockCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" MinHeight="28" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                            <TextBlock Text="Power" Style="{StaticResource Key}" />
+                            <TextBlock Text="{Binding PowerText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3">
+                            <TextBlock Text="Keypad display" Style="{StaticResource Key}" />
+                            <Border Background="#0E1A12" BorderBrush="#2B4A33" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                <TextBlock Text="{Binding LcdText}" FontFamily="{StaticResource MonoFont}" Foreground="#9FE0A8" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Sections}" SelectedValuePath="Section" SelectedValue="{Binding Section}"
+                         Style="{StaticResource Tabs}" DisplayMemberPath="Label" Margin="0,0,0,12" AutomationProperties.Name="Panel sections"
+                         Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
+
+                <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                    <!-- Zones -->
+                    <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Zones}">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource SmallPrimary}" Command="{Binding ToggleWalkTestCommand}">
+                                    <Button.Content>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Start walk test" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding WalkTestRunning}" Value="True">
+                                                            <Setter Property="Text" Value="Stop walk test" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button.Content>
+                                </Button>
+                                <Button Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshZonesCommand}" Margin="0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding WalkTestText}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DataGrid ItemsSource="{Binding Zones}" AutomationProperties.Name="Zones">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                            <Setter Property="Background" Value="#2A2A12" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsTrouble}" Value="True">
+                                            <Setter Property="Background" Value="#3A1A1A" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="TESTED" Width="72" MinWidth="72">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontWeight="Bold" HorizontalAlignment="Center"
+                                                       Visibility="{Binding Tested, Converter={StaticResource Visible}}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="#" Width="44" MinWidth="44" Binding="{Binding Number}" />
+                                <DataGridTextColumn Header="ZONE" Width="2*" Binding="{Binding Name}" />
+                                <DataGridTextColumn Header="TYPE" Width="1.3*" Binding="{Binding Type}" />
+                                <DataGridTextColumn Header="AREA" Width="64" MinWidth="64" Binding="{Binding Areas}" />
+                                <DataGridTextColumn Header="STATE" Width="1.5*" Binding="{Binding StateText}" />
+                                <DataGridTextColumn Header="HITS" Width="60" MinWidth="60" Binding="{Binding Activations}" />
+                                <DataGridTextColumn Header="LAST SEEN" Width="100" MinWidth="100" Binding="{Binding LastActive, StringFormat=HH:mm:ss}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+
+                    <!-- Areas -->
+                    <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Areas}">
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                            <Button Content="Full arm" Style="{StaticResource SmallPrimary}" Command="{Binding ArmFullCommand}" />
+                            <Button Content="Part arm 1" Style="{StaticResource Small}" Command="{Binding ArmPart1Command}" />
+                            <Button Content="Part arm 2" Style="{StaticResource Small}" Command="{Binding ArmPart2Command}" />
+                            <Button Content="Part arm 3" Style="{StaticResource Small}" Command="{Binding ArmPart3Command}" />
+                            <Button Content="Disarm" Style="{StaticResource Small}" Command="{Binding DisarmCommand}" />
+                            <Button Content="Reset" Style="{StaticResource Small}" Command="{Binding ResetCommand}" />
+                        </WrapPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Tick the areas, then choose an action. Every action asks first. Arming over SmartCom acts like a user at the keypad: open zones or faults can stop it." />
+                        <DataGrid ItemsSource="{Binding Areas}" AutomationProperties.Name="Areas">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="" Width="44">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="Select area" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="AREA" Width="60" Binding="{Binding Letter}" />
+                                <DataGridTextColumn Header="NAME" Width="2*" Binding="{Binding Name}" />
+                                <DataGridTemplateColumn Header="STATE" Width="1.5*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock x:Name="T" Text="{Binding StateText}" />
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsArmed}" Value="True">
+                                                    <Setter TargetName="T" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                    <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsAlarm}" Value="True">
+                                                    <Setter TargetName="T" Property="Foreground" Value="#FF8080" />
+                                                    <Setter TargetName="T" Property="FontWeight" Value="Bold" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="DELAYS" Width="1.5*" Binding="{Binding Delays}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+
+                    <!-- Log -->
+                    <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Log}">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Content="Read last 100 events" Style="{StaticResource SmallPrimary}" Command="{Binding LoadLogCommand}" />
+                            <Button Content="Export to Excel" Style="{StaticResource Small}" Command="{Binding ExportLogCommand}" />
+                            <TextBlock Text="New events appear at the top while connected." Style="{StaticResource SubText}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding LogRows}" AutomationProperties.Name="Event log">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="TIME" Width="150" Binding="{Binding Time, StringFormat=dd MMM HH:mm:ss}" />
+                                <DataGridTextColumn Header="EVENT" Width="2*" Binding="{Binding Event}" />
+                                <DataGridTextColumn Header="GROUP" Width="1.2*" Binding="{Binding Group}" />
+                                <DataGridTextColumn Header="DETAIL" Width="2*" Binding="{Binding Detail}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Grid>
+            </DockPanel>
+        </Grid>
+
+        <!-- ======================= Ravoz / Tuya ======================= -->
+        <Grid Grid.Row="2" Visibility="{Binding Mode, Converter={StaticResource IsSection}, ConverterParameter=SmartDevices}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Margin="0,0,20,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                    <Button Content="Find on network" Style="{StaticResource SmallPrimary}" Command="{Binding FindTuyaCommand}" />
+                    <Button Content="Cloud keys…" ToolTip="Get local keys from your Tuya IoT cloud project" Style="{StaticResource Small}" Command="{Binding ToggleCloudCommand}" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TuyaProgress}" Margin="0,0,0,8" Visibility="{Binding TuyaProgress, Converter={StaticResource IfAny}}" />
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Visibility="{Binding HasTuyaDevices, Converter={StaticResource Hidden}}"
+                           Text="No devices yet. Find on network lists Ravoz / Tuya Wi-Fi modules and Zigbee hubs on this subnet. To control them, get their local keys from the Tuya cloud once per site." />
+                <ListBox ItemsSource="{Binding TuyaDevices}" SelectedItem="{Binding SelectedTuya}" Background="Transparent" BorderThickness="0"
+                         ItemContainerStyle="{StaticResource Card}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Smart devices">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type a:TuyaRow}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SubText}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="St" Text="{Binding Status}" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource SuccessBrush}"
+                                           Visibility="{Binding Status, Converter={StaticResource IfAny}}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding StatusOk}" Value="False">
+                                    <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Cloud keys -->
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,12" Visibility="{Binding ShowCloud, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="Get local keys from the Tuya cloud" Style="{StaticResource H2}" />
+                            <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Text="Each Tuya device has a local key that changes when it is re-paired. Netrix reads the keys once from your own free Tuya IoT cloud project and keeps them in this site's vault. One-time setup on iot.tuya.com: create a Cloud project (Smart Home, your data centre), then Devices → Link App Account and scan the QR code with the Smart Life / Tuya Smart app the devices are paired to. Copy the Access ID and Access Secret from the project's Overview." />
+                            <WrapPanel>
+                                <StackPanel Width="260" Margin="0,0,10,8">
+                                    <TextBlock Text="Data centre" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox ItemsSource="{Binding RegionNames}" SelectedIndex="{Binding RegionIndex}" AutomationProperties.Name="Tuya data centre" />
+                                </StackPanel>
+                                <StackPanel Width="230" Margin="0,0,10,8">
+                                    <TextBlock Text="Access ID" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding AccessId, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Access ID" />
+                                </StackPanel>
+                                <StackPanel Width="230" Margin="0,0,10,8">
+                                    <TextBlock Text="Access Secret (blank = saved one)" Style="{StaticResource FieldLabel}" />
+                                    <PasswordBox x:Name="SecretBox" PasswordChanged="SecretBox_PasswordChanged" AutomationProperties.Name="Access Secret" />
+                                </StackPanel>
+                                <Button Content="Get keys" Style="{StaticResource SmallPrimary}" Command="{Binding FetchCloudKeysCommand}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Nothing selected -->
+                    <Border Style="{StaticResource Panel}" Visibility="{Binding SelectedTuya, Converter={StaticResource IfNone}}">
+                        <StackPanel>
+                            <TextBlock Text="Ravoz in-wall modules and Zigbee devices" Style="{StaticResource H2}" />
+                            <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap"
+                                       Text="1. Find on network: Wi-Fi modules and Zigbee hubs announce themselves (same subnet only).&#x0a;2. Get keys from Tuya cloud: once per site, keys are saved in the vault.&#x0a;3. Pick a device to read its switches and turn them on or off over the LAN, without the cloud. Zigbee devices are reached through their hub." />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Selected device -->
+                    <Border Style="{StaticResource Panel}" Visibility="{Binding SelectedTuya, Converter={StaticResource IfAny}}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <Button DockPanel.Dock="Right" Content="Read status" Style="{StaticResource SmallPrimary}" Command="{Binding RefreshTuyaCommand}" Margin="0" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SelectedTuya.Title}" Style="{StaticResource H2}" Margin="0,0,0,2" />
+                                    <TextBlock Text="{Binding SelectedTuya.Id}" FontFamily="{StaticResource MonoFont}" Style="{StaticResource SubText}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <WrapPanel Margin="0,0,0,12">
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Text="IP address" Style="{StaticResource Key}" />
+                                    <TextBlock Text="{Binding SelectedTuya.Ip, TargetNullValue='Not seen on the LAN'}" FontFamily="{StaticResource MonoFont}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,24,0" Width="120">
+                                    <TextBlock Text="Protocol" Style="{StaticResource Key}" />
+                                    <ComboBox x:Name="VersionBox" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedTuya.Version, Mode=OneWay}"
+                                              SelectionChanged="VersionBox_SelectionChanged" AutomationProperties.Name="Tuya protocol version" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Text="Product" Style="{StaticResource Key}" />
+                                    <TextBlock Text="{Binding SelectedTuya.Product, TargetNullValue='—'}" />
+                                </StackPanel>
+                            </WrapPanel>
+
+                            <TextBlock Text="Data points" Style="{StaticResource H2}" />
+                            <ItemsControl ItemsSource="{Binding Dps}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type a:DpRow}">
+                                        <Border x:Name="Card" Width="170" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,10,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource SubText}" />
+                                                <TextBlock x:Name="Val" Text="{Binding ValueText}" FontSize="17" FontWeight="SemiBold" Margin="0,2,0,6" TextTrimming="CharacterEllipsis" />
+                                                <Button Content="Toggle" Style="{StaticResource Small}" Margin="0" HorizontalAlignment="Left" MinHeight="28"
+                                                        Command="{Binding DataContext.ToggleDpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                        Visibility="{Binding IsBool, Converter={StaticResource Visible}}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                                <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Val" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="Set a data point" Style="{StaticResource H2}" Margin="0,8,0,6" />
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel Width="70" Margin="0,0,10,0">
+                                    <TextBlock Text="DP" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding DpId, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DP id" />
+                                </StackPanel>
+                                <StackPanel Width="200" Margin="0,0,10,0">
+                                    <TextBlock Text="Value (true, 30, &quot;text&quot;)" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Text="{Binding DpValue, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DP value" />
+                                </StackPanel>
+                                <Button Content="Set" Style="{StaticResource Small}" Command="{Binding SetDpCommand}" VerticalAlignment="Bottom" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

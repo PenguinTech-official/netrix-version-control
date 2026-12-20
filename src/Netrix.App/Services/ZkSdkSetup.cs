@@ -11,12 +11,25 @@ public static class ZkSdkSetup
 {
     public static string LogPath => Path.Combine(AppPaths.DataDirectory, "zksdk-install.log");
 
+    /// <summary>The official SDK shipped next to Netrix.exe (copied in at build time from this PC's installed copy).</summary>
+    public static string BundledFolder => Path.Combine(AppContext.BaseDirectory, "zksdk");
+
+    public static bool HasBundled => ZkSdk.IsOfficialCopy(BundledFolder);
+
+    /// <summary>Registers the bundled SDK when none is registered. Netrix runs as administrator, so no prompt is needed.</summary>
+    public static async Task<string?> AutoInstallBundledAsync()
+    {
+        if (ZkSdk.Detect().Installed || !ZkSdk.IsAdministrator() || !await Task.Run(() => HasBundled)) return null;
+        return await InstallAsync(BundledFolder);
+    }
+
     /// <summary>Downloads (when <paramref name="folder"/> is null) and installs. Needs administrator rights.</summary>
     public static async Task<string> InstallAsync(string? folder, IProgress<string>? progress = null, CancellationToken ct = default)
     {
         string? temp = null;
         try
         {
+            if (folder is null && HasBundled) folder = BundledFolder;
             if (folder is null)
             {
                 temp = Path.Combine(Path.GetTempPath(), "Netrix-ZKSDK-" + Guid.NewGuid().ToString("N")[..8]);

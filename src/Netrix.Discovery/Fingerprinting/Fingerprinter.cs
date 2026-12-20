@@ -67,6 +67,8 @@ public static class Fingerprinter
         if (fromWeb is not null) return fromWeb.Value;
         if (Contains(d.HttpServer, "App-webs") || Contains(d.HttpServer, "DNVRS-Webs") || Contains(d.HttpServer, "Hikvision-Webs"))
             return ("Hikvision", BrandFamily.Hikvision);
+        // FortiGate admin pages hide the server name behind this fixed placeholder.
+        if (d.HttpServer == "xxxxxxxx-xxxxx") return ("Fortinet", BrandFamily.Fortinet);
 
         // 4. MAC vendor.
         var fromMac = BrandFromText(d.MacVendor);
@@ -80,6 +82,8 @@ public static class Fingerprinter
         if (ports.Contains(8000) && ports.Contains(554)) return ("Hikvision family", BrandFamily.Hikvision);
         if (ports.Contains(6668)) return ("Tuya", BrandFamily.Tuya);
         if (ports.Contains(4444)) return ("Sophos", BrandFamily.Sophos);
+        // Texecom SmartCom / ComIP: the Connect/UDL port with no web or video service beside it.
+        if (ports.Contains(10001) && !ports.Overlaps([80, 443, 554, 8000, 37777])) return ("Texecom (SmartCom / ComIP)", BrandFamily.Texecom);
 
         // Fall back to whatever ONVIF/other reported, even if unknown to the catalog.
         var anyReported = ordered.Select(o => o.Brand).FirstOrDefault(Has);

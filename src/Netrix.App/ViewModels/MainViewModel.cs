@@ -11,8 +11,9 @@ public partial class MainViewModel : ObservableObject
     private readonly Tools.ToolsViewModel _tools;
     private readonly Cameras.CamerasViewModel _cameras;
     private readonly Biometrics.BiometricsViewModel _biometrics;
+    private readonly Alarm.AlarmViewModel _alarm;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm)
     {
         App = app;
         _scanner = scanner;
@@ -21,6 +22,7 @@ public partial class MainViewModel : ObservableObject
         _tools = tools;
         _cameras = cameras;
         _biometrics = biometrics;
+        _alarm = alarm;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
     }
@@ -47,23 +49,9 @@ public partial class MainViewModel : ObservableObject
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
         new("DEVICES", "Biometrics", Icons.Biometric, _biometrics),
-        new("DEVICES", "Firewalls", Icons.Shield, new PageViewModel(
-            "Firewalls",
-            "Sophos and Fortinet identification and config backup.",
-            "Phase 4",
-            ["Identify model / firmware", "Open admin console", "Config backup via API", "Interface and WAN status"])),
-        new("DEVICES", "Alarm & IoT", Icons.Bell, new PageViewModel(
-            "Alarm & IoT",
-            "Texecom, DSC, Tuya and other panels and smart devices.",
-            "Phase 4",
-            ["Identify panel IP modules", "Tuya local discovery and control", "Status overview"])),
+        new("DEVICES", "Alarm & IoT", Icons.Bell, _alarm),
 
         new("MANAGE", "Sites & vault", Icons.Building, _sites),
-        new("MANAGE", "Reports", Icons.Report, new PageViewModel(
-            "Reports",
-            "Handover reports for customers.",
-            "Phase 5",
-            ["Site handover report (PDF / Excel)", "Device list with IPs and serials", "Optional credentials page"])),
         new("MANAGE", "Settings", Icons.Settings, _settings),
     ];
 }
