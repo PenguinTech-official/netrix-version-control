@@ -18,11 +18,38 @@ public sealed partial class DeviceRow(DiscoveredDevice device) : ObservableObjec
     [ObservableProperty]
     private string? _tag;
 
+    public DeviceKind Kind => Device.Kind;
+    public string? Hostname => string.IsNullOrWhiteSpace(Device.Hostname) ? null : Device.Hostname;
+    public string LatencyText => Device.LatencyMs is { } ms ? (ms < 1 ? "<1 ms" : $"{ms} ms") : "—";
+    public long LatencySort => Device.LatencyMs ?? long.MaxValue;
+    /// <summary>Open ports with their usual service ("554 RTSP"); at most three, then "+N".</summary>
+    public IReadOnlyList<string> PortChips
+    {
+        get
+        {
+            var all = Device.OpenPorts.Select(p => Services.TryGetValue(p, out var name) ? $"{p} {name}" : p.ToString()).ToList();
+            return all.Count <= 3 ? all : [.. all.Take(2), $"+{all.Count - 2}"];
+        }
+    }
+    public IReadOnlyList<string> SourceChips => FoundVia.Length == 0 ? [] : FoundVia.Split(" · ");
+
+    private static readonly Dictionary<int, string> Services = new()
+    {
+        [21] = "FTP", [22] = "SSH", [23] = "Telnet", [53] = "DNS", [80] = "HTTP", [443] = "HTTPS", [445] = "SMB",
+        [554] = "RTSP", [3389] = "RDP", [4370] = "ZK", [4444] = "Sophos", [5000] = "SDK", [8000] = "Hik SDK",
+        [8080] = "HTTP", [8443] = "HTTPS", [8899] = "ONVIF", [9100] = "Print", [10001] = "Texecom", [10443] = "HTTPS",
+        [37777] = "Dahua", [6668] = "Tuya", [1883] = "MQTT", [161] = "SNMP", [139] = "NetBIOS", [3306] = "MySQL",
+    };
+
     public string Ip => Device.Ip.ToString();
     public uint IpSort => Device.IpValue;
     public string Mac => Device.Mac ?? "—";
     public string? MacVendor => Device.MacVendor;
     public string BrandModel => string.Join(" ", new[] { Device.Brand, Device.Model }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } s ? s : "Unknown";
+    /// <summary>Main line in the list: brand and model, else the hostname, else the MAC vendor.</summary>
+    public string Title => BrandModel != "Unknown" ? BrandModel : Hostname ?? (string.IsNullOrWhiteSpace(Device.MacVendor) ? "Unknown device" : $"{Device.MacVendor} device");
+    /// <summary>Second line: type, plus the hostname when it isn't already the title.</summary>
+    public string SubLine => Hostname is { } h && h != Title ? $"{KindLabel(Device.Kind)} · {h}" : KindLabel(Device.Kind);
     public string KindText => Device.Kind == DeviceKind.Unknown ? Device.MacVendor ?? "Unknown" : KindLabel(Device.Kind);
 
     public static string KindLabel(DeviceKind kind) => kind switch

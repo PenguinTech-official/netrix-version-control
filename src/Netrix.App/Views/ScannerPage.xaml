@@ -12,6 +12,16 @@
         <v:NullToCollapsed x:Key="IfAny" />
         <v:NullToCollapsed x:Key="IfNone" Invert="True" />
         <v:EqualsConverter x:Key="Is" />
+        <v:KindIcon x:Key="KindIcon" />
+        <v:KindTint x:Key="KindTint" />
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="Margin" Value="0,1,4,1" />
+            <Setter Property="Background" Value="#18212C" />
+            <Setter Property="BorderBrush" Value="#243040" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
 
         <Style x:Key="Tile" TargetType="Border" BasedOn="{StaticResource Panel}">
             <Setter Property="Padding" Value="14,8" />
@@ -196,7 +206,7 @@
 
             <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="0" Margin="0,0,10,0">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="14,12">
+                    <DockPanel DockPanel.Dock="Top" Margin="10,8">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Content="All" CommandParameter="All" Style="{StaticResource FilterButton}" />
                             <Button v:Ui.Icon="{StaticResource I.Filter}" Content="Other series" CommandParameter="Other" Style="{StaticResource FilterButton}" />
@@ -209,52 +219,86 @@
                     <DataGrid ItemsSource="{Binding DevicesView}" SelectedItem="{Binding SelectedDevice}" RowStyle="{StaticResource DeviceRowStyle}"
                               AutomationProperties.Name="Devices">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="IP ADDRESS" Width="140" SortMemberPath="IpSort">
+                            <DataGridTemplateColumn Header="TYPE" Width="54" MinWidth="54" CanUserResize="False" SortMemberPath="Kind">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Width="28" Height="28" CornerRadius="8" HorizontalAlignment="Left" ToolTip="{Binding KindText}"
+                                                Background="{Binding Kind, Converter={StaticResource KindTint}, ConverterParameter=bg}">
+                                            <Path Data="{Binding Kind, Converter={StaticResource KindIcon}}" Stroke="{Binding Kind, Converter={StaticResource KindTint}}"
+                                                  StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                  Stretch="Uniform" Width="17" Height="17" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="DEVICE" Width="1.5*" MinWidth="130" SortMemberPath="Title">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Ip}" Style="{StaticResource Mono}" />
-                                            <TextBlock Text="{Binding Tag}" Style="{StaticResource TagText}" Visibility="{Binding Tag, Converter={StaticResource IfAny}}" />
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                            <TextBlock Text="{Binding SubLine}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SubLine}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="MAC" Width="160" SortMemberPath="Mac">
+                            <DataGridTemplateColumn Header="IP ADDRESS" Width="120" MinWidth="120" SortMemberPath="IpSort">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Ip}" Style="{StaticResource Mono}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Tag}" Style="{StaticResource TagText}" Margin="0,1,6,0" Visibility="{Binding Tag, Converter={StaticResource IfAny}}" />
+                                                <TextBlock Text="{Binding LatencyText}" Style="{StaticResource SubText}" ToolTip="Ping reply time" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="MAC · VENDOR" Width="140" MinWidth="140" SortMemberPath="Mac">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Mac}" Style="{StaticResource Mono}" />
-                                            <TextBlock Text="{Binding MacVendor}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis"
+                                            <TextBlock Text="{Binding MacVendor}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding MacVendor}"
                                                        Visibility="{Binding MacVendor, Converter={StaticResource IfAny}}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="BRAND · MODEL" Width="1.6*" MinWidth="140" SortMemberPath="BrandModel">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding BrandModel}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding KindText}" Style="{StaticResource SubText}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="SERIAL / FIRMWARE" Width="*" MinWidth="120" SortMemberPath="Serial">
+                            <DataGridTemplateColumn Header="SERIAL · FIRMWARE" Width="*" MinWidth="100" SortMemberPath="Serial">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Serial}" Style="{StaticResource Mono}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Serial}" />
-                                            <TextBlock Text="{Binding Firmware}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis"
+                                            <TextBlock Text="{Binding Firmware}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Firmware}"
                                                        Visibility="{Binding Firmware, Converter={StaticResource IfAny}}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="PORTS" Width="0.8*" MinWidth="80">
+                            <DataGridTemplateColumn Header="PORTS · FOUND VIA" Width="1.5*" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Ports}" Style="{StaticResource Mono}" TextWrapping="Wrap" />
+                                        <StackPanel>
+                                            <ItemsControl ItemsSource="{Binding PortChips}" ToolTip="{Binding Ports}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource Chip}">
+                                                            <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding SourceChips}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,7,0" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
