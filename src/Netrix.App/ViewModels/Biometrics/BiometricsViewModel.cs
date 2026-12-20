@@ -77,9 +77,29 @@ public sealed partial class BiometricsViewModel : ObservableObject
             if (e.PropertyName == nameof(AppState.ActiveSite)) _ = RefreshTargetsAsync();
         };
         RefreshSdk();
+        if (SdkMissing) _ = AutoInstallBundledAsync();
     }
 
     public string Title => "Biometrics";
+
+    /// <summary>Registers the SDK shipped with Netrix the first time it isn't found.</summary>
+    private async Task AutoInstallBundledAsync()
+    {
+        try
+        {
+            SdkProgress = "Registering the ZKTeco SDK that came with Netrix…";
+            if (await ZkSdkSetup.AutoInstallBundledAsync() is { } summary) Show($"{summary} was registered automatically.", false);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or UnauthorizedAccessException or IOException)
+        {
+            Show("Couldn't register the bundled ZKTeco SDK: " + ex.Message, true);
+        }
+        finally
+        {
+            SdkProgress = null;
+            RefreshSdk();
+        }
+    }
 
     // ---- SDK -----------------------------------------------------------------------------
 
@@ -166,7 +186,7 @@ public sealed partial class BiometricsViewModel : ObservableObject
         CredentialChoices.Add(new CredentialChoice(null, "Type the Comm Key"));
         if (_app.ActiveSite is { } summary && await _repo.GetSiteAsync(summary.Id) is { } site)
         {
-            foreach (var c in site.Credentials.Where(c => c.Kind is CredentialKind.Device or CredentialKind.DeviceGroup).OrderBy(c => c.Title))
+            foreach (var c in site.Credentials.Where(c => c.Kind is CredentialKind.Device or CredentialKind.DeviceGroup && !Netrix.App.ViewModels.Alarm.TuyaStore.IsTuya(c)).OrderBy(c => c.Title))
                 CredentialChoices.Add(new CredentialChoice(c, $"{c.Title} (saved Comm Key)"));
             foreach (var d in site.Devices.Where(d => d.IpAddress is not null && IsBiometric(d.Kind, d.Family, ParsePorts(d.OpenPorts))))
                 byHost[d.IpAddress!] = new CameraTarget

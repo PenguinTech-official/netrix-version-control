@@ -42,6 +42,20 @@ public static class ZkSdk
         ["zkemsdk.dll"] = "0c94035aa1a50f83069e77d8d9ee393a1e40f4e81824bcbb20ae775d8e587a40",
     };
 
+    /// <summary>True when the folder holds exactly ZKTeco's official files (every hash matches).</summary>
+    public static bool IsOfficialCopy(string folder)
+    {
+        if (!Directory.Exists(folder)) return false;
+        foreach (var (name, hash) in OfficialFiles)
+        {
+            var file = System.IO.Path.Combine(folder, name);
+            if (!File.Exists(file)) return false;
+            using var stream = File.OpenRead(file);
+            if (!string.Equals(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream)), hash, StringComparison.Ordinal)) return false;
+        }
+        return true;
+    }
+
     public static string InstallRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Netrix", "ZKSDK");
 

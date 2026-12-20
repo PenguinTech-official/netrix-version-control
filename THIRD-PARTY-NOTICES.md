@@ -19,6 +19,12 @@ LibVLC and LibVLCSharp are used unmodified and are loaded as separate DLLs (`lib
 
 ## Not included
 
-**ZKTeco Standalone SDK (zkemkeeper).** Not bundled: ZKTeco publishes it without a redistribution licence. When it is missing, Netrix downloads ZKTeco's official 32-bit SDK (version 6.2.4.11) from https://github.com/ZKTeco/Standalone-SDK, pinned to one commit and checked file by file with SHA-256, or installs one the user provides; it then registers it on that PC. Netrix runs it in a separate 32-bit helper (`zkhelper\Netrix.ZkHelper.exe`).
+**ZKTeco Standalone SDK (zkemkeeper).** Not in the source repository: ZKTeco publishes it without a redistribution licence. Netrix is built for personal use, so a local build copies this PC's verified copy into `zksdk\` beside Netrix.exe and registers it automatically where it is missing. Otherwise Netrix downloads ZKTeco's official 32-bit SDK (version 6.2.4.11) from https://github.com/ZKTeco/Standalone-SDK, pinned to one commit and checked file by file with SHA-256, or installs one the user provides; it then registers it on that PC. Netrix runs it in a separate 32-bit helper (`zkhelper\Netrix.ZkHelper.exe`).
+
+## Protocol references (no code used)
+
+The Texecom Connect and Tuya LAN clients were written for Netrix. Protocol facts (frame layouts, command numbers, field meanings) came from reading these public projects; none of their code is included:
+- texecom-connect by Joseph Heenan and contributors (Apache-2.0) and ha-texecom (MIT), for the Texecom Connect protocol.
+- tinytuya by Jason Cox and contributors (MIT), for the Tuya LAN protocol and cloud API.
 
 Npcap is not bundled. Its free licence does not allow redistribution; users install it from https://npcap.com.

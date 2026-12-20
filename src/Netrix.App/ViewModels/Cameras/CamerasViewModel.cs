@@ -77,7 +77,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
 
         if (_app.ActiveSite is { } summary && await _repo.GetSiteAsync(summary.Id) is { } site)
         {
-            foreach (var c in site.Credentials.Where(c => c.Kind is CredentialKind.Device or CredentialKind.DeviceGroup).OrderBy(c => c.Title))
+            foreach (var c in site.Credentials.Where(c => c.Kind is CredentialKind.Device or CredentialKind.DeviceGroup && !Netrix.App.ViewModels.Alarm.TuyaStore.IsTuya(c)).OrderBy(c => c.Title))
                 CredentialChoices.Add(new CredentialChoice(c, $"{c.Title} ({c.Username ?? "no user"})"));
 
             foreach (var d in site.Devices.Where(d => d.IpAddress is not null && CameraTarget.IsVideoDevice(d.Kind, d.Family)))

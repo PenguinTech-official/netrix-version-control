@@ -146,6 +146,22 @@ public class FingerprintTests
     }
 
     [Fact]
+    public void Fortigate_placeholder_server_header_is_a_firewall()
+    {
+        var d = Run(new Observation(Ip, DiscoverySource.PortScan) { HttpServer = "xxxxxxxx-xxxxx", OpenPorts = [443] });
+        Assert.Equal(("Fortinet", DeviceKind.Firewall), (d.Brand, d.Kind));
+    }
+
+    [Fact]
+    public void Lone_port_10001_is_a_texecom_smartcom()
+    {
+        var d = Run(new Observation(Ip, DiscoverySource.PortScan) { OpenPorts = [10001] });
+        Assert.Equal((BrandFamily.Texecom, DeviceKind.AlarmPanel), (d.Family, d.Kind));
+        var nvr = Run(new Observation(Ip, DiscoverySource.PortScan) { OpenPorts = [10001, 80, 554] });
+        Assert.NotEqual(BrandFamily.Texecom, nvr.Family);
+    }
+
+    [Fact]
     public void Port_4370_means_zkteco_biometric()
     {
         var d = Run(new Observation(Ip, DiscoverySource.PortScan) { OpenPorts = [4370] });

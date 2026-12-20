@@ -6,6 +6,7 @@
         xmlns:tools="clr-namespace:Netrix.App.ViewModels.Tools"
         xmlns:cams="clr-namespace:Netrix.App.ViewModels.Cameras"
         xmlns:bio="clr-namespace:Netrix.App.ViewModels.Biometrics"
+        xmlns:alarm="clr-namespace:Netrix.App.ViewModels.Alarm"
         xmlns:vm="clr-namespace:Netrix.App.ViewModels"
         xmlns:views="clr-namespace:Netrix.App.Views"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
@@ -32,6 +33,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type bio:BiometricsViewModel}">
             <views:BiometricsPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type alarm:AlarmViewModel}">
+            <views:AlarmPage />
         </DataTemplate>
         <DataTemplate DataType="{x:Type cams:CamerasViewModel}">
             <views:CamerasPage />

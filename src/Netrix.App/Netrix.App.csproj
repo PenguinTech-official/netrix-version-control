@@ -45,6 +45,25 @@
     <Copy SourceFiles="@(ZkHelperFiles)" DestinationFiles="@(ZkHelperFiles->'$(OutDir)zkhelper\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 
+  <!-- Personal build: ship this PC's installed copy of ZKTeco's official SDK beside Netrix.exe so a new PC
+       registers it automatically. Not committed to git; skipped when the SDK isn't installed here. -->
+  <PropertyGroup>
+    <ZkSdkSource>$(ProgramData)\Netrix\ZKSDK\6.2.4.11</ZkSdkSource>
+  </PropertyGroup>
+  <Target Name="CopyZkSdk" AfterTargets="Build" Condition="Exists('$(ZkSdkSource)\zkemkeeper.dll')">
+    <ItemGroup>
+      <ZkSdkFiles Include="$(ZkSdkSource)\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZkSdkFiles)" DestinationFolder="$(OutDir)zksdk" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishZkSdk" AfterTargets="Publish" Condition="Exists('$(OutDir)zksdk')">
+    <ItemGroup>
+      <ZkSdkPublish Include="$(OutDir)zksdk\*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZkSdkPublish)" DestinationFolder="$(PublishDir)zksdk" SkipUnchangedFiles="true" />
+  </Target>
+
   <Target Name="PublishZkHelper" AfterTargets="Publish">
     <ItemGroup>
       <ZkHelperPublish Include="$(OutDir)zkhelper\**\*" />

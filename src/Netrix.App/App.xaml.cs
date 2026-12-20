@@ -57,6 +57,7 @@ public partial class App : Application
                 services.AddSingleton<VideoService>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
+                services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();
             })
