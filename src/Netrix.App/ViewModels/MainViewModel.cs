@@ -13,9 +13,11 @@ public partial class MainViewModel : ObservableObject
     private readonly Biometrics.BiometricsViewModel _biometrics;
     private readonly Alarm.AlarmViewModel _alarm;
     private readonly MonitorViewModel _monitor;
+    private readonly DashboardViewModel _dashboard;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard)
     {
+        _dashboard = dashboard;
         App = app;
         _scanner = scanner;
         _sites = sites;
@@ -27,6 +29,14 @@ public partial class MainViewModel : ObservableObject
         _monitor = monitor;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
+        _dashboard.Navigate = page => SelectedItem = NavItems.First(n => n.Page == page);
+        _dashboard.AddTool("Network", "Scanner", Icons.Search, "#1E88F5", _scanner);
+        _dashboard.AddTool("Network", "Monitor", Icons.Pulse, "#0EA5A4", _monitor);
+        _dashboard.AddTool("CCTV &", "NVR tools", Icons.Camera, "#16A34A", _cameras);
+        _dashboard.AddTool("Biometric", "& access", Icons.Biometric, "#7C5CE6", _biometrics);
+        _dashboard.AddTool("Alarm", "& IoT", Icons.Bell, "#F08A24", _alarm);
+        _dashboard.AddTool("IP & adapter", "tools", Icons.Adapter, "#2F4FB8", _tools);
+        _dashboard.IsActive = true;
         var monitorNav = NavItems.First(n => n.Page == _monitor);
         _monitor.PropertyChanged += (_, e) =>
         {
@@ -45,6 +55,8 @@ public partial class MainViewModel : ObservableObject
 
     public object CurrentPage => SelectedItem.Page;
 
+    partial void OnSelectedItemChanged(NavItem value) => _dashboard.IsActive = value.Page == _dashboard;
+
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
 
@@ -52,6 +64,8 @@ public partial class MainViewModel : ObservableObject
 
     private List<NavItem> BuildNavigation() =>
     [
+        new("OVERVIEW", "Dashboard", Icons.Home, _dashboard),
+
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
@@ -69,6 +83,8 @@ public partial class MainViewModel : ObservableObject
 internal static class Icons
 {
     public const string Scanner = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,12 L17,7 M7.5,12 A4.5,4.5 0 0 0 16.5,12";
+    public const string Home = "M3,11 L12,3 L21,11 M5,9.5 V21 H10 V15 H14 V21 H19 V9.5";
+    public const string Search = "M4,10 A6,6 0 1 0 16,10 A6,6 0 1 0 4,10 M14.5,14.5 L20,20";
     public const string Pulse = "M3,12 H7 L10,5 L14,19 L17,12 H21";
     public const string Adapter = "M4,6 H20 V14 H4 Z M8,18 H16 M12,14 V18";
     public const string Camera = "M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14";

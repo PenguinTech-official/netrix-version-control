@@ -15,6 +15,11 @@
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
         FontFamily="{StaticResource UiFont}" TextOptions.TextFormattingMode="Display">
 
+    <!-- Own title bar: the page runs to the top edge, window buttons sit top right. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <CollectionViewSource x:Key="GroupedNav" Source="{Binding NavItems}">
             <CollectionViewSource.GroupDescriptions>
@@ -24,6 +29,9 @@
 
         <DataTemplate DataType="{x:Type vm:PageViewModel}">
             <views:PlaceholderPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+            <views:DashboardPage />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ScannerViewModel}">
             <views:ScannerPage />
@@ -49,86 +57,160 @@
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
             <views:SettingsPage />
         </DataTemplate>
+
+        <!-- Window caption buttons -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <Path x:Name="P" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.1"
+                                  Width="10" Height="10" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#140B1F45" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#240B1F45" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="close">
+                                <Setter TargetName="P" Property="StrokeThickness" Value="1.2" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="Tag" Value="close" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="#E81123" />
+                                <Setter TargetName="P" Property="Stroke" Value="White" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
-    <Grid Background="{StaticResource BgBrush}">
+    <Grid x:Name="Frame" Background="{StaticResource BgBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="212" />
+            <ColumnDefinition Width="228" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="12,14">
-                <!-- Brand -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,14">
-                    <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource AccentGradient}">
-                        <Path Data="M8,21 V9 L22,21 V9" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="2.6"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              Width="28" Height="28" Stretch="Uniform" Margin="6" />
+        <Border Grid.Column="0" Background="{StaticResource SidebarGradient}" ClipToBounds="True">
+            <Grid>
+                <!-- Faint glows for depth -->
+                <Ellipse Width="280" Height="280" Margin="-130,-120,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#382F8BFF" Offset="0" />
+                            <GradientStop Color="#002F8BFF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse Width="320" Height="320" Margin="0,0,-170,-130" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#2633C8FF" Offset="0" />
+                            <GradientStop Color="#0033C8FF" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <DockPanel Margin="14,22,14,14">
+                    <!-- Brand -->
+                    <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Grid Width="50" Height="44" HorizontalAlignment="Center">
+                            <Path Data="M5,39 V9 L31,39 V9" Stroke="{StaticResource LogoGradient}" StrokeThickness="8"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            <Ellipse Width="10" Height="10" Fill="#33C8FF" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="38,0,0,0" />
+                        </Grid>
+                        <TextBlock Text="Netrix" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                        <TextBlock Text="Network Multi-Tool &amp; Scanner" FontSize="11" Foreground="{StaticResource SideTextBrush}" HorizontalAlignment="Center" Margin="0,1,0,0" />
+                    </StackPanel>
+
+                    <!-- Active site -->
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Text="ACTIVE SITE" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SideMutedBrush}" Margin="4,0,0,4" />
+                        <ComboBox Style="{StaticResource SideComboBox}" ItemsSource="{Binding App.Sites}" SelectedItem="{Binding App.ActiveSite}" DisplayMemberPath="Name"
+                                  AutomationProperties.Name="Active site" ToolTip="Scans are saved to the active site" />
+                    </StackPanel>
+
+                    <!-- Version and elevation card -->
+                    <Border DockPanel.Dock="Bottom" Background="{StaticResource SideCardBrush}" BorderBrush="{StaticResource SideCardBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="12,10" Margin="0,8,0,0" ToolTip="Netrix is running as Administrator: full network access">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="15" BorderBrush="#6F8FC8" BorderThickness="1.4" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <Path Data="M12,11 V16 M12,7.5 V7.6" Stroke="#C6D3EC" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="12" Height="12" Stretch="Uniform" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="White">
+                                    <Run Text="Version" /> <Run Text="{Binding VersionText, Mode=OneWay}" />
+                                </TextBlock>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <Control Style="{StaticResource LiveDot}" Foreground="#3DDC97" Width="6" Height="6" VerticalAlignment="Center" Margin="1,0,6,0" />
+                                    <TextBlock Text="by PenguinTech" FontSize="10.5" Foreground="{StaticResource SideTextBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
-                    <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="Netrix" FontSize="15" FontWeight="Bold" />
-                        <TextBlock FontSize="10.5" Foreground="{StaticResource TextMutedBrush}">
-                            <Run Text="Field multi-tool ·" /> <Run Text="{Binding VersionText, Mode=OneWay}" />
-                        </TextBlock>
-                    </StackPanel>
-                </StackPanel>
 
-                <!-- Active site -->
-                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <TextBlock Text="ACTIVE SITE" Style="{StaticResource SectionLabel}" Margin="4,0,0,4" />
-                    <ComboBox ItemsSource="{Binding App.Sites}" SelectedItem="{Binding App.ActiveSite}" DisplayMemberPath="Name"
-                              AutomationProperties.Name="Active site" ToolTip="Scans are saved to the active site" />
-                </StackPanel>
-
-                <!-- Elevation status -->
-                <Border DockPanel.Dock="Bottom" Background="#0F1F19" BorderBrush="#1A3A2D" BorderThickness="1" CornerRadius="8" Padding="9,6"
-                        ToolTip="Netrix is running as Administrator: full network access">
-                    <StackPanel Orientation="Horizontal">
-                        <Control Style="{StaticResource LiveDot}" Width="7" Height="7" VerticalAlignment="Center" Margin="2,0,8,0" />
-                        <TextBlock Text="Administrator" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                        <TextBlock Text=" · full access" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Navigation -->
-                <ListBox ItemsSource="{Binding Source={StaticResource GroupedNav}}"
-                         SelectedItem="{Binding SelectedItem}"
-                         Background="Transparent" BorderThickness="0" Padding="0"
-                         ItemContainerStyle="{StaticResource NavItem}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         AutomationProperties.Name="Main navigation">
-                    <ListBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" Margin="10,10,0,3" />
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ListBox.GroupStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:NavItem}">
-                            <DockPanel AutomationProperties.Name="{Binding Label}">
-                                <Path Data="{Binding Icon}" Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.9"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                      Margin="0,0,10,0" VerticalAlignment="Center" />
-                                <Border DockPanel.Dock="Right" CornerRadius="8" Padding="6,0" MinWidth="18" Height="16" VerticalAlignment="Center"
-                                        Background="#3A1A1F" Visibility="{Binding Badge, Converter={StaticResource UiIfAny}}">
-                                    <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
+                    <!-- Navigation -->
+                    <ListBox ItemsSource="{Binding Source={StaticResource GroupedNav}}"
+                             SelectedItem="{Binding SelectedItem}"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ItemContainerStyle="{StaticResource NavItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Main navigation">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource SideMutedBrush}" Margin="12,12,0,4" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:NavItem}">
+                                <DockPanel AutomationProperties.Name="{Binding Label}">
+                                    <Path Data="{Binding Icon}" Width="17" Height="17" Stretch="Uniform" StrokeThickness="1.9"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                          Margin="0,0,12,0" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Right" CornerRadius="8" Padding="6,0" MinWidth="18" Height="16" VerticalAlignment="Center"
+                                            Background="#E5484D" Visibility="{Binding Badge, Converter={StaticResource UiIfAny}}">
+                                        <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
         </Border>
 
-        <!-- Content -->
-        <ContentControl x:Name="PageHost" Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
+        <!-- Content: pages start just below the window buttons -->
+        <ContentControl x:Name="PageHost" Grid.Column="1" Margin="0,24,0,0" Content="{Binding CurrentPage}" Focusable="False" />
+
+        <!-- Caption buttons -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Style="{StaticResource CaptionButton}" Content="M0,5 H10" Click="OnMinimize" AutomationProperties.Name="Minimize" ToolTip="Minimize" />
+            <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="M0,0 H10 V10 H0 Z" Click="OnMaximize" AutomationProperties.Name="Maximize" ToolTip="Maximize" />
+            <Button Style="{StaticResource CaptionButton}" Tag="close" Content="M0,0 L10,10 M10,0 L0,10" Click="OnClose" AutomationProperties.Name="Close" ToolTip="Close" />
+        </StackPanel>
+
+        <!-- Dims the whole app while a popup is open -->
+        <Border x:Name="DimLayer" Grid.ColumnSpan="2" Background="#590B1F45" Visibility="Collapsed" />
     </Grid>
 </Window>

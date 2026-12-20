@@ -48,11 +48,11 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -88,9 +88,9 @@
                         <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}" FontSize="16" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
 
-                    <Border Background="#10202E" BorderBrush="#1F4260" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8"
+                    <Border Background="{StaticResource InfoBgBrush}" BorderBrush="{StaticResource InfoBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8"
                             Visibility="{Binding Message, Converter={StaticResource IfAny}}">
-                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Foreground="#CDEBFF" />
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource InfoTextBrush}" />
                     </Border>
 
                     <!-- Details -->
@@ -172,7 +172,7 @@
                             </DockPanel>
 
                             <!-- Edit form -->
-                            <Border Visibility="{Binding IsEditingCredential, Converter={StaticResource Visible}}" Background="#0F1720" BorderBrush="#33506A"
+                            <Border Visibility="{Binding IsEditingCredential, Converter={StaticResource Visible}}" Background="{StaticResource SubtleBrush}" BorderBrush="{StaticResource AccentBorderBrush}"
                                     BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="{Binding CredentialFormTitle}" FontWeight="SemiBold" Margin="0,0,0,7" />

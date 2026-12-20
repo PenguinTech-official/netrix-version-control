@@ -153,3 +153,11 @@ Signals combined into a confidence score:
 ## 12. MAC vendor database
 
 - IEEE's `oui.csv` blocks automated downloads, so it is not embedded. The user downloads it once in a browser (Settings → Vendor database → "Get from IEEE") and imports it; it's stored in `%LOCALAPPDATA%\Netrix\oui.csv`. Brand detection still works without it through vendor discovery protocols, HTTP and port fingerprints.
+
+## Light theme, Dashboard and themed popups (2026-12-20)
+
+- Light theme (`Themes/Light.xaml`) replaces the dark one: white cards on a pale blue-grey page, a navy gradient sidebar with a blue pill for the open page, and an own title bar (WindowChrome) with the window buttons top right.
+- Pages no longer hard-code colours: status surfaces use theme keys (`InfoBg/Border/Text`, `Warn…`, `Danger…`, `Success…`, `Subtle`, `AccentBorder`, `FaintText`, `Track`).
+- New **Dashboard** home page: quick-tool tiles, network overview (device families from the last scan; online/offline from Network monitor), four rings (network health, ping replies, identified devices, free disk), recent activity and the scanned devices. All figures are real; a ring shows "—" until it has data.
+- `ActivityLog` keeps the last 100 events (scans, security devices found, IP conflicts, monitor offline/online/IP/MAC changes) in `activity.json`.
+- `Views.Dialog` replaces every Windows message box with a themed popup (icon by kind, red button for destructive actions, the app dims behind it); the password prompt uses the same card.

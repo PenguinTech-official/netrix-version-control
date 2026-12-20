@@ -129,3 +129,26 @@ public sealed class Sparkline : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
+
+/// <summary>Arc for a progress ring: value = percent (0–100, null = empty), drawn clockwise from the top in a 100×100 box (radius 44).</summary>
+public sealed class RingArc : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not double p || p <= 0) return Geometry.Empty;
+        p = Math.Min(p, 99.99);
+        const double c = 50, r = 44;
+        var a = p / 100 * 2 * Math.PI;
+        var end = new Point(c + r * Math.Sin(a), c - r * Math.Cos(a));
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            ctx.BeginFigure(new Point(c, c - r), false, false);
+            ctx.ArcTo(end, new Size(r, r), 0, p > 50, SweepDirection.Clockwise, true, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}

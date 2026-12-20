@@ -24,10 +24,9 @@ public partial class App : Application
 
         if (!Elevation.IsAdministrator())
         {
-            MessageBox.Show(
+            Views.Dialog.Show("Administrator rights needed",
                 "Netrix needs Administrator rights to scan networks and change adapter IPs.\n\n" +
-                "Right-click Netrix and choose \"Run as administrator\".",
-                "Netrix", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Right-click Netrix and choose \"Run as administrator\".", Views.DialogKind.Warning, "Close");
             Shutdown(1);
             return;
         }
@@ -52,6 +51,8 @@ public partial class App : Application
                 services.AddSingleton(_ => new TempIpManager(Path.Combine(AppPaths.DataDirectory, "temp-ips.json")));
                 services.AddSingleton<ScannerViewModel>();
                 services.AddSingleton<MonitorViewModel>();
+                services.AddSingleton<ActivityLog>();
+                services.AddSingleton<DashboardViewModel>();
                 services.AddSingleton<SitesViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<ViewModels.Tools.ToolsViewModel>();
@@ -107,8 +108,7 @@ public partial class App : Application
 
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show($"Unexpected error:\n\n{e.Exception.Message}", "Netrix",
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        Views.Dialog.Show("Something went wrong", e.Exception.Message, Views.DialogKind.Danger);
         e.Handled = true;
     }
 }

@@ -174,12 +174,12 @@
                         Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="#10202E" />
-                            <Setter Property="BorderBrush" Value="#1F4260" />
+                            <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                                    <Setter Property="Background" Value="#2A1414" />
-                                    <Setter Property="BorderBrush" Value="#5A2424" />
+                                    <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -188,7 +188,7 @@
                 </Border>
 
                 <!-- Editor -->
-                <Border Visibility="{Binding IsEditing, Converter={StaticResource Visible}}" Background="#0F1720" BorderBrush="#33506A"
+                <Border Visibility="{Binding IsEditing, Converter={StaticResource Visible}}" Background="{StaticResource SubtleBrush}" BorderBrush="{StaticResource AccentBorderBrush}"
                         BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,0,0,8">
                     <StackPanel>
                         <WrapPanel>

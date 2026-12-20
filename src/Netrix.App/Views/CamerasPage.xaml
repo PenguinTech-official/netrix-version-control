@@ -100,11 +100,11 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -129,7 +129,7 @@
                                 <Setter TargetName="St" Property="Foreground" Value="{StaticResource SuccessBrush}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding StatusOk}" Value="False">
-                                <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                                <Setter TargetName="St" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
@@ -175,12 +175,12 @@
                     <Border Padding="10,6" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="#10202E" />
-                                <Setter Property="BorderBrush" Value="#1F4260" />
+                                <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                                        <Setter Property="Background" Value="#2A1414" />
-                                        <Setter Property="BorderBrush" Value="#5A2424" />
+                                        <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -590,7 +590,7 @@
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <TextBlock Text="Firmware upgrade" Style="{StaticResource H2}" />
-                                <TextBlock Text="{Binding FirmwareNote}" Foreground="#F5C46B" TextWrapping="Wrap" Margin="0,0,0,7"
+                                <TextBlock Text="{Binding FirmwareNote}" Foreground="{StaticResource WarnTextBrush}" TextWrapping="Wrap" Margin="0,0,0,7"
                                            Visibility="{Binding FirmwareNote, Converter={StaticResource IfAny}}" />
                                 <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,7">
                                     Netrix checks the file against this device, backs up the configuration automatically, then uploads.
@@ -603,14 +603,14 @@
                                 <ItemsControl ItemsSource="{Binding FirmwareErrors}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding StringFormat='✕  {0}'}" Foreground="#FF9C9C" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock Text="{Binding StringFormat='✕  {0}'}" Foreground="{StaticResource DangerTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <ItemsControl ItemsSource="{Binding FirmwareWarnings}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding StringFormat='!  {0}'}" Foreground="#F5C46B" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock Text="{Binding StringFormat='!  {0}'}" Foreground="{StaticResource WarnTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

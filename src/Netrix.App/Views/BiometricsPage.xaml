@@ -97,11 +97,11 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -126,7 +126,7 @@
                                 <Setter TargetName="St" Property="Foreground" Value="{StaticResource SuccessBrush}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding StatusOk}" Value="False">
-                                <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                                <Setter TargetName="St" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
@@ -137,7 +137,7 @@
         <!-- ================= Right side ================= -->
         <DockPanel Grid.Column="1">
             <!-- SDK missing -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,8" BorderBrush="#7A5A1E"
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,8" BorderBrush="{StaticResource WarnBorderBrush}"
                     Visibility="{Binding SdkMissing, Converter={StaticResource Visible}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -185,12 +185,12 @@
                     <Border Padding="10,6" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="Background" Value="#10202E" />
-                                <Setter Property="BorderBrush" Value="#1F4260" />
+                                <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource InfoBorderBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                                        <Setter Property="Background" Value="#2A1414" />
-                                        <Setter Property="BorderBrush" Value="#5A2424" />
+                                        <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -290,7 +290,7 @@
                                                 <TextBlock x:Name="R" Text="{Binding Role}" />
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsAdmin}" Value="True">
-                                                        <Setter TargetName="R" Property="Foreground" Value="#F5C46B" />
+                                                        <Setter TargetName="R" Property="Foreground" Value="{StaticResource WarnTextBrush}" />
                                                         <Setter TargetName="R" Property="FontWeight" Value="SemiBold" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>

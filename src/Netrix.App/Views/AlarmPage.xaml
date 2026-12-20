@@ -78,11 +78,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -195,8 +195,8 @@
                         </StackPanel>
                         <StackPanel Grid.Column="3">
                             <TextBlock Text="Keypad display" Style="{StaticResource Key}" />
-                            <Border Background="#0E1A12" BorderBrush="#2B4A33" BorderThickness="1" CornerRadius="6" Padding="8,5">
-                                <TextBlock Text="{Binding LcdText}" FontFamily="{StaticResource MonoFont}" Foreground="#9FE0A8" TextWrapping="Wrap" />
+                            <Border Background="{StaticResource SuccessBgBrush}" BorderBrush="{StaticResource SuccessBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                <TextBlock Text="{Binding LcdText}" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource SuccessTextBrush}" TextWrapping="Wrap" />
                             </Border>
                         </StackPanel>
                     </Grid>
@@ -236,10 +236,10 @@
                                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                            <Setter Property="Background" Value="#2A2A12" />
+                                            <Setter Property="Background" Value="{StaticResource WarnBgBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsTrouble}" Value="True">
-                                            <Setter Property="Background" Value="#3A1A1A" />
+                                            <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -297,7 +297,7 @@
                                                     <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsAlarm}" Value="True">
-                                                    <Setter TargetName="T" Property="Foreground" Value="#FF8080" />
+                                                    <Setter TargetName="T" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                                                     <Setter TargetName="T" Property="FontWeight" Value="Bold" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
@@ -357,7 +357,7 @@
                             </StackPanel>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding StatusOk}" Value="False">
-                                    <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                                    <Setter TargetName="St" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>

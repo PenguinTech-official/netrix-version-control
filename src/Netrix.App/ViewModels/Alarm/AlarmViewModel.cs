@@ -455,8 +455,7 @@ public sealed partial class AlarmViewModel : ObservableObject
             return Task.CompletedTask;
         }
         var names = string.Join(", ", areas.Select(a => $"{a.Letter} {a.Name}"));
-        if (MessageBox.Show($"{label} {names} on {Identity?.Model}?" + (note is null ? "" : "\n\n" + note), "Netrix",
-                MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+        if (!Views.Dialog.Confirm($"{label} {names}?", $"On {Identity?.Model}." + (note is null ? "" : "\n\n" + note), label))
             return Task.CompletedTask;
         return RunAsync(async () =>
         {

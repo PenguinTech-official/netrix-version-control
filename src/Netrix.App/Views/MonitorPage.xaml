@@ -39,7 +39,7 @@
         <Style x:Key="HostRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Status}" Value="{x:Static mon:HostStatus.Down}">
-                    <Setter Property="Background" Value="#24121A" />
+                    <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
                 </DataTrigger>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
@@ -73,7 +73,7 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Network monitor" Style="{StaticResource PageTitle}" />
-                    <Border Margin="10,2,0,0" CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="#0F1F19"
+                    <Border Margin="10,2,0,0" CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="{StaticResource SuccessBgBrush}"
                             Visibility="{Binding IsRunning, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <Control Style="{StaticResource Radar}" Width="14" Height="14" Margin="0,0,6,0" Foreground="{StaticResource SuccessBrush}" />
@@ -96,7 +96,7 @@
                     <Grid>
                         <TextBox x:Name="AddBox" Text="{Binding AddText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Devices to add" />
                         <TextBlock Text="IPs to watch: 192.168.1.64 Gate cam, 192.168.1.10-40, 192.168.1.0/24" Margin="9,0,0,0" VerticalAlignment="Center"
-                                   Foreground="#5F6C7E" FontSize="12.5" IsHitTestVisible="False">
+                                   Foreground="{StaticResource FaintTextBrush}" FontSize="12.5" IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -133,7 +133,7 @@
                     <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                            <Setter Property="BorderBrush" Value="#5A2A30" />
+                            <Setter Property="BorderBrush" Value="{StaticResource DangerBorderBrush}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -209,7 +209,7 @@
                                         <DataTemplate DataType="{x:Type vm:MonitorRow}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Grid Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                    <Ellipse x:Name="Dot" Fill="#4B5868" />
+                                                    <Ellipse x:Name="Dot" Fill="{StaticResource FaintTextBrush}" />
                                                     <Control x:Name="Live" Style="{StaticResource LiveDot}" Width="8" Height="8" Visibility="Collapsed" />
                                                 </Grid>
                                                 <StackPanel>

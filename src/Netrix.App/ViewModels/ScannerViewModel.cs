@@ -53,13 +53,15 @@ public partial class ScannerViewModel : ObservableObject
     private readonly AppState _app;
     private readonly SiteRepository _sites;
     private readonly SettingsStore _settings;
+    private readonly ActivityLog _activity;
     private readonly ConcurrentDictionary<DiscoveredDevice, bool> _pending = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<DiscoveredDevice, DeviceRow> _rows = new(ReferenceEqualityComparer.Instance);
     private readonly DispatcherTimer _flush;
     private CancellationTokenSource? _cts;
 
-    public ScannerViewModel(OuiService oui, TempIpManager tempIps, AppState app, SiteRepository sites, SettingsStore settings)
+    public ScannerViewModel(OuiService oui, TempIpManager tempIps, AppState app, SiteRepository sites, SettingsStore settings, ActivityLog activity)
     {
+        _activity = activity;
         _oui = oui;
         _tempIps = tempIps;
         _app = app;
@@ -80,6 +82,9 @@ public partial class ScannerViewModel : ObservableObject
     }
 
     public string Title => "Network scanner";
+
+    /// <summary>When the last scan finished (null before the first one this session).</summary>
+    [ObservableProperty] private DateTime? _lastScanAt;
 
     public ObservableCollection<NetworkAdapterInfo> Adapters { get; } = [];
     [ObservableProperty] private NetworkAdapterInfo? _selectedAdapter;
@@ -222,10 +227,13 @@ public partial class ScannerViewModel : ObservableObject
             StatusText = (_cts.IsCancellationRequested ? "Stopped. " : "") +
                          $"{result.Devices.Count} devices in {result.Duration.TotalSeconds:F0} s" +
                          (result.NpcapUsed ? " · Npcap used" : "");
+            LastScanAt = DateTime.Now;
+            LogScan(result.Devices.Count, _cts.IsCancellationRequested);
         }
         catch (Exception ex)
         {
             StatusText = $"Scan failed: {ex.Message}";
+            _activity.Add(ActivityKind.Danger, $"Scan failed: {ex.Message}");
         }
         finally
         {
@@ -234,6 +242,28 @@ public partial class ScannerViewModel : ObservableObject
             _cts.Dispose();
             _cts = null;
         }
+    }
+
+    /// <summary>One line for the scan, then one per kind of security device found and one for IP conflicts.</summary>
+    private void LogScan(int count, bool stopped)
+    {
+        var ranges = Subnets.Where(s => s.Seen.DeviceCount > 0).Select(s => s.Cidr).Take(2).ToList();
+        var where = ranges.Count == 0 ? "" : $" ({string.Join(", ", ranges)}{(Subnets.Count(s => s.Seen.DeviceCount > 0) > 2 ? ", …" : "")})";
+        _activity.Add(stopped ? ActivityKind.Warning : ActivityKind.Success, $"Network scan {(stopped ? "stopped" : "completed")}{where} · {count} devices");
+
+        void Found(string label, Func<DeviceKind, bool> kind)
+        {
+            var hits = Devices.Where(d => kind(d.Device.Kind)).ToList();
+            if (hits.Count == 0) return;
+            var brands = hits.Select(h => h.Device.Brand).Where(b => !string.IsNullOrWhiteSpace(b)).Distinct().Take(3).ToList();
+            var first = hits.Count == 1 ? hits[0].Title : $"{hits.Count} devices";
+            _activity.Add(ActivityKind.Info, $"{label} found: {first}" + (hits.Count > 1 && brands.Count > 0 ? $" ({string.Join(", ", brands)})" : ""));
+        }
+        Found("CCTV", k => k is DeviceKind.IpCamera or DeviceKind.Nvr or DeviceKind.Dvr);
+        Found("Biometric", k => k == DeviceKind.Biometric);
+        Found("Alarm panel", k => k == DeviceKind.AlarmPanel);
+        Found("Firewall", k => k == DeviceKind.Firewall);
+        if (ConflictCount > 0) _activity.Add(ActivityKind.Warning, $"{ConflictCount} IP conflict{(ConflictCount == 1 ? "" : "s")} found in the last scan");
     }
 
     private bool CanStop() => IsScanning;

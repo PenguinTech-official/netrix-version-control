@@ -179,10 +179,9 @@ public partial class SitesViewModel : ObservableObject
     private async Task DeleteSiteAsync()
     {
         if (SelectedSite is null) return;
-        var answer = MessageBox.Show(
-            $"Delete \"{SelectedSite.Name}\" with its {Devices.Count} devices and {Credentials.Count} saved passwords?\n\nThis can't be undone.",
-            "Delete site", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!Views.Dialog.Confirm($"Delete \"{SelectedSite.Name}\"?",
+                $"Its {Devices.Count} devices and {Credentials.Count} saved passwords are deleted too. This can't be undone.",
+                "Delete site", Views.DialogKind.Danger)) return;
 
         await _repo.DeleteSiteAsync(SelectedSite.Id);
         await _app.ReloadSitesAsync();
@@ -286,9 +285,9 @@ public partial class SitesViewModel : ObservableObject
             IsBusy = true;
             var bytes = await System.IO.File.ReadAllBytesAsync(dialog.FileName);
             var summary = await Task.Run(() => VaultBackup.Inspect(bytes, password));
-            if (MessageBox.Show($"The backup has {summary.Sites} site(s), {summary.Devices} device(s) and {summary.Passwords} password(s).\n\n" +
-                                "Add them to this PC? Sites and passwords that already exist here are kept unchanged; devices are merged by MAC/IP.",
-                    "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+            if (!Views.Dialog.Confirm("Restore this backup?", $"It has {summary.Sites} site(s), {summary.Devices} device(s) and {summary.Passwords} password(s).\n\n" +
+                                "Sites and passwords that already exist here are kept unchanged; devices are merged by MAC/IP.",
+                    "Restore", Views.DialogKind.Question))
                 return;
             var r = await Task.Run(() => _backup.RestoreAsync(bytes, password));
             Message = $"Restored: {r.SitesAdded} new site(s) ({r.SitesKept} already here), {r.DevicesAdded} new and {r.DevicesUpdated} updated device(s), " +
@@ -392,9 +391,8 @@ public partial class SitesViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteCredentialAsync(CredentialRow row)
     {
-        var answer = MessageBox.Show($"Delete the saved password \"{row.Title}\"? This can't be undone.",
-            "Delete password", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (answer != MessageBoxResult.Yes) return;
+        if (!Views.Dialog.Confirm($"Delete \"{row.Title}\"?", "This saved password is removed from the vault. This can't be undone.",
+                "Delete", Views.DialogKind.Danger)) return;
         await _repo.DeleteCredentialAsync(row.Credential.Id);
         Credentials.Remove(row);
     }

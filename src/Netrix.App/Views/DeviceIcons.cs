@@ -38,11 +38,11 @@ public sealed class KindIcon : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
-/// <summary>Tint by family: video = accent, access = green, alarm/IoT = amber, network gear = steel, rest = muted.</summary>
+/// <summary>Tint by family, same colours as the dashboard tiles: video = green, access = violet, alarm/IoT = orange, network gear = teal, computers = blue, rest = grey.</summary>
 public sealed class KindTint : IValueConverter
 {
-    private static readonly SolidColorBrush Video = Make("#4CC2FF"), Access = Make("#3DDC97"), Alarm = Make("#F5B041"),
-        Network = Make("#A9B8CC"), Other = Make("#7D8A9C");
+    private static readonly SolidColorBrush Video = Make("#16A34A"), Access = Make("#7C5CE6"), Alarm = Make("#EA8A1A"),
+        Network = Make("#0E9FA8"), Computer = Make("#2F6FE4"), Other = Make("#7A889C");
 
     private static SolidColorBrush Make(string hex)
     {
@@ -59,11 +59,12 @@ public sealed class KindTint : IValueConverter
             DeviceKind.Biometric => Access,
             DeviceKind.AlarmPanel or DeviceKind.IotDevice => Alarm,
             DeviceKind.Firewall or DeviceKind.Router or DeviceKind.Switch or DeviceKind.AccessPoint => Network,
+            DeviceKind.Computer => Computer,
             _ => Other,
         };
         if (parameter as string != "bg") return brush;
         var c = brush.Color;
-        var bg = new SolidColorBrush(Color.FromArgb(0x1F, c.R, c.G, c.B));
+        var bg = new SolidColorBrush(Color.FromArgb(0x1C, c.R, c.G, c.B));
         bg.Freeze();
         return bg;
     }

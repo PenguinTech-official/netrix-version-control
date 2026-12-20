@@ -71,11 +71,13 @@ public sealed partial class MonitorViewModel : ObservableObject
     private readonly AppState _app;
     private readonly ScannerViewModel _scanner;
     private readonly SiteRepository _repo;
+    private readonly ActivityLog _activity;
     private readonly string _store = Path.Combine(AppPaths.DataDirectory, "monitor.json");
     private CancellationTokenSource? _run;
 
-    public MonitorViewModel(AppState app, ScannerViewModel scanner, SiteRepository repo)
+    public MonitorViewModel(AppState app, ScannerViewModel scanner, SiteRepository repo, ActivityLog activity)
     {
+        _activity = activity;
         _app = app;
         _scanner = scanner;
         _repo = repo;
@@ -198,7 +200,7 @@ public sealed partial class MonitorViewModel : ObservableObject
     private void ClearAll()
     {
         if (Hosts.Count == 0) return;
-        if (MessageBox.Show($"Stop watching all {Hosts.Count} devices?", "Network monitor", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (!Views.Dialog.Confirm($"Stop watching all {Hosts.Count} devices?", "The list and its ping history are cleared. The event log stays.", "Clear all", Views.DialogKind.Question)) return;
         _monitor.Clear();
         Hosts.Clear();
         Save();
@@ -282,6 +284,13 @@ public sealed partial class MonitorViewModel : ObservableObject
     {
         Events.Insert(0, new MonitorEventRow(e.At, e.Kind, e.Host.Name, e.Message));
         while (Events.Count > MaxEvents) Events.RemoveAt(Events.Count - 1);
+        if (e.Kind is MonitorEventKind.Offline or MonitorEventKind.Online or MonitorEventKind.IpChanged or MonitorEventKind.MacChanged)
+            _activity.Add(e.Kind switch
+            {
+                MonitorEventKind.Offline => ActivityKind.Danger,
+                MonitorEventKind.Online => ActivityKind.Success,
+                _ => ActivityKind.Warning,
+            }, e.Message);
         if (e.Kind is MonitorEventKind.IpChanged or MonitorEventKind.MacChanged)
         {
             ChangeCount++;

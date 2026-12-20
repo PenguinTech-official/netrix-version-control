@@ -907,7 +907,7 @@ public sealed partial class BiometricsViewModel : ObservableObject
     }
 
     private static bool Confirm(string text) =>
-        MessageBox.Show(text, "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        Views.Dialog.Confirm("Are you sure?", text, "Continue");
 
     private static string Safe(string text) => string.Concat(text.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 

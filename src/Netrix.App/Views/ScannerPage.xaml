@@ -18,8 +18,8 @@
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="5,1" />
             <Setter Property="Margin" Value="0,1,4,1" />
-            <Setter Property="Background" Value="#18212C" />
-            <Setter Property="BorderBrush" Value="#243040" />
+            <Setter Property="Background" Value="{StaticResource SubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
@@ -42,13 +42,13 @@
             <Setter Property="ToolTip" Value="{Binding Details}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding State}" Value="Conflict">
-                    <Setter Property="Background" Value="#2A1414" />
+                    <Setter Property="Background" Value="{StaticResource DangerBgBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="OtherSeries">
-                    <Setter Property="Background" Value="#10202E" />
+                    <Setter Property="Background" Value="{StaticResource InfoBgBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Warning">
-                    <Setter Property="Background" Value="#261C0C" />
+                    <Setter Property="Background" Value="{StaticResource WarnBgBrush}" />
                 </DataTrigger>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
@@ -58,13 +58,13 @@
         <Style x:Key="TagText" TargetType="TextBlock" BasedOn="{StaticResource SubText}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding State}" Value="Conflict">
-                    <Setter Property="Foreground" Value="#FF9C9C" />
+                    <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="OtherSeries">
-                    <Setter Property="Foreground" Value="#8AD8FF" />
+                    <Setter Property="Foreground" Value="{StaticResource InfoTextBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Warning">
-                    <Setter Property="Foreground" Value="#F5C46B" />
+                    <Setter Property="Foreground" Value="{StaticResource WarnTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -164,7 +164,7 @@
                 </DockPanel>
 
                 <!-- Npcap missing -->
-                <Border Visibility="{Binding NpcapAvailable, Converter={StaticResource Hidden}}" Background="#10202E" BorderBrush="#1F4260"
+                <Border Visibility="{Binding NpcapAvailable, Converter={StaticResource Hidden}}" Background="{StaticResource InfoBgBrush}" BorderBrush="{StaticResource InfoBorderBrush}"
                         BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,8,0,0">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Get Npcap" Style="{StaticResource SecondaryButton}" Command="{Binding GetNpcapCommand}" />
@@ -174,7 +174,7 @@
                 </Border>
 
                 <TextBlock Text="{Binding WarningsText}" Visibility="{Binding WarningsText, Converter={StaticResource IfAny}}"
-                           Foreground="#F5C46B" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" />
+                           Foreground="{StaticResource WarnTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" />
             </StackPanel>
         </Border>
 
@@ -186,8 +186,8 @@
             <Border Style="{StaticResource Tile}">
                 <StackPanel><TextBlock Text="IP series seen" Style="{StaticResource FieldLabel}" Margin="0" /><TextBlock Text="{Binding SeriesCount}" Style="{StaticResource TileValue}" /></StackPanel>
             </Border>
-            <Border Style="{StaticResource Tile}" Background="#261C0C" BorderBrush="#5A3F12">
-                <StackPanel><TextBlock Text="Conflicts" Foreground="#F5C46B" FontSize="12" /><TextBlock Text="{Binding ConflictCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource WarningBrush}" /></StackPanel>
+            <Border Style="{StaticResource Tile}" Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBorderBrush}">
+                <StackPanel><TextBlock Text="Conflicts" Foreground="{StaticResource WarnTextBrush}" FontSize="12" /><TextBlock Text="{Binding ConflictCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource WarningBrush}" /></StackPanel>
             </Border>
             <Border Style="{StaticResource Tile}">
                 <StackPanel><TextBlock Text="Cameras / NVR / DVR" Style="{StaticResource FieldLabel}" Margin="0" /><TextBlock Text="{Binding CameraCount}" Style="{StaticResource TileValue}" /></StackPanel>
@@ -335,7 +335,7 @@
                                         <Border x:Name="Card" Padding="0,6" CornerRadius="10">
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <TextBlock x:Name="Label" DockPanel.Dock="Right" Text="{Binding Label}" FontSize="12.5" Foreground="#8AD8FF" />
+                                                    <TextBlock x:Name="Label" DockPanel.Dock="Right" Text="{Binding Label}" FontSize="12.5" Foreground="{StaticResource InfoTextBrush}" />
                                                     <TextBlock Text="{Binding Cidr}" Style="{StaticResource Mono}" />
                                                 </DockPanel>
                                                 <Button Content="{Binding Cidr, StringFormat='Reach it: add a temporary IP on {0}'}" Command="{Binding AddTempIpCommand}"
@@ -348,7 +348,7 @@
                                                 <Setter TargetName="Label" Property="Foreground" Value="{StaticResource SuccessBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding CanReach}" Value="True">
-                                                <Setter TargetName="Card" Property="Background" Value="#10202E" />
+                                                <Setter TargetName="Card" Property="Background" Value="{StaticResource InfoBgBrush}" />
                                                 <Setter TargetName="Card" Property="Padding" Value="12" />
                                                 <Setter TargetName="Card" Property="Margin" Value="0,4" />
                                             </DataTrigger>
@@ -391,9 +391,9 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ConflictRow}">
                                         <DockPanel Margin="0,0,0,8">
-                                            <Border x:Name="Badge" DockPanel.Dock="Left" Background="#3A2A10" CornerRadius="4" Padding="6,2"
+                                            <Border x:Name="Badge" DockPanel.Dock="Left" Background="{StaticResource WarnBgBrush}" CornerRadius="4" Padding="6,2"
                                                     VerticalAlignment="Top" Margin="0,2,10,0">
-                                                <TextBlock x:Name="BadgeText" Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="#F5C46B" />
+                                                <TextBlock x:Name="BadgeText" Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource WarnTextBrush}" />
                                             </Border>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Conflict.Title}" FontSize="13" TextWrapping="Wrap" />
@@ -402,8 +402,8 @@
                                         </DockPanel>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsCritical}" Value="True">
-                                                <Setter TargetName="Badge" Property="Background" Value="#4A1C1C" />
-                                                <Setter TargetName="BadgeText" Property="Foreground" Value="#FF9C9C" />
+                                                <Setter TargetName="Badge" Property="Background" Value="{StaticResource DangerBgBrush}" />
+                                                <Setter TargetName="BadgeText" Property="Foreground" Value="{StaticResource DangerTextBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>

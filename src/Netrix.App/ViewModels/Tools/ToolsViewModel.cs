@@ -84,10 +84,8 @@ public partial class ToolsViewModel : ObservableObject
         var error = profile.Validate();
         if (error is not null) { Show(error, true); return; }
 
-        var answer = MessageBox.Show(
-            $"Change \"{adapter.Name}\" to:\n\n{profile.Summary}\n\nThe connection on this adapter will drop for a moment.",
-            "Change laptop IP", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK);
-        if (answer != MessageBoxResult.OK) return;
+        if (!Views.Dialog.Confirm($"Change \"{adapter.Name}\"?",
+                $"{profile.Summary}\n\nThe connection on this adapter will drop for a moment.", "Apply", Views.DialogKind.Question)) return;
 
         IsApplying = true;
         ApplyProfileCommand.NotifyCanExecuteChanged();
@@ -185,8 +183,7 @@ public partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private void DeleteProfile(IpProfile profile)
     {
-        if (MessageBox.Show($"Delete the IP profile \"{profile.Name}\"?", "Delete profile",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!Views.Dialog.Confirm($"Delete the profile \"{profile.Name}\"?", "The saved IP settings are removed from the list.", "Delete", Views.DialogKind.Danger)) return;
         Profiles.Remove(profile);
         Persist();
     }

@@ -136,7 +136,7 @@ public sealed partial class CamerasViewModel
         }
         var level = NewUserLevel?.Level ?? CameraUserLevel.User;
         if (level == CameraUserLevel.Administrator &&
-            MessageBox.Show($"Give {name} full administrator rights on {Info?.Model}?", "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+            !Views.Dialog.Confirm("Make this user an administrator?", $"{name} gets full administrator rights on {Info?.Model}.", "Give admin rights"))
             return Task.CompletedTask;
         return RunAsync(async () =>
         {
@@ -157,8 +157,8 @@ public sealed partial class CamerasViewModel
             return Task.CompletedTask;
         }
         var self = string.Equals(user.Name, _driver.Endpoint.Username, StringComparison.Ordinal);
-        if (MessageBox.Show($"Set a new password for {user.Name} on {Info?.Model}?" + (self ? "\n\nThis is the account Netrix is logged in with: you'll need the new password to connect again." : ""),
-                "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+        if (!Views.Dialog.Confirm($"Set a new password for {user.Name}?", $"On {Info?.Model}." + (self ? "\n\nThis is the account Netrix is logged in with: you'll need the new password to connect again." : ""),
+                "Set password"))
             return Task.CompletedTask;
         return RunAsync(async () =>
         {
@@ -172,8 +172,8 @@ public sealed partial class CamerasViewModel
     private Task DeleteCameraUserAsync()
     {
         if (_driver is null || SelectedCameraUser is not { } user) return Task.CompletedTask;
-        if (MessageBox.Show($"Delete user {user.Name} from {Info?.Model}? Anyone using that login (apps, NVR, VMS) will be locked out.",
-                "Netrix", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+        if (!Views.Dialog.Confirm($"Delete user {user.Name}?", $"From {Info?.Model}. Anyone using that login (apps, NVR, VMS) will be locked out.",
+                "Delete user", Views.DialogKind.Danger))
             return Task.CompletedTask;
         return RunAsync(async () =>
         {
