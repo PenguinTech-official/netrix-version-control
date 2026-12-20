@@ -1,6 +1,6 @@
 # Netrix — Field Technician Multi-Tool: Plan & Recommendations
 
-Status: **DRAFT — waiting for approval of plan + UI mockups before any code is written.**
+Status: **Approved 2026-12-20. Phases 1–3 built; see the status notes in section 6.**
 
 ## 1. What it is
 
@@ -72,9 +72,11 @@ Signals combined into a confidence score:
 | Reports | 5 | Site handover report (PDF/Excel): devices, IPs, credentials (optional), photos |
 | Password manager integration | Future | Bitwarden / KeePass via a pluggable `ICredentialProvider` — vault is designed for this now |
 
-**Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites, encrypted vault and the Tools page (laptop IP profiles, ping, traceroute, port check, DNS lookup, Wake-on-LAN, subnet calculator) are built. Still to do from Phase 1: Excel export (CSV is done) and encrypted vault backup/export.
+**Status (2026-12-20):** Phase 1 scanner, conflicts, temporary IP, sites, encrypted vault and the Tools page (laptop IP profiles, ping, traceroute, port check, DNS lookup, Wake-on-LAN, subnet calculator) are built. Excel export and encrypted backup/restore of all sites and passwords (.nxvault) were added in Phase 3, so Phase 1 is complete.
 
-**Phase 2 status (2026-12-20):** Cameras & NVR page built: drivers for Hikvision/Prama (ISAPI), Dahua/CP Plus (HTTP API) and ONVIF (Tapo and others); device info, channels with online status, storage health, live view (LibVLC, main/sub stream), snapshot, time sync, network change, video encoding, config backup, firmware upgrade with file checks + automatic backup + typed confirmation, reboot, batch time sync and batch IP change. Tested against simulated devices only, not yet on real hardware. Still to do: PTZ, image settings, user management, IP change by MAC (SADP / Dahua search) for many cameras on one default IP.
+**Phase 2 status (2026-12-20):** Cameras & NVR page built: drivers for Hikvision/Prama (ISAPI), Dahua/CP Plus (HTTP API) and ONVIF (Tapo and others); device info, channels with online status, storage health, live view (LibVLC, main/sub stream), snapshot, time sync, network change, video encoding, config backup, firmware upgrade with file checks + automatic backup + typed confirmation, reboot, batch time sync and batch IP change. Tested against simulated devices only, not yet on real hardware. PTZ (hold-to-move pad, speed, presets), picture settings (brightness, contrast, saturation, sharpness) and device user management (list, add, change password, delete) were added in Phase 3 for all three drivers. Still to do: IP change by MAC (SADP / Dahua search) for many cameras on one default IP. It is deferred because newer Hikvision firmware needs the SADP password encrypted with a device-specific challenge, and that can't be built safely without a real device to test against.
+
+**Phase 3 status (2026-12-20):** Biometrics page for eSSL/ZKTeco built on ZKTeco's official standalone SDK (zkemkeeper 6.2.4.11), run in a separate 32-bit helper process (Netrix.ZkHelper). Device info and counts, clock sync, restart, user list with editor (name, privilege, password, card, enabled), fingerprint enrolment on the device, clear administrators, copy users and templates between devices with a compatibility check, encrypted user backup/restore (.nxbio), attendance download by date range, export to Excel/CSV, clear logs. The SDK has no redistribution licence, so it is not bundled: Netrix downloads the pinned official files from ZKTeco's GitHub (SHA-256 checked) or takes a folder the user picks, installs them to C:\ProgramData\Netrix\ZKSDK and registers them (also `Netrix.exe --install-zksdk`). Tested against simulated devices and the real SDK with no device attached; not yet on real biometric hardware. Face templates from visible-light face models may not copy between different algorithm versions and then have to be re-enrolled.
 
 ## 7. Extra recommendations
 

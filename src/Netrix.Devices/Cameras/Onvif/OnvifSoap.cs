@@ -12,6 +12,8 @@ internal static class OnvifSoap
     public static readonly XNamespace Tds = "http://www.onvif.org/ver10/device/wsdl";
     public static readonly XNamespace Trt = "http://www.onvif.org/ver10/media/wsdl";
     public static readonly XNamespace Tt = "http://www.onvif.org/ver10/schema";
+    public static readonly XNamespace Tptz = "http://www.onvif.org/ver20/ptz/wsdl";
+    public static readonly XNamespace Timg = "http://www.onvif.org/ver20/imaging/wsdl";
     private static readonly XNamespace Wsse = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
     private static readonly XNamespace Wsu = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd";
     private const string DigestType = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest";

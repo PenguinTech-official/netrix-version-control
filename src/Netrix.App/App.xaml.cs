@@ -34,6 +34,14 @@ public partial class App : Application
 
         AppPaths.EnsureCreated();
 
+        // "Netrix.exe --install-zksdk [folder]": install ZKTeco's SDK and exit (used by the Biometrics page and for setup).
+        if (e.Args.Length > 0 && e.Args[0] == "--install-zksdk")
+        {
+            var code = await ZkSdkSetup.RunFromCommandLineAsync(e.Args.Length > 1 ? e.Args[1] : null);
+            Shutdown(code);
+            return;
+        }
+
         _host = Host.CreateDefaultBuilder(e.Args)
             .ConfigureServices(services =>
             {
@@ -48,6 +56,7 @@ public partial class App : Application
                 services.AddSingleton<ViewModels.Tools.ToolsViewModel>();
                 services.AddSingleton<VideoService>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
+                services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<MainWindow>();
             })

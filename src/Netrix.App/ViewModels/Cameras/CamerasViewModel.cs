@@ -15,7 +15,7 @@ using Netrix.Devices.Cameras;
 
 namespace Netrix.App.ViewModels.Cameras;
 
-public enum CameraSection { Overview, Live, Settings, Maintenance, Batch }
+public enum CameraSection { Overview, Live, Settings, Users, Maintenance, Batch }
 
 public sealed partial class CamerasViewModel : ObservableObject, IDisposable
 {
@@ -189,12 +189,18 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     public IReadOnlyList<SectionItem> Sections { get; } =
     [
         new(CameraSection.Overview, "Overview"), new(CameraSection.Live, "Live view"), new(CameraSection.Settings, "Settings"),
-        new(CameraSection.Maintenance, "Backup & firmware"), new(CameraSection.Batch, "Batch"),
+        new(CameraSection.Users, "Users"), new(CameraSection.Maintenance, "Backup & firmware"), new(CameraSection.Batch, "Batch"),
     ];
 
     partial void OnSectionChanged(CameraSection value)
     {
-        if (value != CameraSection.Live) StopLive();
+        if (value != CameraSection.Live)
+        {
+            _ = PtzStopAsync();
+            StopLive();
+        }
+        if (value == CameraSection.Users && IsConnected && CameraUsers.Count == 0) _ = LoadCameraUsersAsync();
+        if (value == CameraSection.Settings && IsConnected && HasImage && !ImageLoaded && !IsBusy) _ = LoadImageAsync();
     }
 
     public string? Protocol => _driver?.Protocol;
@@ -218,6 +224,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
             Info = info;
             OnPropertyChanged(nameof(Protocol));
             OnPropertyChanged(nameof(Features));
+            RefreshExtras();
             Show($"Connected over {driver.Protocol}.", false);
             await RememberAsync(info);
             await LoadOverviewAsync();

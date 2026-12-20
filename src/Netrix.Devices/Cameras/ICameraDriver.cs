@@ -41,4 +41,37 @@ public interface ICameraDriver : IDisposable
     Task UpgradeFirmwareAsync(Stream firmware, long length, IProgress<UpgradeProgress> progress, CancellationToken ct = default);
 
     Task RebootAsync(CancellationToken ct = default);
+
+    // ---- PTZ (speeds -1..1; zoom > 0 = in) --------------------------------------------------
+
+    Task PtzMoveAsync(int channel, double pan, double tilt, double zoom, CancellationToken ct = default) =>
+        throw new NotSupportedException("PTZ isn't available over " + Protocol + ".");
+
+    Task PtzStopAsync(int channel, CancellationToken ct = default) =>
+        throw new NotSupportedException("PTZ isn't available over " + Protocol + ".");
+
+    Task PtzGotoPresetAsync(int channel, int preset, CancellationToken ct = default) =>
+        throw new NotSupportedException("PTZ isn't available over " + Protocol + ".");
+
+    // ---- Image (0-100) -------------------------------------------------------------------
+
+    Task<ImageSettings> GetImageAsync(int channel, CancellationToken ct = default) =>
+        throw new NotSupportedException("Image settings aren't available over " + Protocol + ".");
+
+    Task SetImageAsync(ImageSettings settings, CancellationToken ct = default) =>
+        throw new NotSupportedException("Image settings aren't available over " + Protocol + ".");
+
+    // ---- Device users --------------------------------------------------------------------
+
+    Task<IReadOnlyList<CameraUser>> GetUsersAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("User management isn't available over " + Protocol + ".");
+
+    Task AddUserAsync(string name, string password, CameraUserLevel level, CancellationToken ct = default) =>
+        throw new NotSupportedException("User management isn't available over " + Protocol + ".");
+
+    Task SetUserPasswordAsync(CameraUser user, string newPassword, CancellationToken ct = default) =>
+        throw new NotSupportedException("User management isn't available over " + Protocol + ".");
+
+    Task DeleteUserAsync(CameraUser user, CancellationToken ct = default) =>
+        throw new NotSupportedException("User management isn't available over " + Protocol + ".");
 }

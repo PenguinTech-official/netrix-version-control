@@ -72,7 +72,7 @@
         <!-- Header -->
         <DockPanel Grid.Row="0" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" Margin="0,0,10,0" />
+                <Button Content="Export" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" Margin="0,0,10,0" />
                 <Button Content="Save to site" Style="{StaticResource SecondaryButton}" Command="{Binding SaveToSiteCommand}" Margin="0,0,10,0" />
                 <Button Content="Start scan" Style="{StaticResource PrimaryButton}" Command="{Binding StartScanCommand}"
                         Visibility="{Binding IsScanning, Converter={StaticResource Hidden}}" Padding="20,0" />

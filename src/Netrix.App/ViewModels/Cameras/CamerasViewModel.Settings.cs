@@ -183,7 +183,11 @@ public sealed partial class CamerasViewModel
     [ObservableProperty] private IReadOnlyList<string> _codecOptions = [];
     [ObservableProperty] private IReadOnlyList<string> _resolutionOptions = [];
 
-    partial void OnStreamChannelChanged(VideoChannel? value) => _ = LoadStreamsAsync();
+    partial void OnStreamChannelChanged(VideoChannel? value)
+    {
+        ImageLoaded = false;
+        _ = LoadStreamsAsync();
+    }
 
     [RelayCommand]
     private async Task LoadStreamsAsync()

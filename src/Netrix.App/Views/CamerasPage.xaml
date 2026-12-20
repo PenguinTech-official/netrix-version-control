@@ -340,6 +340,53 @@
                         <Button Content="Save snapshot" Style="{StaticResource Small}" Command="{Binding SnapshotCommand}" />
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding LiveStatus}" Style="{StaticResource SubText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                    <Border DockPanel.Dock="Right" Style="{StaticResource Panel}" Width="190" Margin="12,0,0,0" VerticalAlignment="Top"
+                            Visibility="{Binding HasPtz, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="PTZ" Style="{StaticResource H2}" Margin="0,0,0,4" />
+                            <TextBlock Text="Hold a button to move." Style="{StaticResource SubText}" Margin="0,0,0,8" />
+                            <UniformGrid Rows="3" Columns="3" Width="150" Height="150" HorizontalAlignment="Center">
+                                <UniformGrid.Resources>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Small}">
+                                        <Setter Property="Margin" Value="2" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="FontSize" Value="16" />
+                                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="Ptz_Down" />
+                                        <EventSetter Event="PreviewMouseLeftButtonUp" Handler="Ptz_Up" />
+                                        <EventSetter Event="LostMouseCapture" Handler="Ptz_Up" />
+                                    </Style>
+                                </UniformGrid.Resources>
+                                <Button Content="↖" Tag="-1,1,0" AutomationProperties.Name="Up left" />
+                                <Button Content="↑" Tag="0,1,0" AutomationProperties.Name="Up" />
+                                <Button Content="↗" Tag="1,1,0" AutomationProperties.Name="Up right" />
+                                <Button Content="←" Tag="-1,0,0" AutomationProperties.Name="Left" />
+                                <Button Content="■" Tag="stop" AutomationProperties.Name="Stop" />
+                                <Button Content="→" Tag="1,0,0" AutomationProperties.Name="Right" />
+                                <Button Content="↙" Tag="-1,-1,0" AutomationProperties.Name="Down left" />
+                                <Button Content="↓" Tag="0,-1,0" AutomationProperties.Name="Down" />
+                                <Button Content="↘" Tag="1,-1,0" AutomationProperties.Name="Down right" />
+                            </UniformGrid>
+                            <UniformGrid Columns="2" Width="150" Margin="0,6,0,0" HorizontalAlignment="Center">
+                                <UniformGrid.Resources>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Small}">
+                                        <Setter Property="Margin" Value="2" />
+                                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="Ptz_Down" />
+                                        <EventSetter Event="PreviewMouseLeftButtonUp" Handler="Ptz_Up" />
+                                        <EventSetter Event="LostMouseCapture" Handler="Ptz_Up" />
+                                    </Style>
+                                </UniformGrid.Resources>
+                                <Button Content="Zoom −" Tag="0,0,-1" />
+                                <Button Content="Zoom +" Tag="0,0,1" />
+                            </UniformGrid>
+                            <TextBlock Text="Speed" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                            <Slider Minimum="0.1" Maximum="1" Value="{Binding PtzSpeed}" AutomationProperties.Name="PTZ speed" />
+                            <TextBlock Text="Preset" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Go" Style="{StaticResource Small}" Command="{Binding GotoPresetCommand}" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding PresetNumber}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Preset number" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
                     <Border Background="Black" CornerRadius="10" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <vlc:VideoView x:Name="Video" MediaPlayer="{Binding Player}" />
                     </Border>
@@ -441,8 +488,87 @@
                                         HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="{Binding SelectedStream, Converter={StaticResource IfAny}}" />
                             </StackPanel>
                         </Border>
+
+                        <!-- Picture -->
+                        <Border Style="{StaticResource Panel}" Margin="0,12,0,0" Visibility="{Binding HasImage, Converter={StaticResource Visible}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Read again" Style="{StaticResource Small}" Command="{Binding LoadImageCommand}" />
+                                    <TextBlock Text="Picture (channel chosen above)" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Grid IsEnabled="{Binding ImageLoaded}" Width="520" HorizontalAlignment="Left">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="44" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Brightness" VerticalAlignment="Center" />
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ImgBrightness}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" AutomationProperties.Name="Brightness" />
+                                    <TextBlock Grid.Column="2" Text="{Binding ImgBrightness}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Text="Contrast" VerticalAlignment="Center" />
+                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ImgContrast}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" AutomationProperties.Name="Contrast" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding ImgContrast}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="2" Text="Saturation" VerticalAlignment="Center" />
+                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ImgSaturation}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" AutomationProperties.Name="Saturation" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding ImgSaturation}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="3" Text="Sharpness" VerticalAlignment="Center" />
+                                    <Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ImgSharpness}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
+                                            IsEnabled="{Binding ImgHasSharpness}" AutomationProperties.Name="Sharpness" />
+                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding ImgSharpness}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <Button Content="Save picture settings" Style="{StaticResource SmallPrimary}" Command="{Binding SaveImageCommand}"
+                                        HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{Binding ImageLoaded}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- ===== Users ===== -->
+                <Grid Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Users}">
+                    <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="290" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Grid.ColumnSpan="3"
+                                   Visibility="{Binding HasUsers, Converter={StaticResource Hidden}}" Text="User management isn't available on this device." />
+                        <DockPanel Visibility="{Binding HasUsers, Converter={StaticResource Visible}}">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Small}" Command="{Binding LoadCameraUsersCommand}" />
+                                <TextBlock Text="Logins on this device" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding CameraUsers}" SelectedItem="{Binding SelectedCameraUser}" AutomationProperties.Name="Device users">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="USER" Width="2*" Binding="{Binding Name}" />
+                                    <DataGridTextColumn Header="LEVEL" Width="*" Binding="{Binding LevelText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" VerticalAlignment="Top" Visibility="{Binding HasUsers, Converter={StaticResource Visible}}">
+                            <StackPanel>
+                                <TextBlock Text="Add a user" Style="{StaticResource H2}" />
+                                <TextBlock Text="User name" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NewUserName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" AutomationProperties.Name="New user name" />
+                                <TextBlock Text="Level" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding UserLevels}" SelectedItem="{Binding NewUserLevel}" Margin="0,0,0,8" AutomationProperties.Name="User level" />
+                                <TextBlock Text="Password (8-16, mixed)" Style="{StaticResource FieldLabel}" />
+                                <PasswordBox x:Name="NewUserPasswordBox" PasswordChanged="NewUserPasswordBox_PasswordChanged" Margin="0,0,0,10" AutomationProperties.Name="New user password" />
+                                <Button Content="Add user" Style="{StaticResource SmallPrimary}" Command="{Binding AddCameraUserCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="Selected user" Style="{StaticResource H2}" Margin="0,18,0,6" />
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           Text="Uses the password typed above. Apps and recorders using that login must be updated too." />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Set password" Style="{StaticResource Small}" Command="{Binding SetCameraUserPasswordCommand}" Margin="0,0,8,0" />
+                                    <Button Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteCameraUserCommand}" Foreground="{StaticResource DangerBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
 
                 <!-- ===== Backup & firmware ===== -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Maintenance}">

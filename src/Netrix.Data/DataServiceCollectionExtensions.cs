@@ -13,6 +13,7 @@ public static class DataServiceCollectionExtensions
         services.AddDbContextFactory<NetrixDbContext>(o => o.UseSqlite($"Data Source={databasePath}"));
         services.AddSingleton<VaultService>();
         services.AddSingleton<SiteRepository>();
+        services.AddSingleton<Vault.VaultBackup>();
         return services;
     }
 
