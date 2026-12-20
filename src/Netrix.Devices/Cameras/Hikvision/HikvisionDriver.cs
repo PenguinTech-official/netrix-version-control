@@ -298,6 +298,49 @@ public sealed class HikvisionDriver : ICameraDriver
         _ => status,
     };
 
+    // ---- Recording check -----------------------------------------------------------------
+
+    public async Task<bool?> HasRecordingAsync(int channel, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/ISAPI/ContentMgmt/search")
+        {
+            Content = new StringContent(BuildRecordSearch(channel, from, to), Encoding.UTF8, "application/xml"),
+        };
+        string reply;
+        try
+        {
+            reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false);
+        }
+        catch (DeviceException ex) when (!ex.IsAuthFailure)
+        {
+            return null;
+        }
+        return ReadRecordSearch(reply);
+    }
+
+    /// <summary>Main-stream track (channel × 100 + 1), at most one result, device local time.</summary>
+    internal static string BuildRecordSearch(int channel, DateTime from, DateTime to) =>
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+        "<CMSearchDescription version=\"2.0\" xmlns=\"http://www.hikvision.com/ver20/XMLSchema\">" +
+        $"<searchID>{Guid.NewGuid().ToString().ToUpperInvariant()}</searchID>" +
+        $"<trackList><trackID>{channel * 100 + 1}</trackID></trackList>" +
+        $"<timeSpanList><timeSpan><startTime>{from:yyyy-MM-ddTHH:mm:ss}Z</startTime><endTime>{to:yyyy-MM-ddTHH:mm:ss}Z</endTime></timeSpan></timeSpanList>" +
+        "<maxResults>1</maxResults><searchResultPostion>0</searchResultPostion>" +
+        "<metadataList><metadataDescriptor>//recordType.meta.std-cgi.com</metadataDescriptor></metadataList>" +
+        "</CMSearchDescription>";
+
+    internal static bool? ReadRecordSearch(string xml)
+    {
+        XDocument doc;
+        try { doc = XDocument.Parse(xml); }
+        catch (System.Xml.XmlException) { return null; }
+        var status = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "responseStatusStrg")?.Value.Trim().ToUpperInvariant();
+        var matches = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "numOfMatches")?.Value.Trim();
+        if (status is "OK" or "MORE") return true;
+        if (status == "NO MATCHES") return false;
+        return int.TryParse(matches, out var n) ? n > 0 : null;
+    }
+
     // ---- Maintenance ---------------------------------------------------------------------
 
     public Task<byte[]> BackupConfigAsync(CancellationToken ct = default) =>

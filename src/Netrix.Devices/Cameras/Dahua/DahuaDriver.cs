@@ -327,6 +327,28 @@ public sealed partial class DahuaDriver : ICameraDriver
         progress.Report(new UpgradeProgress(UpgradeStage.Done, 100, "Firmware sent. Reconnect after the device restarts and check the version."));
     }
 
+    /// <summary>mediaFileFind: create a finder, search the channel's time span, read one result, close it.</summary>
+    public async Task<bool?> HasRecordingAsync(int channel, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var created = await TryTextAsync("/cgi-bin/mediaFileFind.cgi?action=factory.create", ct).ConfigureAwait(false);
+        if (created?.Get("result") is not { Length: > 0 } finder) return null;
+        try
+        {
+            var start = Uri.EscapeDataString(from.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+            var end = Uri.EscapeDataString(to.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+            var started = await TryRawAsync($"/cgi-bin/mediaFileFind.cgi?action=findFile&object={finder}&condition.Channel={channel}&condition.StartTime={start}&condition.EndTime={end}", ct).ConfigureAwait(false);
+            // The finder exists, so the device can search: an error here means nothing matched.
+            if (started is null || !started.Trim().Equals("OK", StringComparison.OrdinalIgnoreCase)) return false;
+            var next = await TryTextAsync($"/cgi-bin/mediaFileFind.cgi?action=findNextFile&object={finder}&count=1", ct).ConfigureAwait(false);
+            return next?.Int("found") is { } found ? found > 0 : null;
+        }
+        finally
+        {
+            await TryRawAsync($"/cgi-bin/mediaFileFind.cgi?action=close&object={finder}", ct).ConfigureAwait(false);
+            await TryRawAsync($"/cgi-bin/mediaFileFind.cgi?action=destroy&object={finder}", ct).ConfigureAwait(false);
+        }
+    }
+
     public Task RebootAsync(CancellationToken ct = default) => SetAsync("/cgi-bin/magicBox.cgi?action=reboot", ct);
 
     // ---- PTZ -----------------------------------------------------------------------------

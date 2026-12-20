@@ -15,7 +15,7 @@ using Netrix.Devices.Cameras;
 
 namespace Netrix.App.ViewModels.Cameras;
 
-public enum CameraSection { Overview, Live, Settings, Users, Maintenance, Batch }
+public enum CameraSection { Overview, Live, Settings, Users, Maintenance, Setup, Batch, Calculators }
 
 public sealed partial class CamerasViewModel : ObservableObject, IDisposable
 {
@@ -96,16 +96,18 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
             var d = row.Device;
             if (!CameraTarget.IsVideoDevice(d.Kind, d.Family)) continue;
             var ip = d.Ip.ToString();
+            var fresh = NeedsSetup(d);
             if (byHost.TryGetValue(ip, out var existing))
             {
                 existing.OpenPorts = d.OpenPorts.ToList();
                 existing.Model ??= d.Model;
+                existing.NeedsSetup = fresh;
                 continue;
             }
             byHost[ip] = new CameraTarget
             {
                 Host = ip, Brand = d.Brand, Family = d.Family, Kind = d.Kind, Model = d.Model, Mac = d.Mac,
-                OpenPorts = d.OpenPorts.ToList(), Source = "Scan",
+                OpenPorts = d.OpenPorts.ToList(), Source = "Scan", NeedsSetup = fresh, Serial = d.SerialNumber,
             };
         }
 
@@ -120,7 +122,12 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         SelectedTarget = Targets.FirstOrDefault(t => t.Host == keep) ?? SelectedTarget ?? Targets.FirstOrDefault();
         SelectedCredential ??= CredentialChoices[0];
         OnPropertyChanged(nameof(HasTargets));
+        RefreshNewDevices();
     }
+
+    private static bool NeedsSetup(Netrix.Discovery.Model.DiscoveredDevice d) =>
+        d.Family is BrandFamily.Hikvision or BrandFamily.Dahua &&
+        d.Notes.Any(n => n.StartsWith("Not activated", StringComparison.OrdinalIgnoreCase) || n.StartsWith("Not initialised", StringComparison.OrdinalIgnoreCase));
 
     public bool HasTargets => Targets.Count > 0;
 
@@ -176,7 +183,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SyncTimeCommand), nameof(ApplyNetworkCommand), nameof(SaveStreamCommand),
-        nameof(BackupConfigCommand), nameof(StartUpgradeCommand), nameof(RebootCommand), nameof(BatchSyncTimeCommand), nameof(BatchChangeIpCommand))]
+        nameof(BackupConfigCommand), nameof(StartUpgradeCommand), nameof(RebootCommand), nameof(BatchSyncTimeCommand), nameof(BatchChangeIpCommand), nameof(SetupDevicesCommand), nameof(CheckRecordingCommand))]
     private bool _isBusy;
 
     [ObservableProperty] private string? _message;
@@ -189,7 +196,8 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     public IReadOnlyList<SectionItem> Sections { get; } =
     [
         new(CameraSection.Overview, "Overview"), new(CameraSection.Live, "Live view"), new(CameraSection.Settings, "Settings"),
-        new(CameraSection.Users, "Users"), new(CameraSection.Maintenance, "Backup & firmware"), new(CameraSection.Batch, "Batch"),
+        new(CameraSection.Users, "Users"), new(CameraSection.Maintenance, "Backup & firmware"),
+        new(CameraSection.Setup, "New devices"), new(CameraSection.Batch, "Batch"), new(CameraSection.Calculators, "Calculators"),
     ];
 
     partial void OnSectionChanged(CameraSection value)
@@ -201,6 +209,11 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         }
         if (value == CameraSection.Users && IsConnected && CameraUsers.Count == 0) _ = LoadCameraUsersAsync();
         if (value == CameraSection.Settings && IsConnected && HasImage && !ImageLoaded && !IsBusy) _ = LoadImageAsync();
+        if (value == CameraSection.Setup)
+        {
+            RefreshNewDevices();
+            if (!NewDevices.Any(t => t.IsChecked)) foreach (var t in NewDevices) t.IsChecked = true;
+        }
     }
 
     public string? Protocol => _driver?.Protocol;

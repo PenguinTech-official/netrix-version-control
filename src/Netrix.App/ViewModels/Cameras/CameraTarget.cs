@@ -18,6 +18,10 @@ public sealed partial class CameraTarget : ObservableObject
     public Guid? CredentialId { get; set; }
     public string Source { get; set; } = "Added";
 
+    /// <summary>Factory-new or reset: Hikvision "not activated" or Dahua/CP Plus "not initialised".</summary>
+    public bool NeedsSetup { get; set; }
+    public string? Serial { get; set; }
+
     [ObservableProperty] private bool _isChecked;
     [ObservableProperty] private string? _status;
     [ObservableProperty] private bool? _statusOk;
@@ -30,6 +34,7 @@ public sealed partial class CameraTarget : ObservableObject
         Brand,
         Kind == DeviceKind.Unknown ? null : DeviceRow.KindLabel(Kind),
         Source,
+        NeedsSetup ? (Family == BrandFamily.Hikvision ? "not activated" : "not initialised") : null,
     }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
     public static bool IsVideoDevice(DeviceKind kind, BrandFamily family) =>

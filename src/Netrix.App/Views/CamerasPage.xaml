@@ -16,6 +16,39 @@
         <v:EqualsToVisible x:Key="IsSection" />
         <v:MegabytesText x:Key="Mb" />
 
+        <DataTemplate x:Key="CheckLine">
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,3">
+                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Text}" FontSize="12.5" />
+                <TextBlock x:Name="State" Text="  can't tell" Style="{StaticResource SubText}" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Ok}" Value="True">
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource SuccessBrush}" />
+                    <Setter TargetName="State" Property="Text" Value="  recording" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Ok}" Value="False">
+                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}" />
+                    <Setter TargetName="State" Property="Text" Value="  nothing in 2 h" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="LogLine">
+            <DockPanel Margin="0,0,0,3">
+                <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Style="{StaticResource Mono}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
+                <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12.5" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Ok}" Value="True"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource SuccessBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Ok}" Value="False"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <Style x:Key="Calc" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
         <Style x:Key="H2" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -290,6 +323,8 @@
                         <Border Style="{StaticResource Panel}" Padding="0">
                             <StackPanel>
                                 <DockPanel Margin="12,10,12,8">
+                                    <Button DockPanel.Dock="Right" v:Ui.Icon="{StaticResource I.Play}" Content="Check recording" Style="{StaticResource Small}"
+                                            Command="{Binding CheckRecordingCommand}" Margin="10,0,0,0" ToolTip="Search the last 2 hours of recordings on each online channel" />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding OnlineSummary}" Style="{StaticResource SubText}" VerticalAlignment="Center" />
                                     <TextBlock Text="Channels" Style="{StaticResource H2}" Margin="0" />
                                 </DockPanel>
@@ -322,6 +357,11 @@
                                         <DataGridTextColumn Header="TYPE" Width="*" Binding="{Binding Note}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                <ItemsControl ItemsSource="{Binding RecordingChecks}" Margin="12,6,12,10" ItemTemplate="{StaticResource CheckLine}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                         <TextBlock Text="{Binding OverviewNotes}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,7,0,0"
@@ -655,7 +695,7 @@
                             <StackPanel>
                                 <TextBlock Text="IP addresses in sequence" Style="{StaticResource H2}" />
                                 <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,7"
-                                           Text="Ticked devices get consecutive IPs in list order; IPs that already answer are skipped. This works on devices that already have different IPs. Several new cameras on the same factory IP can't be told apart this way; change those one at a time for now (changing IPs by MAC address is planned)." />
+                                           Text="Ticked devices get consecutive IPs in list order; IPs that already answer are skipped. This works on devices that already have different IPs and a password. For new cameras still on the factory IP, use the New devices tab: it sets the password and moves them one by one." />
                                 <WrapPanel>
                                     <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="First IP" Style="{StaticResource FieldLabel}" />
@@ -674,6 +714,192 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== New devices ===== -->
+                <Grid Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Setup}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Factory-new and reset devices" Style="{StaticResource H2}" Margin="0,0,0,4" />
+                                    <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Text="From the last scan: Hikvision / Prama that aren't activated and CP Plus / Dahua that aren't initialised. Netrix sets the admin password, then gives each its own IP — even when several share the factory IP." />
+                                    <ItemsControl ItemsSource="{Binding NewDevices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,0,0,6">
+                                                    <Button DockPanel.Dock="Right" v:Ui.Icon="{StaticResource I.Globe}" Style="{StaticResource IconButton}" ToolTip="Open the device's web page"
+                                                            Command="{Binding DataContext.OpenDevicePageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SubText}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="None found. Scan the network first — new devices show here on their factory IP (Hikvision 192.168.1.64, CP Plus 192.168.1.108)."
+                                               Style="{StaticResource SubText}" TextWrapping="Wrap" Visibility="{Binding HasNewDevices, Converter={StaticResource Hidden}}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Panel}">
+                                <StackPanel>
+                                    <TextBlock Text="Admin password" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                                    <WrapPanel>
+                                        <StackPanel Width="150" Margin="0,0,6,0">
+                                            <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                                            <PasswordBox v:PasswordBinding.Password="{Binding SetupPassword}" AutomationProperties.Name="New admin password" />
+                                        </StackPanel>
+                                        <StackPanel Width="150">
+                                            <TextBlock Text="Again" Style="{StaticResource FieldLabel}" />
+                                            <PasswordBox v:PasswordBinding.Password="{Binding SetupConfirm}" AutomationProperties.Name="Confirm admin password" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding SetupPasswordHint}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,5,0,10" />
+                                    <CheckBox Content="Give them their own IPs" IsChecked="{Binding SetupChangeIp}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,8" />
+                                    <UniformGrid Columns="3" IsEnabled="{Binding SetupChangeIp}">
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock Text="First IP" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SetupStartIp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" AutomationProperties.Name="First new IP" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,6,0">
+                                            <TextBlock Text="Subnet mask" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SetupMask, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" AutomationProperties.Name="New subnet mask" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="Gateway" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding SetupGateway, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" AutomationProperties.Name="New gateway" />
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <Button v:Ui.Icon="{StaticResource I.Bolt}" Content="Set up ticked devices" Style="{StaticResource SmallPrimary}" Command="{Binding SetupDevicesCommand}"
+                                            HorizontalAlignment="Left" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Column="2" Style="{StaticResource Panel}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Progress" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="CP Plus / Dahua: their setup has to be done on the device's own page, so Netrix opens it for each device and carries on once you've set the password. Untested on real hardware yet: if activation fails, use SADP / ConfigTool and tell me what the log says." />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding SetupLog}" ItemTemplate="{StaticResource LogLine}" />
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ===== Calculators ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Calculators}">
+                    <Grid DataContext="{Binding Calc}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Panel}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="Recording storage &amp; bandwidth" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <StackPanel Width="80" Margin="0,0,6,6">
+                                        <TextBlock Text="Cameras" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding Cameras, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" />
+                                    </StackPanel>
+                                    <StackPanel Width="150" Margin="0,0,6,6">
+                                        <TextBlock Text="Resolution" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" />
+                                    </StackPanel>
+                                    <StackPanel Width="160" Margin="0,0,6,6">
+                                        <TextBlock Text="Codec" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding Codecs}" SelectedItem="{Binding Codec}" />
+                                    </StackPanel>
+                                    <StackPanel Width="60" Margin="0,0,6,6">
+                                        <TextBlock Text="FPS" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding Fps, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" />
+                                    </StackPanel>
+                                    <StackPanel Width="90" Margin="0,0,6,6">
+                                        <TextBlock Text="Kbps each" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding Kbps, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" ToolTip="Typical for the choices on the left; type the NVR's real bitrate if you know it" />
+                                    </StackPanel>
+                                    <StackPanel Width="90" Margin="0,0,6,6">
+                                        <TextBlock Text="Recording %" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding RecordPercent, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" ToolTip="100 = continuous; about 30–50 for motion recording" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <Border Style="{StaticResource Card}" Padding="10,8" Margin="0,4,0,0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="Days" Style="{StaticResource SubText}" Width="70" VerticalAlignment="Center" />
+                                            <TextBox Text="{Binding Days, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Width="60" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding StorageText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="Disk TB" Style="{StaticResource SubText}" Width="70" VerticalAlignment="Center" />
+                                            <TextBox Text="{Binding DiskTb, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Width="60" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding DaysText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel>
+                                            <TextBlock Text="Link Mbps" Style="{StaticResource SubText}" Width="70" VerticalAlignment="Center" />
+                                            <TextBox Text="{Binding LinkMbps, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Width="60" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding BandwidthText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding LinkWarning}" Foreground="{StaticResource WarnTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Visibility="{Binding LinkWarning, Converter={StaticResource IfAny}}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Bitrates are typical main-stream values; busy scenes, trees and night noise use more. Disks lose about 7% to formatting, already counted." />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="PoE switch budget" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Column="1" Text="How many" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Grid.Column="3" Text="Watts each" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Grid.Row="1" Text="Cameras" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PoeCameras, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="×" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding PoeCameraWatts, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="2" Text="PTZ cameras" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PoePtz, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="×" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding PoePtzWatts, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="3" Text="APs / other" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PoeOther, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="×" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding PoeOtherWatts, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="4" Text="Switch budget W" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PoeBudget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Calc}" />
+                                </Grid>
+                                <Border Style="{StaticResource Card}" Padding="10,8" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding PoeText}" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock Text="{Binding PoeWarning}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Use the datasheet's max power (IR on). Typical: dome/bullet 4–7 W, IR bullet with heater up to 12 W, PTZ 20–30 W (PoE+ or Hi-PoE port)." />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </ScrollViewer>
             </Grid>
         </DockPanel>

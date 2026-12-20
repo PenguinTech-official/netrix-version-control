@@ -471,6 +471,20 @@ public partial class ScannerViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleCount));
     }
 
+    /// <summary>
+    /// Makes <paramref name="ip"/> reachable from this PC: nothing to do when an adapter is already on
+    /// its network, otherwise adds a temporary IP in its /24 on the scanner's adapter. Returns an error, or null.
+    /// </summary>
+    public string? MakeReachable(System.Net.IPAddress ip)
+    {
+        if (Netrix.Discovery.Adapters.NetworkAdapters.List().Any(n => n.IsUp && n.IsOnLink(ip))) return null;
+        if (SelectedAdapter is null) return "Choose a network adapter on the Network scanner page first.";
+        AddTempIp(new Ipv4Subnet(ip, 24));
+        return Netrix.Discovery.Adapters.NetworkAdapters.List().Any(n => n.IsUp && n.IsOnLink(ip))
+            ? null
+            : $"Couldn't add a temporary IP for {ip}: {StatusText}";
+    }
+
     private void AddTempIp(Ipv4Subnet subnet)
     {
         if (SelectedAdapter is null) return;
