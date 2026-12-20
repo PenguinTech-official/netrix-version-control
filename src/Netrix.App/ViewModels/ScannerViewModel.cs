@@ -377,6 +377,17 @@ public partial class ScannerViewModel : ObservableObject
     }
 
     /// <summary>Adds the PC running the scan, which no probe reports, tagged "you".</summary>
+    /// <summary>Fills the list with sample devices ("Netrix --demo") so every page can be tried without a site.</summary>
+    public void LoadDemo()
+    {
+        Devices.Clear();
+        foreach (var d in Netrix.Discovery.Model.DemoDevices.Create())
+            Devices.Add(new DeviceRow(d) { Tag = d.Kind == Netrix.Core.Models.DeviceKind.Router ? "gateway" : null });
+        AddThisComputer();
+        RaiseCounts();
+        StatusText = "Demo mode: sample devices, not a real scan. Start a scan to replace them.";
+    }
+
     private void AddThisComputer()
     {
         if (SelectedAdapter?.PrimaryAddress is not { } ip || Devices.Any(d => d.Device.Ip.Equals(ip))) return;

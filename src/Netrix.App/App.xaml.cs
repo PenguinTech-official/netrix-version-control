@@ -78,6 +78,7 @@ public partial class App : Application
 
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
+        if (e.Args.Contains("--demo")) _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();
     }
 
     private void StartAutoLock()
