@@ -7,6 +7,7 @@
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
     <v:NullToCollapsed x:Key="UiIfAny" />
+    <v:NullToCollapsed x:Key="UiIfNone" Invert="True" />
 
     <!-- Icons: 24×24 stroke paths, used with v:Ui.Icon on buttons -->
     <Geometry x:Key="I.Play">M7,4 L19,12 L7,20 Z</Geometry>

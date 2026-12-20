@@ -19,8 +19,9 @@ public partial class MainViewModel : ObservableObject
     private readonly NetworkMapViewModel _map;
 
     public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard,
-        NetworkViewModel network, ServersViewModel servers, NetworkMapViewModel map)
+        NetworkViewModel network, ServersViewModel servers, NetworkMapViewModel map, Services.UpdateService updates)
     {
+        Updates = updates;
         _map = map;
         _network = network;
         _servers = servers;
@@ -118,6 +119,12 @@ public partial class MainViewModel : ObservableObject
 
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
+
+    public Services.UpdateService Updates { get; }
+
+    /// <summary>The sidebar's version card opens Settings, where updates are installed.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void OpenUpdates() => Go(_settings);
 
     public Task LoadAsync() => _sites.LoadAsync();
 

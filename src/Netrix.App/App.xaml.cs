@@ -60,6 +60,7 @@ public partial class App : Application
                 services.AddSingleton<NetworkViewModel>();
                 services.AddSingleton<ServersViewModel>();
                 services.AddSingleton<NetworkMapViewModel>();
+                services.AddSingleton<UpdateService>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
@@ -81,6 +82,10 @@ public partial class App : Application
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
         if (e.Args.Contains("--demo")) _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();
+
+        // Quietly look for a newer release; the sidebar's version card says so if there is one.
+        if (_host.Services.GetRequiredService<SettingsStore>().Current.CheckUpdatesAtStart)
+            _ = _host.Services.GetRequiredService<UpdateService>().CheckAsync(quiet: true);
     }
 
     private void StartAutoLock()

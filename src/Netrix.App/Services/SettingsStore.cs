@@ -17,6 +17,9 @@ public sealed class AppSettings
     public string? ToolsAdapterId { get; set; }
     public string? TftpFolder { get; set; }
     public bool DarkTheme { get; set; }
+    /// <summary>Public GitHub repo ("owner/name") whose releases carry Netrix updates.</summary>
+    public string UpdateRepo { get; set; } = "PenguinTech-official/netrix-releases";
+    public bool CheckUpdatesAtStart { get; set; } = true;
     /// <summary>Last window position and size (device-independent pixels); null until first closed.</summary>
     public WindowPlacement? Window { get; set; }
 }

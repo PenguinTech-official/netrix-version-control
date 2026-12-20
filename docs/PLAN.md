@@ -227,3 +227,18 @@ Signals combined into a confidence score:
 - **Not done:**
   - Auto-update: there is no hosting for updates. The repo is private, and putting a token in the app would leak it.
   - Router-specific 4G signal readings: these need the router brands.
+
+## Updates (2026-12-20)
+
+Netrix updates itself from the releases of a **public** GitHub repo (default `PenguinTech-official/netrix-releases`, can be changed in Settings → Updates). The source code stays in the private repo; only the built zip is public.
+
+- At start-up, Netrix quietly checks the latest release. If there is a newer one, the sidebar version card shows "Update x.y.z available".
+- Settings → Updates → Install:
+  1. Downloads the zip.
+  2. Checks it against the release's `.sha256` file and refuses it if they don't match.
+  3. Closes Netrix, copies the new files over the install folder, and starts Netrix again. Local-only files such as `zksdk\` are kept.
+  - A log is written to `logs\update.log`.
+- **To publish a release:**
+  1. Bump `<Version>` in `Directory.Build.props`.
+  2. Run `tools\release.ps1 -Publish -Notes "what changed"`. This needs `gh` signed in to an account that can write to the release repo.
+  - The zip leaves out ZKTeco's SDK and debug symbols. By default it uses the installed .NET 9 Desktop Runtime; `-SelfContained` bundles the runtime instead.
