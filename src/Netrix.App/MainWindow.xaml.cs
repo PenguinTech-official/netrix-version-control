@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using Netrix.App.Services;
 using Netrix.App.ViewModels;
 
@@ -14,5 +14,9 @@ public partial class MainWindow : Window
         DataContext = _viewModel = viewModel;
         SourceInitialized += (_, _) => DarkTitleBar.Apply(this);
         Loaded += async (_, _) => await _viewModel.LoadAsync();
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.CurrentPage)) Views.Ui.PlayEnter(PageHost);
+        };
     }
 }

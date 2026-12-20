@@ -17,28 +17,28 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="12,0" />
         </Style>
 
         <!-- Shared run/stop bar + output for every tool -->
         <DataTemplate x:Key="RunBar" DataType="{x:Type t:ToolPanel}">
             <StackPanel Orientation="Horizontal">
-                <Button Content="Run" Style="{StaticResource PrimaryButton}" Command="{Binding RunCommand}" IsDefault="True" MinHeight="36" Padding="22,0"
+                <Button v:Ui.Icon="{StaticResource I.Play}" Content="Run" Style="{StaticResource PrimaryButton}" Command="{Binding RunCommand}" IsDefault="True" MinHeight="30" Padding="14,0"
                         Visibility="{Binding IsRunning, Converter={StaticResource Hidden}}" />
-                <Button Content="Stop" Style="{StaticResource SecondaryButton}" Command="{Binding StopCommand}" MinHeight="36" Padding="22,0"
+                <Button v:Ui.Icon="{StaticResource I.Stop}" Content="Stop" Style="{StaticResource SecondaryButton}" Command="{Binding StopCommand}" MinHeight="30" Padding="14,0"
                         Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
             </StackPanel>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type t:PingPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-                    <StackPanel Width="320" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
                         <TextBlock Text="Host or IP" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Host to ping" />
                     </StackPanel>
-                    <CheckBox Content="Keep pinging until stopped" IsChecked="{Binding Continuous}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,12,0" />
+                    <CheckBox Content="Keep pinging until stopped" IsChecked="{Binding Continuous}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,0" />
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource RunBar}" VerticalAlignment="Bottom" />
                 </StackPanel>
                 <ContentPresenter Content="{Binding}" ContentTemplate="{DynamicResource OutputTemplate}" />
@@ -47,8 +47,8 @@
 
         <DataTemplate DataType="{x:Type t:TracePanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-                    <StackPanel Width="320" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
                         <TextBlock Text="Host or IP" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Host to trace" />
                     </StackPanel>
@@ -60,12 +60,12 @@
 
         <DataTemplate DataType="{x:Type t:PortPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-                    <StackPanel Width="240" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="240" Margin="0,0,8,0">
                         <TextBlock Text="Host or IP" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Host to check" />
                     </StackPanel>
-                    <StackPanel Width="340" Margin="0,0,12,0">
+                    <StackPanel Width="340" Margin="0,0,8,0">
                         <TextBlock Text="Ports (80, 443, 8000-8010)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Ports" />
                     </StackPanel>
@@ -77,8 +77,8 @@
 
         <DataTemplate DataType="{x:Type t:DnsPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-                    <StackPanel Width="320" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
                         <TextBlock Text="Host name or IP (reverse lookup)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DNS query" />
                     </StackPanel>
@@ -90,8 +90,8 @@
 
         <DataTemplate DataType="{x:Type t:WolPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
-                    <StackPanel Width="320" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <StackPanel Width="320" Margin="0,0,8,0">
                         <TextBlock Text="MAC address of the PC to wake" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Mac, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="MAC address" />
                     </StackPanel>
@@ -103,7 +103,7 @@
 
         <DataTemplate DataType="{x:Type t:SubnetPanel}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Width="420" HorizontalAlignment="Left" Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Top" Width="420" HorizontalAlignment="Left" Margin="0,0,0,8">
                     <TextBlock Text="IP with prefix or mask (updates as you type)" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Subnet" />
                 </StackPanel>
@@ -113,9 +113,9 @@
 
         <DataTemplate x:Key="OutputTemplate" DataType="{x:Type t:ToolPanel}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Margin="0,10,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Margin="0,7,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
                            Visibility="{Binding Summary, Converter={StaticResource IfAny}}" />
-                <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6">
                     <ListBox ItemsSource="{Binding Output}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}"
                              FontFamily="{StaticResource MonoFont}" FontSize="12.5" AutomationProperties.Name="Output"
                              v:AutoScroll.Enabled="True" ScrollViewer.HorizontalScrollBarVisibility="Auto">
@@ -134,22 +134,22 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid Margin="18,12,18,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
             <TextBlock Text="IP &amp; adapter tools" Style="{StaticResource PageTitle}" />
             <TextBlock Text="Switch your laptop's IP in one click and run everyday network checks." Style="{StaticResource PageSubtitle}" Margin="0,4,0,0" />
         </StackPanel>
 
         <!-- IP profiles -->
-        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,16">
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,10">
             <StackPanel>
-                <Grid Margin="0,0,0,12">
+                <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" MaxWidth="560" />
@@ -157,20 +157,20 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Laptop IP profiles" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                    <TextBlock Text="Laptop IP profiles" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ComboBox Grid.Column="1" ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}" DisplayMemberPath="DisplayName"
                               AutomationProperties.Name="Adapter to change" />
-                    <Button Grid.Column="2" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshAdaptersCommand}" Margin="8,0,0,0" />
+                    <Button Grid.Column="2" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshAdaptersCommand}" Margin="6,0,0,0" />
                     <StackPanel Grid.Column="4" Orientation="Horizontal">
-                        <Button Content="Save current as profile" Style="{StaticResource Small}" Command="{Binding SaveCurrentAsProfileCommand}" Margin="0,0,8,0" />
-                        <Button Content="New profile" Style="{StaticResource PrimaryButton}" Command="{Binding NewProfileCommand}" MinHeight="34" Padding="14,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save current as profile" Style="{StaticResource Small}" Command="{Binding SaveCurrentAsProfileCommand}" Margin="0,0,6,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Plus}" Content="New profile" Style="{StaticResource PrimaryButton}" Command="{Binding NewProfileCommand}" MinHeight="30" Padding="14,0" />
                     </StackPanel>
                 </Grid>
 
                 <TextBlock Text="{Binding CurrentConfig}" Style="{StaticResource Mono}" Foreground="{StaticResource TextSecondaryBrush}"
-                           TextWrapping="Wrap" Margin="0,0,0,12" />
+                           TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                <Border Padding="12,8" CornerRadius="10" BorderThickness="1" Margin="0,0,0,12"
+                <Border Padding="10,6" CornerRadius="10" BorderThickness="1" Margin="0,0,0,8"
                         Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                     <Border.Style>
                         <Style TargetType="Border">
@@ -189,7 +189,7 @@
 
                 <!-- Editor -->
                 <Border Visibility="{Binding IsEditing, Converter={StaticResource Visible}}" Background="#0F1720" BorderBrush="#33506A"
-                        BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                        BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,0,0,8">
                     <StackPanel>
                         <WrapPanel>
                             <StackPanel Width="300" Margin="0,0,12,10">
@@ -197,18 +197,18 @@
                                 <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Profile name" />
                             </StackPanel>
                             <CheckBox Content="Get IP automatically (DHCP)" IsChecked="{Binding EditUseDhcp}" Style="{StaticResource ChipCheckBox}"
-                                      VerticalAlignment="Bottom" Margin="0,0,0,10" />
+                                      VerticalAlignment="Bottom" Margin="0,0,0,7" />
                         </WrapPanel>
                         <WrapPanel IsEnabled="{Binding EditUseDhcp, Converter={x:Static v:Not.Instance}}">
-                            <StackPanel Width="220" Margin="0,0,12,0">
+                            <StackPanel Width="220" Margin="0,0,8,0">
                                 <TextBlock Text="Laptop IP / prefix" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding EditAddress}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Laptop IP" />
                             </StackPanel>
-                            <StackPanel Width="170" Margin="0,0,12,0">
+                            <StackPanel Width="170" Margin="0,0,8,0">
                                 <TextBlock Text="Gateway (optional)" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding EditGateway}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Gateway" />
                             </StackPanel>
-                            <StackPanel Width="150" Margin="0,0,12,0">
+                            <StackPanel Width="150" Margin="0,0,8,0">
                                 <TextBlock Text="DNS 1" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding EditDns1}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DNS 1" />
                             </StackPanel>
@@ -217,9 +217,9 @@
                                 <TextBox Text="{Binding EditDns2}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DNS 2" />
                             </StackPanel>
                         </WrapPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                             <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Command="{Binding CancelEditCommand}" />
-                            <Button Content="Save profile" Style="{StaticResource PrimaryButton}" Command="{Binding SaveProfileCommand}" Margin="8,0,0,0" />
+                            <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save profile" Style="{StaticResource PrimaryButton}" Command="{Binding SaveProfileCommand}" Margin="6,0,0,0" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -231,19 +231,19 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type dt:IpProfile}">
                             <Border Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1"
-                                    CornerRadius="10" Padding="14,10" Margin="0,0,10,10" Width="300">
+                                    CornerRadius="10" Padding="10,7" Margin="0,0,8,7" Width="300">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                                     <TextBlock Text="{Binding Summary}" Style="{StaticResource SubText}" FontFamily="{StaticResource MonoFont}"
                                                TextWrapping="Wrap" Margin="0,2,0,8" />
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="Edit" Style="{StaticResource LinkButton}" Margin="0,0,10,0"
+                                            <Button v:Ui.Icon="{StaticResource I.Edit}" Content="Edit" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
                                                     Command="{Binding DataContext.EditProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            <Button Content="Delete" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
+                                            <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
                                                     Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                         </StackPanel>
-                                        <Button Content="Apply" Style="{StaticResource PrimaryButton}" MinHeight="32" Padding="16,0" HorizontalAlignment="Left"
+                                        <Button Content="Apply" Style="{StaticResource PrimaryButton}" MinHeight="32" Padding="12,0" HorizontalAlignment="Left"
                                                 Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                     </DockPanel>
                                 </StackPanel>
@@ -258,7 +258,7 @@
         <Border Grid.Row="2" Style="{StaticResource Panel}">
             <DockPanel>
                 <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Panels}" SelectedItem="{Binding SelectedPanel}" DisplayMemberPath="Title"
-                         Background="Transparent" BorderThickness="0" Margin="0,0,0,14" AutomationProperties.Name="Tools">
+                         Background="Transparent" BorderThickness="0" Margin="0,0,0,9" AutomationProperties.Name="Tools">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
@@ -271,7 +271,7 @@
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
-                                                BorderThickness="1" CornerRadius="8" Padding="14,7" Margin="0,0,8,0">
+                                                BorderThickness="1" CornerRadius="8" Padding="10,5" Margin="0,0,6,0">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>

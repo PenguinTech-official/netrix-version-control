@@ -1,0 +1,367 @@
+<UserControl x:Class="Netrix.App.Views.MonitorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Netrix.App.ViewModels"
+             xmlns:mon="clr-namespace:Netrix.Discovery.Monitoring;assembly=Netrix.Discovery"
+             xmlns:v="clr-namespace:Netrix.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MonitorViewModel}">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Visible" />
+        <v:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <v:NullToCollapsed x:Key="IfAny" />
+        <v:Sparkline x:Key="Spark" />
+
+        <Style x:Key="Tile" TargetType="Border" BasedOn="{StaticResource Panel}">
+            <Setter Property="Padding" Value="11,7" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="TileValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+        <Style x:Key="TileLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+        </Style>
+        <Style x:Key="Num" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="52" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+        <Style x:Key="Inline" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="HostRow" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static mon:HostStatus.Down}">
+                    <Setter Property="Background" Value="#24121A" />
+                </DataTrigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="18,12,18,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Download}" Command="{Binding ExportCommand}"
+                        ToolTip="Export devices and events to Excel" AutomationProperties.Name="Export to Excel" Margin="0,0,6,0" />
+                <Button Content="Ping once" v:Ui.Icon="{StaticResource I.Refresh}" v:Ui.Busy="{Binding IsPinging}" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding PingOnceCommand}" Margin="0,0,6,0"
+                        IsEnabled="{Binding IsRunning, Converter={x:Static v:Not.Instance}}" />
+                <Button Content="Start monitoring" v:Ui.Icon="{StaticResource I.Play}" Style="{StaticResource PrimaryButton}" Command="{Binding StartCommand}"
+                        Visibility="{Binding IsRunning, Converter={StaticResource Hidden}}" />
+                <Button Content="Stop" v:Ui.Icon="{StaticResource I.Stop}" Style="{StaticResource DangerButton}" Command="{Binding StopCommand}"
+                        Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+            </StackPanel>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Network monitor" Style="{StaticResource PageTitle}" />
+                    <Border Margin="10,2,0,0" CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="#0F1F19"
+                            Visibility="{Binding IsRunning, Converter={StaticResource Visible}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Control Style="{StaticResource Radar}" Width="14" Height="14" Margin="0,0,6,0" Foreground="{StaticResource SuccessBrush}" />
+                            <TextBlock Text="{Binding LiveText}" FontSize="11.5" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="Pings many devices at once and logs when one goes offline, comes back, slows down, changes IP or is replaced."
+                           Style="{StaticResource PageSubtitle}" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Add + settings -->
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="10,8" Margin="0,0,0,8">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Site devices" v:Ui.Icon="{StaticResource I.Folder}" Style="{StaticResource GhostButton}" Command="{Binding AddFromSiteCommand}" ToolTip="Add every saved device of the active site" />
+                    <Button DockPanel.Dock="Right" Content="Scan results" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource GhostButton}" Command="{Binding AddFromScanCommand}" ToolTip="Add every device from the last network scan" />
+                    <Button DockPanel.Dock="Right" Content="Add" v:Ui.Icon="{StaticResource I.Plus}" Style="{StaticResource SecondaryButton}" Command="{Binding AddCommand}" Margin="6,0,4,0" IsDefault="{Binding IsKeyboardFocusWithin, ElementName=AddBox}" />
+                    <Grid>
+                        <TextBox x:Name="AddBox" Text="{Binding AddText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Devices to add" />
+                        <TextBlock Text="IPs to watch: 192.168.1.64 Gate cam, 192.168.1.10-40, 192.168.1.0/24" Margin="9,0,0,0" VerticalAlignment="Center"
+                                   Foreground="#5F6C7E" FontSize="12.5" IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=AddBox}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+                <WrapPanel Margin="0,7,0,0">
+                    <TextBlock Text="Ping every" Style="{StaticResource Inline}" />
+                    <ComboBox ItemsSource="{Binding IntervalChoices}" SelectedItem="{Binding IntervalSeconds}" ItemStringFormat="{}{0} s" Width="62" MinHeight="26" Margin="0,0,14,0" AutomationProperties.Name="Ping interval" />
+                    <TextBlock Text="Timeout (ms)" Style="{StaticResource Inline}" />
+                    <TextBox Text="{Binding TimeoutMs}" Style="{StaticResource Num}" Margin="0,0,14,0" AutomationProperties.Name="Timeout in milliseconds" />
+                    <TextBlock Text="Offline after" Style="{StaticResource Inline}" />
+                    <TextBox Text="{Binding FailThreshold}" Style="{StaticResource Num}" Width="38" Margin="0,0,4,0" AutomationProperties.Name="Missed replies before offline" />
+                    <TextBlock Text="misses" Style="{StaticResource Inline}" Margin="0,0,14,0" />
+                    <TextBlock Text="Slow from (ms)" Style="{StaticResource Inline}" />
+                    <TextBox Text="{Binding SlowMs}" Style="{StaticResource Num}" Margin="0,0,16,0" AutomationProperties.Name="Slow threshold in milliseconds" />
+                    <CheckBox Content="Find devices that change IP" IsChecked="{Binding FindMoved}" Margin="0,0,14,0" VerticalAlignment="Center"
+                              ToolTip="When a device goes offline, search its subnet for its MAC to catch an IP change" />
+                    <CheckBox Content="Sound on changes" IsChecked="{Binding SoundOnChange}" VerticalAlignment="Center" ToolTip="Beep when a device drops, returns or moves" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Message -->
+        <Border Grid.Row="2" CornerRadius="8" Padding="10,6" Margin="0,0,0,8" Background="{StaticResource PanelBrush}" BorderThickness="1"
+                Visibility="{Binding Message, Converter={StaticResource IfAny}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                            <Setter Property="BorderBrush" Value="#5A2A30" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Summary -->
+        <UniformGrid Grid.Row="3" Rows="1" Margin="0,0,-8,8">
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Watching" Style="{StaticResource TileLabel}" />
+                    <TextBlock Text="{Binding Hosts.Count}" Style="{StaticResource TileValue}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Online" Style="{StaticResource TileLabel}" />
+                    <TextBlock Text="{Binding OnlineCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource SuccessBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Offline" Style="{StaticResource TileLabel}" />
+                    <TextBlock Text="{Binding OfflineCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource DangerBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="Slow" Style="{StaticResource TileLabel}" />
+                    <TextBlock Text="{Binding SlowCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource WarningBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                    <TextBlock Text="IP / MAC changes" Style="{StaticResource TileLabel}" />
+                    <TextBlock Text="{Binding ChangeCount}" Style="{StaticResource TileValue}" Foreground="{StaticResource AccentBrush}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Devices -->
+            <Border Style="{StaticResource Panel}" Padding="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="10,7,8,7">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <CheckBox Content="Problems only" IsChecked="{Binding ProblemsOnly}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Trash}" Width="28" Height="28" Margin="0,0,4,0"
+                                    Command="{Binding RemoveCommand}" CommandParameter="{Binding SelectedItems, ElementName=HostGrid}"
+                                    ToolTip="Stop watching the selected devices" AutomationProperties.Name="Remove selected" />
+                            <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Refresh}" Width="28" Height="28" Margin="0,0,4,0"
+                                    Command="{Binding ResetStatsCommand}" ToolTip="Reset counters and clear events" AutomationProperties.Name="Reset counters" />
+                            <Button Style="{StaticResource IconButton}" v:Ui.Icon="{StaticResource I.Close}" Width="28" Height="28"
+                                    Command="{Binding ClearAllCommand}" ToolTip="Stop watching every device" AutomationProperties.Name="Remove all" />
+                        </StackPanel>
+                        <TextBlock Text="Devices" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0">
+                            <Run Text="{Binding Rounds, Mode=OneWay}" /><Run Text=" rounds" />
+                        </TextBlock>
+                    </DockPanel>
+                    <Grid>
+                        <DataGrid x:Name="HostGrid" ItemsSource="{Binding HostsView}" RowStyle="{StaticResource HostRow}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="STATUS" Width="104" SortMemberPath="Status">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Grid Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                    <Ellipse x:Name="Dot" Fill="#4B5868" />
+                                                    <Control x:Name="Live" Style="{StaticResource LiveDot}" Width="8" Height="8" Visibility="Collapsed" />
+                                                </Grid>
+                                                <StackPanel>
+                                                    <TextBlock x:Name="St" Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="12" />
+                                                    <TextBlock Text="{Binding SinceText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Status}" Value="{x:Static mon:HostStatus.Up}">
+                                                    <Setter TargetName="Dot" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="Live" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="St" Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status}" Value="{x:Static mon:HostStatus.Slow}">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource WarningBrush}" />
+                                                    <Setter TargetName="St" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Status}" Value="{x:Static mon:HostStatus.Down}">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}" />
+                                                    <Setter TargetName="St" Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="DEVICE" Width="*" MinWidth="130" SortMemberPath="Name">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Mac}" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="IP" Width="118" SortMemberPath="Ip">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Ip}" Style="{StaticResource Mono}" />
+                                                <TextBlock Text="{Binding MovedFrom}" FontSize="10.5" Foreground="{StaticResource AccentBrush}"
+                                                           Visibility="{Binding MovedFrom, Converter={StaticResource IfAny}}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="LAST 60" Width="116">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                            <Grid Width="100" Height="20" HorizontalAlignment="Left">
+                                                <Path Data="{Binding History, Converter={StaticResource Spark}, ConverterParameter=miss}" Stroke="{StaticResource DangerBrush}" StrokeThickness="1.6" Opacity="0.85" />
+                                                <Path Data="{Binding History, Converter={StaticResource Spark}, ConverterParameter=line}" Stroke="{StaticResource AccentBrush}" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="LAST" Width="68" Binding="{Binding LastText}" />
+                                <DataGridTemplateColumn Header="AVG" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate DataType="{x:Type vm:MonitorRow}">
+                                            <TextBlock Text="{Binding AvgText}" ToolTip="{Binding RangeText}" ToolTipService.InitialShowDelay="200" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="LOSS" Width="62" Binding="{Binding LossText}" />
+                                <DataGridTextColumn Header="DROPS" Width="56" Binding="{Binding Drops}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Empty state: one clear next action -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" v:Ui.Enter="True"
+                                    Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}">
+                            <Border Width="44" Height="44" CornerRadius="12" Background="{StaticResource ControlBrush}" HorizontalAlignment="Center">
+                                <Path Data="{StaticResource I.Pulse}" Stroke="{StaticResource AccentBrush}" StrokeThickness="2" Width="22" Height="22" Stretch="Uniform"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Border>
+                            <TextBlock Text="Nothing to watch yet" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                            <TextBlock Text="Type IPs, a range or a /24 above, or take every device from your last scan." TextWrapping="Wrap" TextAlignment="Center"
+                                       Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,0,0,12" />
+                            <Button Content="Add scan results" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource PrimaryButton}" Command="{Binding AddFromScanCommand}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Events -->
+            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="0">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="10,8,10,7">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Events.Count}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="Events" FontWeight="SemiBold" FontSize="13" />
+                    </DockPanel>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Events}" Background="Transparent" Foreground="{StaticResource TextBrush}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="0,2">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Bd" Padding="10,6" Background="Transparent" v:Ui.Enter="True"><ContentPresenter /></Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}" /></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MonitorEventRow}">
+                                    <DockPanel>
+                                        <Border x:Name="Mark" Width="3" CornerRadius="2" Margin="0,1,9,1" Background="{StaticResource SuccessBrush}" />
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock x:Name="Kind" Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsBad}" Value="True">
+                                            <Setter TargetName="Mark" Property="Background" Value="{StaticResource DangerBrush}" />
+                                            <Setter TargetName="Kind" Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static mon:MonitorEventKind.Slow}">
+                                            <Setter TargetName="Mark" Property="Background" Value="{StaticResource WarningBrush}" />
+                                            <Setter TargetName="Kind" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static mon:MonitorEventKind.IpChanged}">
+                                            <Setter TargetName="Mark" Property="Background" Value="{StaticResource AccentBrush}" />
+                                            <Setter TargetName="Kind" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="Changes appear here as they happen." Foreground="{StaticResource TextMutedBrush}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Events.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

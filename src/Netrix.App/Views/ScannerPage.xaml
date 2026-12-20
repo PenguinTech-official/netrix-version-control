@@ -18,12 +18,12 @@
             <Setter Property="Margin" Value="0,0,12,0" />
         </Style>
         <Style x:Key="TileValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontSize" Value="17" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Margin" Value="0,0,0,0" />
         </Style>
         <Style x:Key="FilterButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="Command" Value="{Binding SetFilterCommand}" />
@@ -60,7 +60,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid Margin="18,12,18,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -70,14 +70,16 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Export" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" Margin="0,0,10,0" />
-                <Button Content="Save to site" Style="{StaticResource SecondaryButton}" Command="{Binding SaveToSiteCommand}" Margin="0,0,10,0" />
-                <Button Content="Start scan" Style="{StaticResource PrimaryButton}" Command="{Binding StartScanCommand}"
-                        Visibility="{Binding IsScanning, Converter={StaticResource Hidden}}" Padding="20,0" />
-                <Button Content="Stop scan" Style="{StaticResource PrimaryButton}" Command="{Binding StopScanCommand}"
-                        Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" Padding="20,0" />
+                <Button v:Ui.Icon="{StaticResource I.Download}" Content="Export" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" Margin="0,0,6,0" />
+                <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save to site" Style="{StaticResource SecondaryButton}" Command="{Binding SaveToSiteCommand}" Margin="0,0,6,0" />
+                <Button v:Ui.Icon="{StaticResource I.Play}" Content="Start scan" Style="{StaticResource PrimaryButton}" Command="{Binding StartScanCommand}"
+                        Visibility="{Binding IsScanning, Converter={StaticResource Hidden}}" Padding="14,0" />
+                <Control Style="{StaticResource Radar}" Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Scanning"
+                         Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" />
+                <Button v:Ui.Icon="{StaticResource I.Stop}" Content="Stop scan" Style="{StaticResource PrimaryButton}" Command="{Binding StopScanCommand}"
+                        Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" Padding="14,0" />
             </StackPanel>
             <StackPanel>
                 <TextBlock Text="Network scanner" Style="{StaticResource PageTitle}" />
@@ -87,7 +89,7 @@
         </DockPanel>
 
         <!-- Scan settings -->
-        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource Panel}" Margin="0,0,0,8">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -98,7 +100,7 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="Network adapter" Style="{StaticResource FieldLabel}" />
                         <DockPanel>
-                            <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding ShowOptions}" Margin="8,0,0,0" MinHeight="36" Padding="12,0"
+                            <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding ShowOptions}" Margin="6,0,0,0" MinHeight="30" Padding="12,0"
                                           Foreground="{StaticResource TextBrush}" Cursor="Hand" FocusVisualStyle="{x:Null}" AutomationProperties.Name="Show scan options">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
@@ -118,12 +120,12 @@
                                 </ToggleButton.Template>
                             </ToggleButton>
                             <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SecondaryButton}" Padding="10,0"
-                                    MinHeight="36" Margin="8,0,0,0" Command="{Binding RefreshAdaptersCommand}" />
+                                    MinHeight="30" Margin="6,0,0,0" Command="{Binding RefreshAdaptersCommand}" />
                             <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}"
                                       DisplayMemberPath="DisplayName" AutomationProperties.Name="Network adapter" />
                         </DockPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="16,0,0,0">
+                    <StackPanel Grid.Column="2" Margin="10,0,0,0">
                         <TextBlock Text="Extra IP ranges to probe (comma separated, e.g. 192.168.100.0/24)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding ExtraRanges, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                                  AutomationProperties.Name="Extra IP ranges" />
@@ -131,7 +133,7 @@
                 </Grid>
 
                 <StackPanel Visibility="{Binding ShowOptions, Converter={StaticResource Visible}}">
-                <TextBlock Text="Methods" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
+                <TextBlock Text="Methods" Style="{StaticResource FieldLabel}" Margin="0,10,0,4" />
                 <WrapPanel>
                     <CheckBox Style="{StaticResource ChipCheckBox}" Content="ARP sweep" IsChecked="{Binding UseArp}" ToolTip="Finds every device in your own subnet, even if it blocks ping" />
                     <CheckBox Style="{StaticResource ChipCheckBox}" Content="Ping" IsChecked="{Binding UsePing}" />
@@ -145,24 +147,24 @@
                 </WrapPanel>
                 </StackPanel>
 
-                <DockPanel Margin="0,10,0,0">
+                <DockPanel Margin="0,7,0,0">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding StatusText}" Foreground="{StaticResource TextMutedBrush}" FontSize="12"
-                               Margin="12,0,0,0" MaxWidth="640" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" />
+                               Margin="8,0,0,0" MaxWidth="640" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" />
                     <ProgressBar Value="{Binding Progress}" Maximum="100" VerticalAlignment="Center" />
                 </DockPanel>
 
                 <!-- Npcap missing -->
                 <Border Visibility="{Binding NpcapAvailable, Converter={StaticResource Hidden}}" Background="#10202E" BorderBrush="#1F4260"
-                        BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+                        BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,8,0,0">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Get Npcap" Style="{StaticResource SecondaryButton}" Command="{Binding GetNpcapCommand}" />
-                        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,12,0"
+                        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0"
                                    Text="Npcap isn't installed. Netrix still finds devices in your subnet and Hikvision/Prama/Dahua/CP Plus/ONVIF devices on any series. Install Npcap to also hear every other device on the wire and probe unknown IP series." />
                     </DockPanel>
                 </Border>
 
                 <TextBlock Text="{Binding WarningsText}" Visibility="{Binding WarningsText, Converter={StaticResource IfAny}}"
-                           Foreground="#F5C46B" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
+                           Foreground="#F5C46B" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" />
             </StackPanel>
         </Border>
 
@@ -192,13 +194,13 @@
                 <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="0" Margin="0,0,16,0">
+            <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="0" Margin="0,0,10,0">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="14,12">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Content="All" CommandParameter="All" Style="{StaticResource FilterButton}" />
-                            <Button Content="Other series" CommandParameter="Other" Style="{StaticResource FilterButton}" />
-                            <Button Content="Problems" CommandParameter="Conflicts" Style="{StaticResource FilterButton}" />
+                            <Button v:Ui.Icon="{StaticResource I.Filter}" Content="Other series" CommandParameter="Other" Style="{StaticResource FilterButton}" />
+                            <Button v:Ui.Icon="{StaticResource I.Alert}" Content="Problems" CommandParameter="Conflicts" Style="{StaticResource FilterButton}" />
                         </StackPanel>
                         <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filter devices"
                                  ToolTip="Filter by IP, MAC, brand, model, serial or type" />
@@ -264,23 +266,23 @@
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                     <!-- Selected device -->
-                    <Border Style="{StaticResource Panel}" Margin="0,0,0,16" Visibility="{Binding SelectedDevice, Converter={StaticResource IfAny}}">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10" Visibility="{Binding SelectedDevice, Converter={StaticResource IfAny}}">
                         <StackPanel>
-                            <TextBlock Text="{Binding SelectedDevice.BrandModel}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SelectedDevice.BrandModel}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding SelectedDevice.Ip}" Style="{StaticResource Mono}" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,8" />
                             <TextBlock Text="{Binding SelectedDevice.Details}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,10,0,0">
-                                <Button Content="Open web page" Style="{StaticResource SecondaryButton}" Command="{Binding OpenWebCommand}" Margin="0,0,8,8" MinHeight="34" Padding="12,0" />
-                                <Button Content="Copy IP" Style="{StaticResource SecondaryButton}" Command="{Binding CopyIpCommand}" Margin="0,0,8,8" MinHeight="34" Padding="12,0" />
-                                <Button Content="Copy MAC" Style="{StaticResource SecondaryButton}" Command="{Binding CopyMacCommand}" Margin="0,0,8,8" MinHeight="34" Padding="12,0" />
+                            <WrapPanel Margin="0,7,0,0">
+                                <Button v:Ui.Icon="{StaticResource I.External}" Content="Open web page" Style="{StaticResource SecondaryButton}" Command="{Binding OpenWebCommand}" Margin="0,0,8,8" MinHeight="30" Padding="12,0" />
+                                <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy IP" Style="{StaticResource SecondaryButton}" Command="{Binding CopyIpCommand}" Margin="0,0,8,8" MinHeight="30" Padding="12,0" />
+                                <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy MAC" Style="{StaticResource SecondaryButton}" Command="{Binding CopyMacCommand}" Margin="0,0,8,8" MinHeight="30" Padding="12,0" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- IP series -->
-                    <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="IP series seen on this switch" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <TextBlock Text="IP series seen on this switch" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7" />
                             <TextBlock Text="Run a scan to see which IP series are in use." Style="{StaticResource SubText}"
                                        Visibility="{Binding Subnets.Count, Converter={StaticResource IfNone}}" />
                             <ItemsControl ItemsSource="{Binding Subnets}">
@@ -293,7 +295,7 @@
                                                     <TextBlock Text="{Binding Cidr}" Style="{StaticResource Mono}" />
                                                 </DockPanel>
                                                 <Button Content="{Binding Cidr, StringFormat='Reach it: add a temporary IP on {0}'}" Command="{Binding AddTempIpCommand}"
-                                                        Style="{StaticResource PrimaryButton}" MinHeight="34" Margin="0,8,0,0" FontSize="12"
+                                                        Style="{StaticResource PrimaryButton}" MinHeight="30" Margin="0,8,0,0" FontSize="12"
                                                         Visibility="{Binding CanReach, Converter={StaticResource Visible}}" />
                                             </StackPanel>
                                         </Border>
@@ -314,7 +316,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <StackPanel Visibility="{Binding TempIps.Count, Converter={StaticResource IfAny}}" Margin="0,10,0,0">
+                            <StackPanel Visibility="{Binding TempIps.Count, Converter={StaticResource IfAny}}" Margin="0,7,0,0">
                                 <TextBlock Text="Temporary IPs on your adapter (removed when Netrix closes)" Style="{StaticResource SubText}" Margin="0,0,0,6" TextWrapping="Wrap" />
                                 <ItemsControl ItemsSource="{Binding TempIps}">
                                     <ItemsControl.ItemTemplate>
@@ -338,13 +340,13 @@
                     <!-- Conflicts -->
                     <Border Style="{StaticResource Panel}">
                         <StackPanel>
-                            <TextBlock Text="Conflicts &amp; problems" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <TextBlock Text="Conflicts &amp; problems" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7" />
                             <TextBlock Text="None found." Style="{StaticResource SubText}"
                                        Visibility="{Binding Conflicts.Count, Converter={StaticResource IfNone}}" />
                             <ItemsControl ItemsSource="{Binding Conflicts}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ConflictRow}">
-                                        <DockPanel Margin="0,0,0,12">
+                                        <DockPanel Margin="0,0,0,8">
                                             <Border x:Name="Badge" DockPanel.Dock="Left" Background="#3A2A10" CornerRadius="4" Padding="6,2"
                                                     VerticalAlignment="Top" Margin="0,2,10,0">
                                                 <TextBlock x:Name="BadgeText" Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="#F5C46B" />

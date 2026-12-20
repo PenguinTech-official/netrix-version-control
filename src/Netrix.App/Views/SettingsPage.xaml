@@ -23,14 +23,14 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24" MaxWidth="820" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding Version}" Style="{StaticResource PageSubtitle}" Margin="0,4,0,20" />
+            <TextBlock Text="{Binding Version}" Style="{StaticResource PageSubtitle}" Margin="0,2,0,12" />
 
-            <Border Background="#10202E" BorderBrush="#1F4260" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,16"
+            <Border Background="#10202E" BorderBrush="#1F4260" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,10"
                     Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Foreground="#CDEBFF" />
             </Border>
 
-            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="MAC vendor list" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Body}"
@@ -38,23 +38,23 @@
                     <TextBlock Text="{Binding VendorStatus}" Style="{StaticResource Body}" Foreground="{StaticResource TextMutedBrush}" />
                     <StackPanel Orientation="Horizontal">
                         <Button Content="1. Download from IEEE" Style="{StaticResource SecondaryButton}" Command="{Binding OpenIeeePageCommand}" />
-                        <Button Content="2. Import oui.csv…" Style="{StaticResource PrimaryButton}" Command="{Binding ImportVendorFileCommand}" Margin="10,0,0,0" />
+                        <Button Content="2. Import oui.csv…" Style="{StaticResource PrimaryButton}" Command="{Binding ImportVendorFileCommand}" Margin="6,0,0,0" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="Npcap" Style="{StaticResource H2}" />
                     <TextBlock Text="{Binding NpcapStatus}" Style="{StaticResource Body}" />
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Get Npcap" Style="{StaticResource SecondaryButton}" Command="{Binding GetNpcapCommand}" />
-                        <Button Content="Check again" Style="{StaticResource SecondaryButton}" Command="{Binding RecheckNpcapCommand}" Margin="10,0,0,0" />
+                        <Button v:Ui.Icon="{StaticResource I.External}" Content="Get Npcap" Style="{StaticResource SecondaryButton}" Command="{Binding GetNpcapCommand}" />
+                        <Button v:Ui.Icon="{StaticResource I.Refresh}" Content="Check again" Style="{StaticResource SecondaryButton}" Command="{Binding RecheckNpcapCommand}" Margin="6,0,0,0" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="Password vault" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Body}" Text="Lock the vault automatically when it hasn't been used for:" />
@@ -67,8 +67,8 @@
                 <StackPanel>
                     <TextBlock Text="Data" Style="{StaticResource H2}" />
                     <TextBlock Style="{StaticResource Body}" Text="Sites, devices and encrypted passwords are stored only on this PC, for your Windows user:" />
-                    <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Mono}" Margin="0,0,0,10" />
-                    <Button Content="Open data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding DataFolder}" Style="{StaticResource Mono}" Margin="0,0,0,7" />
+                    <Button v:Ui.Icon="{StaticResource I.Folder}" Content="Open data folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
         </StackPanel>

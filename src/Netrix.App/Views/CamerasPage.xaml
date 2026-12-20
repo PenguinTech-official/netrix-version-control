@@ -22,11 +22,11 @@
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="12,0" />
         </Style>
         <Style x:Key="SmallPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="14,0" />
         </Style>
         <Style x:Key="Key" TargetType="TextBlock" BasedOn="{StaticResource SubText}">
@@ -44,7 +44,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
-                                BorderThickness="1" CornerRadius="8" Padding="14,7" Margin="0,0,8,0">
+                                BorderThickness="1" CornerRadius="8" Padding="10,5" Margin="0,0,6,0">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -63,24 +63,24 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid Margin="18,12,18,12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="310" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ================= Device list ================= -->
-        <DockPanel Grid.Column="0" Margin="0,0,20,0">
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+        <DockPanel Grid.Column="0" Margin="0,0,12,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshTargetsCommand}" />
-                <TextBlock Text="Cameras &amp; NVR" Style="{StaticResource PageTitle}" FontSize="24" />
+                <TextBlock Text="Cameras &amp; NVR" Style="{StaticResource PageTitle}" FontSize="19" />
             </DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="8,0,0,0" />
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="6,0,0,0" />
                 <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
                          ToolTip="Type an IP to add a device that isn't in the list" AutomationProperties.Name="Add device by IP" />
             </DockPanel>
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,7"
                        Visibility="{Binding HasTargets, Converter={StaticResource Hidden}}"
                        Text="No cameras yet. Run a scan, choose an active site with saved devices, or type an IP above." />
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
@@ -95,7 +95,7 @@
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border x:Name="Bd" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="10" Padding="10,9" Margin="0,0,0,8">
+                                            CornerRadius="10" Padding="9,6" Margin="0,0,0,8">
                                         <ContentPresenter />
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -140,39 +140,39 @@
         <!-- ================= Right side ================= -->
         <DockPanel Grid.Column="1">
             <!-- Connection bar -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12">
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,8">
                 <StackPanel>
                     <WrapPanel>
-                        <StackPanel Width="170" Margin="0,0,10,8">
+                        <StackPanel Width="170" Margin="0,0,8,6">
                             <TextBlock Text="IP address" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Device IP" />
                         </StackPanel>
-                        <StackPanel Width="80" Margin="0,0,10,8">
+                        <StackPanel Width="80" Margin="0,0,8,6">
                             <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding Port}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="HTTP port"
                                      ToolTip="Web port: usually 80. Tapo ONVIF uses 2020." />
                         </StackPanel>
-                        <CheckBox Content="HTTPS" IsChecked="{Binding UseHttps}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,10,8" />
-                        <StackPanel Width="250" Margin="0,0,10,8">
+                        <CheckBox Content="HTTPS" IsChecked="{Binding UseHttps}" Style="{StaticResource ChipCheckBox}" VerticalAlignment="Bottom" Margin="0,0,8,6" />
+                        <StackPanel Width="250" Margin="0,0,8,6">
                             <TextBlock Text="Log in with" Style="{StaticResource FieldLabel}" />
                             <ComboBox ItemsSource="{Binding CredentialChoices}" SelectedItem="{Binding SelectedCredential}" AutomationProperties.Name="Saved password" />
                         </StackPanel>
-                        <StackPanel Width="130" Margin="0,0,10,8">
+                        <StackPanel Width="130" Margin="0,0,8,6">
                             <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="0,0,10,8" Visibility="{Binding IsTypingPassword, Converter={StaticResource Visible}}">
+                        <StackPanel Width="150" Margin="0,0,8,6" Visibility="{Binding IsTypingPassword, Converter={StaticResource Visible}}">
                             <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
                             <PasswordBox x:Name="PasswordBox" PasswordChanged="PasswordBox_PasswordChanged" AutomationProperties.Name="Password" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
-                            <Button Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="36" Padding="18,0" IsDefault="True" />
-                            <Button Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="8,0,0,0"
+                            <Button v:Ui.Icon="{StaticResource I.Plug}" Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="30" Padding="13,0" IsDefault="True" />
+                            <Button v:Ui.Icon="{StaticResource I.Close}" Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="6,0,0,0"
                                     Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </WrapPanel>
                     <ProgressBar IsIndeterminate="{Binding IsBusy}" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}" Margin="0,2,0,6" />
-                    <Border Padding="12,8" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
+                    <Border Padding="10,6" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Background" Value="#10202E" />
@@ -193,7 +193,7 @@
             <!-- Tabs -->
             <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Sections}" SelectedValuePath="Section" SelectedValue="{Binding Section}"
                      DisplayMemberPath="Label" ItemContainerStyle="{StaticResource Tab}" Background="Transparent" BorderThickness="0"
-                     Margin="0,0,0,12" AutomationProperties.Name="Sections">
+                     Margin="0,0,0,8" AutomationProperties.Name="Sections">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
@@ -218,16 +218,16 @@
                 <!-- ===== Overview ===== -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Overview}">
                     <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Style="{StaticResource Panel}">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Info.Model}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Protocol}" Style="{StaticResource SubText}" Margin="0,0,0,10" />
+                                    <TextBlock Text="{Binding Info.Model}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Protocol}" Style="{StaticResource SubText}" Margin="0,0,0,7" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -261,7 +261,7 @@
                                     <ItemsControl ItemsSource="{Binding Disks}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type dc:StorageDisk}">
-                                                <DockPanel Margin="0,0,0,10">
+                                                <DockPanel Margin="0,0,0,7">
                                                     <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="9" Height="9" Fill="{StaticResource SuccessBrush}" Margin="0,5,10,0" VerticalAlignment="Top" />
                                                     <StackPanel>
                                                         <TextBlock>
@@ -289,7 +289,7 @@
 
                         <Border Style="{StaticResource Panel}" Padding="0">
                             <StackPanel>
-                                <DockPanel Margin="16,14,16,10">
+                                <DockPanel Margin="12,10,12,8">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding OnlineSummary}" Style="{StaticResource SubText}" VerticalAlignment="Center" />
                                     <TextBlock Text="Channels" Style="{StaticResource H2}" Margin="0" />
                                 </DockPanel>
@@ -324,23 +324,23 @@
                                 </DataGrid>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding OverviewNotes}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                        <TextBlock Text="{Binding OverviewNotes}" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,7,0,0"
                                    Visibility="{Binding OverviewNotes, Converter={StaticResource IfAny}}" />
                     </StackPanel>
                 </ScrollViewer>
 
                 <!-- ===== Live view ===== -->
                 <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Live}">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,7" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding LiveChannel}" DisplayMemberPath="Name" Width="240"
-                                  Margin="0,0,10,0" AutomationProperties.Name="Channel" />
-                        <CheckBox Content="Sub stream (lighter)" IsChecked="{Binding UseSubStream}" Style="{StaticResource ChipCheckBox}" Margin="0,0,10,0" />
-                        <Button Content="Play" Style="{StaticResource SmallPrimary}" Command="{Binding PlayCommand}" Margin="0,0,8,0" />
-                        <Button Content="Stop" Style="{StaticResource Small}" Command="{Binding StopLiveCommand}" Margin="0,0,8,0" />
-                        <Button Content="Save snapshot" Style="{StaticResource Small}" Command="{Binding SnapshotCommand}" />
+                                  Margin="0,0,6,0" AutomationProperties.Name="Channel" />
+                        <CheckBox Content="Sub stream (lighter)" IsChecked="{Binding UseSubStream}" Style="{StaticResource ChipCheckBox}" Margin="0,0,6,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Play}" Content="Play" Style="{StaticResource SmallPrimary}" Command="{Binding PlayCommand}" Margin="0,0,6,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Stop}" Content="Stop" Style="{StaticResource Small}" Command="{Binding StopLiveCommand}" Margin="0,0,6,0" />
+                        <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save snapshot" Style="{StaticResource Small}" Command="{Binding SnapshotCommand}" />
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding LiveStatus}" Style="{StaticResource SubText}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                    <Border DockPanel.Dock="Right" Style="{StaticResource Panel}" Width="190" Margin="12,0,0,0" VerticalAlignment="Top"
+                    <Border DockPanel.Dock="Right" Style="{StaticResource Panel}" Width="190" Margin="8,0,0,0" VerticalAlignment="Top"
                             Visibility="{Binding HasPtz, Converter={StaticResource Visible}}">
                         <StackPanel>
                             <TextBlock Text="PTZ" Style="{StaticResource H2}" Margin="0,0,0,4" />
@@ -378,9 +378,9 @@
                                 <Button Content="Zoom −" Tag="0,0,-1" />
                                 <Button Content="Zoom +" Tag="0,0,1" />
                             </UniformGrid>
-                            <TextBlock Text="Speed" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                            <TextBlock Text="Speed" Style="{StaticResource FieldLabel}" Margin="0,7,0,0" />
                             <Slider Minimum="0.1" Maximum="1" Value="{Binding PtzSpeed}" AutomationProperties.Name="PTZ speed" />
-                            <TextBlock Text="Preset" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                            <TextBlock Text="Preset" Style="{StaticResource FieldLabel}" Margin="0,7,0,0" />
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Go" Style="{StaticResource Small}" Command="{Binding GotoPresetCommand}" Margin="6,0,0,0" />
                                 <TextBox Text="{Binding PresetNumber}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Preset number" />
@@ -396,7 +396,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Settings}">
                     <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <!-- Time -->
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Sync to this PC" Style="{StaticResource SmallPrimary}" Command="{Binding SyncTimeCommand}" VerticalAlignment="Center" />
                                 <StackPanel>
@@ -407,24 +407,24 @@
                         </Border>
 
                         <!-- Network -->
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="Network" Style="{StaticResource H2}" />
-                                <CheckBox Content="Get IP automatically (DHCP)" IsChecked="{Binding NetDhcp}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                                <CheckBox Content="Get IP automatically (DHCP)" IsChecked="{Binding NetDhcp}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,7" />
                                 <WrapPanel IsEnabled="{Binding NetDhcp, Converter={x:Static v:Not.Instance}}">
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="IP address" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding NetIp}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Device IP address" />
                                     </StackPanel>
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="Subnet mask" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding NetMask}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Subnet mask" />
                                     </StackPanel>
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="Gateway" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding NetGateway}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Gateway" />
                                     </StackPanel>
-                                    <StackPanel Width="140" Margin="0,0,10,0">
+                                    <StackPanel Width="140" Margin="0,0,6,0">
                                         <TextBlock Text="DNS 1" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding NetDns1}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="DNS 1" />
                                     </StackPanel>
@@ -434,7 +434,7 @@
                                     </StackPanel>
                                 </WrapPanel>
                                 <Button Content="Apply network settings" Style="{StaticResource SmallPrimary}" Command="{Binding ApplyNetworkCommand}"
-                                        HorizontalAlignment="Left" Margin="0,12,0,0" />
+                                        HorizontalAlignment="Left" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
 
@@ -442,9 +442,9 @@
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <TextBlock Text="Video encoding" Style="{StaticResource H2}" />
-                                <WrapPanel Margin="0,0,0,10">
+                                <WrapPanel Margin="0,0,0,7">
                                     <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding StreamChannel}" DisplayMemberPath="Name" Width="220"
-                                              Margin="0,0,10,0" AutomationProperties.Name="Encoding channel" />
+                                              Margin="0,0,6,0" AutomationProperties.Name="Encoding channel" />
                                     <ComboBox ItemsSource="{Binding Streams}" SelectedItem="{Binding SelectedStream}" Width="160" AutomationProperties.Name="Stream">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
@@ -459,23 +459,23 @@
                                     </ComboBox>
                                 </WrapPanel>
                                 <WrapPanel Visibility="{Binding SelectedStream, Converter={StaticResource IfAny}}">
-                                    <StackPanel Width="120" Margin="0,0,10,0">
+                                    <StackPanel Width="120" Margin="0,0,6,0">
                                         <TextBlock Text="Codec" Style="{StaticResource FieldLabel}" />
                                         <ComboBox ItemsSource="{Binding CodecOptions}" SelectedItem="{Binding StreamCodec}" AutomationProperties.Name="Codec" />
                                     </StackPanel>
-                                    <StackPanel Width="150" Margin="0,0,10,0">
+                                    <StackPanel Width="150" Margin="0,0,6,0">
                                         <TextBlock Text="Resolution" Style="{StaticResource FieldLabel}" />
                                         <ComboBox ItemsSource="{Binding ResolutionOptions}" Text="{Binding StreamResolution}" IsEditable="True" AutomationProperties.Name="Resolution" />
                                     </StackPanel>
-                                    <StackPanel Width="90" Margin="0,0,10,0">
+                                    <StackPanel Width="90" Margin="0,0,6,0">
                                         <TextBlock Text="Frame rate" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding StreamFps, TargetNullValue=''}" AutomationProperties.Name="Frame rate" />
                                     </StackPanel>
-                                    <StackPanel Width="150" Margin="0,0,10,0">
+                                    <StackPanel Width="150" Margin="0,0,6,0">
                                         <TextBlock Text="Bitrate type" Style="{StaticResource FieldLabel}" />
                                         <ComboBox ItemsSource="{Binding BitrateModes}" SelectedItem="{Binding StreamBitrateMode}" AutomationProperties.Name="Bitrate type" />
                                     </StackPanel>
-                                    <StackPanel Width="110" Margin="0,0,10,0">
+                                    <StackPanel Width="110" Margin="0,0,6,0">
                                         <TextBlock Text="Bitrate (Kbps)" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding StreamBitrate, TargetNullValue=''}" AutomationProperties.Name="Bitrate" />
                                     </StackPanel>
@@ -484,13 +484,13 @@
                                         <TextBox Text="{Binding StreamGop, TargetNullValue=''}" AutomationProperties.Name="GOP" />
                                     </StackPanel>
                                 </WrapPanel>
-                                <Button Content="Save stream settings" Style="{StaticResource SmallPrimary}" Command="{Binding SaveStreamCommand}"
-                                        HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="{Binding SelectedStream, Converter={StaticResource IfAny}}" />
+                                <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save stream settings" Style="{StaticResource SmallPrimary}" Command="{Binding SaveStreamCommand}"
+                                        HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding SelectedStream, Converter={StaticResource IfAny}}" />
                             </StackPanel>
                         </Border>
 
                         <!-- Picture -->
-                        <Border Style="{StaticResource Panel}" Margin="0,12,0,0" Visibility="{Binding HasImage, Converter={StaticResource Visible}}">
+                        <Border Style="{StaticResource Panel}" Margin="0,8,0,0" Visibility="{Binding HasImage, Converter={StaticResource Visible}}">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <Button DockPanel.Dock="Right" Content="Read again" Style="{StaticResource Small}" Command="{Binding LoadImageCommand}" />
@@ -503,7 +503,7 @@
                                         <ColumnDefinition Width="44" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" />
+                                        <RowDefinition Height="30" /><RowDefinition Height="30" /><RowDefinition Height="30" /><RowDefinition Height="30" />
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="Brightness" VerticalAlignment="Center" />
                                     <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ImgBrightness}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" AutomationProperties.Name="Brightness" />
@@ -519,8 +519,8 @@
                                             IsEnabled="{Binding ImgHasSharpness}" AutomationProperties.Name="Sharpness" />
                                     <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding ImgSharpness}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
-                                <Button Content="Save picture settings" Style="{StaticResource SmallPrimary}" Command="{Binding SaveImageCommand}"
-                                        HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="{Binding ImageLoaded}" />
+                                <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save picture settings" Style="{StaticResource SmallPrimary}" Command="{Binding SaveImageCommand}"
+                                        HorizontalAlignment="Left" Margin="0,7,0,0" IsEnabled="{Binding ImageLoaded}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -531,7 +531,7 @@
                     <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="10" />
                             <ColumnDefinition Width="290" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Grid.ColumnSpan="3"
@@ -556,14 +556,14 @@
                                 <TextBlock Text="Level" Style="{StaticResource FieldLabel}" />
                                 <ComboBox ItemsSource="{Binding UserLevels}" SelectedItem="{Binding NewUserLevel}" Margin="0,0,0,8" AutomationProperties.Name="User level" />
                                 <TextBlock Text="Password (8-16, mixed)" Style="{StaticResource FieldLabel}" />
-                                <PasswordBox x:Name="NewUserPasswordBox" PasswordChanged="NewUserPasswordBox_PasswordChanged" Margin="0,0,0,10" AutomationProperties.Name="New user password" />
+                                <PasswordBox x:Name="NewUserPasswordBox" PasswordChanged="NewUserPasswordBox_PasswordChanged" Margin="0,0,0,7" AutomationProperties.Name="New user password" />
                                 <Button Content="Add user" Style="{StaticResource SmallPrimary}" Command="{Binding AddCameraUserCommand}" HorizontalAlignment="Left" />
-                                <TextBlock Text="Selected user" Style="{StaticResource H2}" Margin="0,18,0,6" />
+                                <TextBlock Text="Selected user" Style="{StaticResource H2}" Margin="0,12,0,4" />
                                 <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8"
                                            Text="Uses the password typed above. Apps and recorders using that login must be updated too." />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="Set password" Style="{StaticResource Small}" Command="{Binding SetCameraUserPasswordCommand}" Margin="0,0,8,0" />
-                                    <Button Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteCameraUserCommand}" Foreground="{StaticResource DangerBrush}" />
+                                    <Button v:Ui.Icon="{StaticResource I.Key}" Content="Set password" Style="{StaticResource Small}" Command="{Binding SetCameraUserPasswordCommand}" Margin="0,0,6,0" />
+                                    <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteCameraUserCommand}" Foreground="{StaticResource DangerBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -573,11 +573,11 @@
                 <!-- ===== Backup & firmware ===== -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Maintenance}">
                     <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Back up configuration" Style="{StaticResource SmallPrimary}" Command="{Binding BackupConfigCommand}" Margin="0,0,8,0" />
-                                    <Button Content="Reboot" Style="{StaticResource Small}" Command="{Binding RebootCommand}" Foreground="{StaticResource DangerBrush}" />
+                                    <Button v:Ui.Icon="{StaticResource I.Download}" Content="Back up configuration" Style="{StaticResource SmallPrimary}" Command="{Binding BackupConfigCommand}" Margin="0,0,6,0" />
+                                    <Button v:Ui.Icon="{StaticResource I.Power}" Content="Reboot" Style="{StaticResource Small}" Command="{Binding RebootCommand}" Foreground="{StaticResource DangerBrush}" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="Configuration" Style="{StaticResource H2}" Margin="0,0,0,4" />
@@ -590,14 +590,14 @@
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <TextBlock Text="Firmware upgrade" Style="{StaticResource H2}" />
-                                <TextBlock Text="{Binding FirmwareNote}" Foreground="#F5C46B" TextWrapping="Wrap" Margin="0,0,0,10"
+                                <TextBlock Text="{Binding FirmwareNote}" Foreground="#F5C46B" TextWrapping="Wrap" Margin="0,0,0,7"
                                            Visibility="{Binding FirmwareNote, Converter={StaticResource IfAny}}" />
-                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10">
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,7">
                                     Netrix checks the file against this device, backs up the configuration automatically, then uploads.
                                     Firmware for <Run Text="{Binding Info.Model, Mode=OneWay}" FontWeight="SemiBold" /> must come from the maker's download page for this exact model and region.
                                 </TextBlock>
-                                <DockPanel Margin="0,0,0,10">
-                                    <Button DockPanel.Dock="Left" Content="Choose firmware file…" Style="{StaticResource Small}" Command="{Binding ChooseFirmwareCommand}" Margin="0,0,10,0" />
+                                <DockPanel Margin="0,0,0,7">
+                                    <Button DockPanel.Dock="Left" Content="Choose firmware file…" Style="{StaticResource Small}" Command="{Binding ChooseFirmwareCommand}" Margin="0,0,6,0" />
                                     <TextBlock Text="{Binding FirmwarePath}" Style="{StaticResource Mono}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding FirmwarePath}" />
                                 </DockPanel>
                                 <ItemsControl ItemsSource="{Binding FirmwareErrors}">
@@ -614,16 +614,16 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <StackPanel Visibility="{Binding FirmwareChecked, Converter={StaticResource Visible}}" Margin="0,10,0,0">
+                                <StackPanel Visibility="{Binding FirmwareChecked, Converter={StaticResource Visible}}" Margin="0,7,0,0">
                                     <TextBlock Style="{StaticResource FieldLabel}">
                                         To confirm, type the model <Run Text="{Binding ConfirmWord, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
                                     </TextBlock>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Upgrade firmware" Style="{StaticResource PrimaryButton}" Command="{Binding StartUpgradeCommand}" Margin="10,0,0,0" />
+                                        <Button DockPanel.Dock="Right" Content="Upgrade firmware" Style="{StaticResource PrimaryButton}" Command="{Binding StartUpgradeCommand}" Margin="6,0,0,0" />
                                         <TextBox Text="{Binding FirmwareConfirm, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Confirm model" />
                                     </DockPanel>
                                 </StackPanel>
-                                <StackPanel Visibility="{Binding UpgradeText, Converter={StaticResource IfAny}}" Margin="0,12,0,0">
+                                <StackPanel Visibility="{Binding UpgradeText, Converter={StaticResource IfAny}}" Margin="0,8,0,0">
                                     <ProgressBar Value="{Binding UpgradePercent}" Maximum="100" />
                                     <TextBlock Text="{Binding UpgradeText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -635,14 +635,14 @@
                 <!-- ===== Batch ===== -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Batch}">
                     <StackPanel>
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="Change several devices at once" Style="{StaticResource H2}" />
                                 <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13"
                                            Text="Tick devices in the list. Netrix logs in to each with the username and password above, one at a time, and stops at the first wrong password so the others don't get locked." />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,8">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Sync time on ticked devices" Style="{StaticResource SmallPrimary}" Command="{Binding BatchSyncTimeCommand}" VerticalAlignment="Center" />
                                 <StackPanel>
@@ -654,22 +654,22 @@
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <TextBlock Text="IP addresses in sequence" Style="{StaticResource H2}" />
-                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,7"
                                            Text="Ticked devices get consecutive IPs in list order; IPs that already answer are skipped. This works on devices that already have different IPs. Several new cameras on the same factory IP can't be told apart this way; change those one at a time for now (changing IPs by MAC address is planned)." />
                                 <WrapPanel>
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="First IP" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding BatchStartIp, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="First IP" />
                                     </StackPanel>
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="Subnet mask" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding BatchMask, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Batch subnet mask" />
                                     </StackPanel>
-                                    <StackPanel Width="160" Margin="0,0,10,0">
+                                    <StackPanel Width="160" Margin="0,0,6,0">
                                         <TextBlock Text="Gateway" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding BatchGateway, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Batch gateway" />
                                     </StackPanel>
-                                    <Button Content="Change IPs" Style="{StaticResource SmallPrimary}" Command="{Binding BatchChangeIpCommand}" VerticalAlignment="Bottom" />
+                                    <Button v:Ui.Icon="{StaticResource I.Bolt}" Content="Change IPs" Style="{StaticResource SmallPrimary}" Command="{Binding BatchChangeIpCommand}" VerticalAlignment="Bottom" />
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

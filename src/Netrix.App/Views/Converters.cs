@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 
 namespace Netrix.App.Views;
 
@@ -81,4 +82,50 @@ public sealed class EqualsConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+/// <summary>
+/// Draws a ping history (list of ms, null = no reply) as a 100×20 sparkline.
+/// ConverterParameter "line" gives the latency line, "miss" gives a bar for each missed reply.
+/// </summary>
+public sealed class Sparkline : IValueConverter
+{
+    private const double W = 100, H = 20;
+
+    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not IReadOnlyList<int?> history || history.Count == 0) return Geometry.Empty;
+        var step = W / Math.Max(1, Netrix.Discovery.Monitoring.MonitoredHost.HistoryLength - 1);
+        var x0 = W - (history.Count - 1) * step;
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            if (parameter as string == "miss")
+            {
+                for (var i = 0; i < history.Count; i++)
+                {
+                    if (history[i] is not null) continue;
+                    var x = x0 + i * step;
+                    ctx.BeginFigure(new Point(x, 2), false, false);
+                    ctx.LineTo(new Point(x, H), true, false);
+                }
+            }
+            else
+            {
+                var max = Math.Max(20, history.Max(v => v ?? 0));
+                var open = false;
+                for (var i = 0; i < history.Count; i++)
+                {
+                    if (history[i] is not { } ms) { open = false; continue; }
+                    var p = new Point(x0 + i * step, H - 1 - (H - 3) * Math.Min(ms, max) / max);
+                    if (!open) { ctx.BeginFigure(p, false, false); open = true; }
+                    else ctx.LineTo(p, true, true);
+                }
+            }
+        }
+        g.Freeze();
+        return g;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }

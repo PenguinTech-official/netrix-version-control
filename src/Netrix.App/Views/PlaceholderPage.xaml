@@ -8,16 +8,16 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,24" MaxWidth="900" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitle}" Margin="0,4,0,20" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitle}" Margin="0,2,0,12" />
 
             <Border Style="{StaticResource Panel}">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <Border Background="#16324A" CornerRadius="999" Padding="10,3">
                             <TextBlock Text="{Binding Phase}" Foreground="#CDEBFF" FontSize="12" FontWeight="SemiBold" />
                         </Border>
                         <TextBlock Text="Planned for this module" Foreground="{StaticResource TextMutedBrush}"
-                                   FontSize="13" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                   FontSize="13" VerticalAlignment="Center" Margin="6,0,0,0" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding Planned}">
                         <ItemsControl.ItemTemplate>

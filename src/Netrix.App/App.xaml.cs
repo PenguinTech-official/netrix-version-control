@@ -51,6 +51,7 @@ public partial class App : Application
                 services.AddSingleton<OuiService>();
                 services.AddSingleton(_ => new TempIpManager(Path.Combine(AppPaths.DataDirectory, "temp-ips.json")));
                 services.AddSingleton<ScannerViewModel>();
+                services.AddSingleton<MonitorViewModel>();
                 services.AddSingleton<SitesViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<ViewModels.Tools.ToolsViewModel>();

@@ -13,22 +13,22 @@
         <v:NullToCollapsed x:Key="IfNone" Invert="True" />
         <v:DeviceKindLabel x:Key="KindLabel" />
         <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Margin" Value="8,0,0,0" />
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,24,28,20">
+    <Grid Margin="18,12,18,12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="300" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Site list -->
-        <DockPanel Grid.Column="0" Margin="0,0,20,0">
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <Button DockPanel.Dock="Right" Content="New site" Style="{StaticResource PrimaryButton}" Command="{Binding NewSiteCommand}" MinHeight="36" Padding="14,0" />
+        <DockPanel Grid.Column="0" Margin="0,0,12,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="New site" Style="{StaticResource PrimaryButton}" Command="{Binding NewSiteCommand}" MinHeight="30" Padding="14,0" />
                 <TextBlock Text="Sites" Style="{StaticResource PageTitle}" />
             </DockPanel>
             <TextBlock DockPanel.Dock="Top" Text="No sites yet. Create one for each customer location." Style="{StaticResource SubText}" TextWrapping="Wrap"
@@ -43,7 +43,7 @@
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border x:Name="Bd" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="12" Padding="14" Margin="0,0,0,10">
+                                            CornerRadius="12" Padding="11" Margin="0,0,0,7">
                                         <ContentPresenter />
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -79,26 +79,26 @@
                            Visibility="{Binding HasSite, Converter={StaticResource Hidden}}" />
 
                 <StackPanel Visibility="{Binding HasSite, Converter={StaticResource Visible}}">
-                    <DockPanel Margin="0,0,0,12">
+                    <DockPanel Margin="0,0,0,8">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="Set as active site" Style="{StaticResource SmallButton}" Command="{Binding MakeActiveCommand}" />
-                            <Button Content="Delete site" Style="{StaticResource SmallButton}" Command="{Binding DeleteSiteCommand}" Foreground="{StaticResource DangerBrush}" />
-                            <Button Content="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSiteCommand}" Margin="8,0,0,0" MinHeight="34" Padding="18,0" />
+                            <Button v:Ui.Icon="{StaticResource I.Check}" Content="Set as active site" Style="{StaticResource SmallButton}" Command="{Binding MakeActiveCommand}" />
+                            <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete site" Style="{StaticResource SmallButton}" Command="{Binding DeleteSiteCommand}" Foreground="{StaticResource DangerBrush}" />
+                            <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSiteCommand}" Margin="6,0,0,0" MinHeight="30" Padding="13,0" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}" FontSize="22" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}" FontSize="16" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
 
-                    <Border Background="#10202E" BorderBrush="#1F4260" BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,12"
+                    <Border Background="#10202E" BorderBrush="#1F4260" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,8"
                             Visibility="{Binding Message, Converter={StaticResource IfAny}}">
                         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" Foreground="#CDEBFF" />
                     </Border>
 
                     <!-- Details -->
-                    <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -106,19 +106,19 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,8">
                                 <TextBlock Text="Site name" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Site name" />
                             </StackPanel>
-                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
                                 <TextBlock Text="Client" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding ClientName}" AutomationProperties.Name="Client" />
                             </StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,8">
                                 <TextBlock Text="Address" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding Address}" AutomationProperties.Name="Address" />
                             </StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
                                 <TextBlock Text="Contact" Style="{StaticResource FieldLabel}" />
                                 <TextBox Text="{Binding Contact}" AutomationProperties.Name="Contact" />
                             </StackPanel>
@@ -135,35 +135,35 @@
                     </Border>
 
                     <!-- Passwords -->
-                    <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,10">
                         <StackPanel>
-                            <DockPanel Margin="0,0,0,12">
+                            <DockPanel Margin="0,0,0,8">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsVaultUnlocked, Converter={StaticResource Visible}}">
-                                    <Button Content="Back up all…" Style="{StaticResource SmallButton}" Command="{Binding BackupVaultCommand}" Margin="0,0,8,0"
+                                    <Button v:Ui.Icon="{StaticResource I.Download}" Content="Back up all…" Style="{StaticResource SmallButton}" Command="{Binding BackupVaultCommand}" Margin="0,0,6,0"
                                             ToolTip="Save every site, device and password to one encrypted file" />
-                                    <Button Content="Restore…" Style="{StaticResource SmallButton}" Command="{Binding RestoreVaultCommand}" Margin="0,0,8,0"
+                                    <Button v:Ui.Icon="{StaticResource I.Upload}" Content="Restore…" Style="{StaticResource SmallButton}" Command="{Binding RestoreVaultCommand}" Margin="0,0,6,0"
                                             ToolTip="Add sites and passwords from a Netrix backup file" />
-                                    <Button Content="Lock vault" Style="{StaticResource SmallButton}" Command="{Binding LockVaultCommand}" />
-                                    <Button Content="Add password" Style="{StaticResource PrimaryButton}" Command="{Binding AddCredentialCommand}" Margin="8,0,0,0" MinHeight="34" Padding="14,0" />
+                                    <Button v:Ui.Icon="{StaticResource I.Lock}" Content="Lock vault" Style="{StaticResource SmallButton}" Command="{Binding LockVaultCommand}" />
+                                    <Button Content="Add password" Style="{StaticResource PrimaryButton}" Command="{Binding AddCredentialCommand}" Margin="6,0,0,0" MinHeight="30" Padding="14,0" />
                                 </StackPanel>
-                                <TextBlock Text="Device &amp; app passwords" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="Device &amp; app passwords" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </DockPanel>
 
                             <!-- Not set up -->
                             <StackPanel Visibility="{Binding IsVaultNotSetUp, Converter={StaticResource Visible}}" MaxWidth="520" HorizontalAlignment="Left">
-                                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"
+                                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,7"
                                            Text="Create a master password to start saving passwords. Every saved password is encrypted with it (AES-256). There's no way to recover it if you forget it." />
                                 <TextBlock Text="Master password (8+ characters)" Style="{StaticResource FieldLabel}" />
-                                <PasswordBox x:Name="NewMaster" Margin="0,0,0,10" AutomationProperties.Name="New master password" />
+                                <PasswordBox x:Name="NewMaster" Margin="0,0,0,7" AutomationProperties.Name="New master password" />
                                 <TextBlock Text="Type it again" Style="{StaticResource FieldLabel}" />
-                                <PasswordBox x:Name="NewMasterConfirm" Margin="0,0,0,12" AutomationProperties.Name="Confirm master password" />
-                                <Button Content="Create vault" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="CreateVault_Click"
+                                <PasswordBox x:Name="NewMasterConfirm" Margin="0,0,0,8" AutomationProperties.Name="Confirm master password" />
+                                <Button v:Ui.Icon="{StaticResource I.Key}" Content="Create vault" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="CreateVault_Click"
                                         IsEnabled="{Binding IsBusy, Converter={x:Static v:Not.Instance}}" />
                             </StackPanel>
 
                             <!-- Locked -->
                             <DockPanel Visibility="{Binding IsVaultLocked, Converter={StaticResource Visible}}" MaxWidth="520" HorizontalAlignment="Left">
-                                <Button DockPanel.Dock="Right" Content="Unlock" Style="{StaticResource PrimaryButton}" Click="Unlock_Click" Margin="8,0,0,0"
+                                <Button DockPanel.Dock="Right" Content="Unlock" Style="{StaticResource PrimaryButton}" Click="Unlock_Click" Margin="6,0,0,0"
                                         IsDefault="{Binding IsVaultLocked}" IsEnabled="{Binding IsBusy, Converter={x:Static v:Not.Instance}}" />
                                 <StackPanel>
                                     <TextBlock Text="The vault is locked. Enter your master password." Style="{StaticResource FieldLabel}" />
@@ -173,13 +173,13 @@
 
                             <!-- Edit form -->
                             <Border Visibility="{Binding IsEditingCredential, Converter={StaticResource Visible}}" Background="#0F1720" BorderBrush="#33506A"
-                                    BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,12">
+                                    BorderThickness="1" CornerRadius="10" Padding="11" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding CredentialFormTitle}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                    <TextBlock Text="{Binding CredentialFormTitle}" FontWeight="SemiBold" Margin="0,0,0,7" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2*" />
-                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="10" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
@@ -187,19 +187,19 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,7">
                                             <TextBlock Text="Device or app (e.g. Hikvision NVR, Hik-Connect, eSSL X990)" Style="{StaticResource FieldLabel}" />
                                             <TextBox Text="{Binding CredTitle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Password name" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,7">
                                             <TextBlock Text="Type" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding KindChoices}" SelectedItem="{Binding CredKind}" DisplayMemberPath="Label" AutomationProperties.Name="Type" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,7">
                                             <TextBlock Text="Username" Style="{StaticResource FieldLabel}" />
                                             <TextBox Text="{Binding CredUsername}" AutomationProperties.Name="Username" />
                                         </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,7">
                                             <TextBlock Text="{Binding PasswordHint}" Style="{StaticResource FieldLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding PasswordHint}" />
                                             <PasswordBox x:Name="CredPassword" AutomationProperties.Name="Password" />
                                         </StackPanel>
@@ -212,9 +212,9 @@
                                             <TextBox Text="{Binding CredNotes}" AutomationProperties.Name="Password notes" />
                                         </StackPanel>
                                     </Grid>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                         <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCredentialCommand}" Click="CancelCredential_Click" />
-                                        <Button Content="Save password" Style="{StaticResource PrimaryButton}" Click="SaveCredential_Click" Margin="8,0,0,0" />
+                                        <Button v:Ui.Icon="{StaticResource I.Save}" Content="Save password" Style="{StaticResource PrimaryButton}" Click="SaveCredential_Click" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -250,13 +250,13 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="Copy" Style="{StaticResource LinkButton}" Margin="0,0,10,0"
+                                                    <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
                                                             Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button Content="Show" Style="{StaticResource LinkButton}" Margin="0,0,10,0"
+                                                    <Button Content="Show" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
                                                             Command="{Binding DataContext.ToggleRevealCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button Content="Edit" Style="{StaticResource LinkButton}" Margin="0,0,10,0"
+                                                    <Button v:Ui.Icon="{StaticResource I.Edit}" Content="Edit" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
                                                             Command="{Binding DataContext.EditCredentialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button Content="Delete" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
+                                                    <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
                                                             Command="{Binding DataContext.DeleteCredentialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                                 </StackPanel>
                                             </DataTemplate>
@@ -264,7 +264,7 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Margin="0,12,0,0" Style="{StaticResource SubText}" TextWrapping="Wrap"
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource SubText}" TextWrapping="Wrap"
                                        Text="Coming later: use Bitwarden or KeePass as the password store." />
                         </StackPanel>
                     </Border>
@@ -272,18 +272,18 @@
                     <!-- Devices -->
                     <Border Style="{StaticResource Panel}" Padding="0">
                         <StackPanel>
-                            <TextBlock Text="Devices saved from scans" FontSize="15" FontWeight="SemiBold" Margin="16,14,16,10" />
+                            <TextBlock Text="Devices saved from scans" FontSize="14" FontWeight="SemiBold" Margin="12,10,12,8" />
                             <TextBlock Text="None yet. Run a scan with this as the active site and press &quot;Save to site&quot;." Style="{StaticResource SubText}"
-                                       Margin="16,0,16,14" TextWrapping="Wrap" Visibility="{Binding Devices.Count, Converter={StaticResource IfNone}}" />
+                                       Margin="12,0,12,10" TextWrapping="Wrap" Visibility="{Binding Devices.Count, Converter={StaticResource IfNone}}" />
                             <DataGrid ItemsSource="{Binding Devices}" Visibility="{Binding Devices.Count, Converter={StaticResource IfAny}}"
                                       AutomationProperties.Name="Saved devices" MaxHeight="420">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="IP" Width="140">
+                                    <DataGridTemplateColumn Header="IP" Width="112">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate><TextBlock Text="{Binding IpAddress}" Style="{StaticResource Mono}" /></DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="MAC" Width="160">
+                                    <DataGridTemplateColumn Header="MAC" Width="132">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate><TextBlock Text="{Binding MacAddress}" Style="{StaticResource Mono}" /></DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -299,7 +299,7 @@
                                     <DataGridTemplateColumn Header="" Width="80">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Button Content="Remove" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
+                                                <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Remove" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
                                                         Command="{Binding DataContext.DeleteDeviceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

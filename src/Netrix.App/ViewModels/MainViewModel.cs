@@ -12,8 +12,9 @@ public partial class MainViewModel : ObservableObject
     private readonly Cameras.CamerasViewModel _cameras;
     private readonly Biometrics.BiometricsViewModel _biometrics;
     private readonly Alarm.AlarmViewModel _alarm;
+    private readonly MonitorViewModel _monitor;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor)
     {
         App = app;
         _scanner = scanner;
@@ -23,8 +24,15 @@ public partial class MainViewModel : ObservableObject
         _cameras = cameras;
         _biometrics = biometrics;
         _alarm = alarm;
+        _monitor = monitor;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
+        var monitorNav = NavItems.First(n => n.Page == _monitor);
+        _monitor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MonitorViewModel.OfflineCount))
+                monitorNav.Badge = _monitor.OfflineCount > 0 ? _monitor.OfflineCount.ToString() : null;
+        };
     }
 
     public AppState App { get; }
@@ -45,6 +53,7 @@ public partial class MainViewModel : ObservableObject
     private List<NavItem> BuildNavigation() =>
     [
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
+        new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
@@ -60,6 +69,7 @@ public partial class MainViewModel : ObservableObject
 internal static class Icons
 {
     public const string Scanner = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,12 L17,7 M7.5,12 A4.5,4.5 0 0 0 16.5,12";
+    public const string Pulse = "M3,12 H7 L10,5 L14,19 L17,12 H21";
     public const string Adapter = "M4,6 H20 V14 H4 Z M8,18 H16 M12,14 V18";
     public const string Camera = "M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14";
     public const string Biometric = "M12,11 V14 M8,9 A4,4 0 0 1 16,9 V13 M5,10 A7,7 0 0 1 19,10 V13 M9,13 V15 A3,3 0 0 0 15,15";

@@ -93,6 +93,16 @@ Signals combined into a confidence score:
 - **SDK:** the ZKTeco SDK now ships beside Netrix.exe (copied in at build time from this PC's verified copy), and Netrix registers it automatically on a PC where it is missing.
 - Tested against simulated panels and devices only.
 
+**UI refresh and Network monitor (2026-12-20):**
+- **Compact theme:** 30 px controls, tighter spacing, icons on buttons, one solid accent colour, fixed-width numbers in tables. It follows the baseline-ui rules from the UI Skills catalogue.
+- **Loading animations:** a ring spinner inside busy buttons, a radar sweep while scanning or monitoring, a sweeping progress bar, and pulsing online dots. Pages fade in when you switch.
+- **Network monitor:**
+  - Live bulk ping of IPs, ranges, /22–/32 blocks, scan results or a site's saved devices.
+  - A device counts as offline after N misses in a row. It's flagged when it comes back, gets slow, or a different MAC answers at its IP.
+  - It's found again after an IP change by sweeping its /24 for its MAC.
+  - Shows a 60-ping sparkline, loss, drops and an event feed, with Excel export.
+  - The sidebar shows the offline count. The device list is kept between runs.
+
 ## 7. Extra recommendations
 
 1. **NIC IP profile switcher** — save "Hikvision default", "Dahua default", "Site X" profiles; one click to change your laptop IP. Saves a lot of time on site.
