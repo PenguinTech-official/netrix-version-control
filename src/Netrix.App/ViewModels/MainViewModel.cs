@@ -10,8 +10,9 @@ public partial class MainViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly Tools.ToolsViewModel _tools;
     private readonly Cameras.CamerasViewModel _cameras;
+    private readonly Biometrics.BiometricsViewModel _biometrics;
 
-    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras)
+    public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics)
     {
         App = app;
         _scanner = scanner;
@@ -19,6 +20,7 @@ public partial class MainViewModel : ObservableObject
         _settings = settings;
         _tools = tools;
         _cameras = cameras;
+        _biometrics = biometrics;
         NavItems = BuildNavigation();
         _selectedItem = NavItems[0];
     }
@@ -44,11 +46,7 @@ public partial class MainViewModel : ObservableObject
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
 
         new("DEVICES", "Cameras & NVR", Icons.Camera, _cameras),
-        new("DEVICES", "Biometrics", Icons.Biometric, new PageViewModel(
-            "Biometrics",
-            "Manage users and admins on eSSL and ZKTeco devices.",
-            "Phase 3",
-            ["Add / edit / delete users and admins", "Card, password, remote fingerprint and face enrolment", "Copy users between devices", "Download attendance logs, sync time", "Backup / restore, clear admin"])),
+        new("DEVICES", "Biometrics", Icons.Biometric, _biometrics),
         new("DEVICES", "Firewalls", Icons.Shield, new PageViewModel(
             "Firewalls",
             "Sophos and Fortinet identification and config backup.",

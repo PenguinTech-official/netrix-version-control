@@ -378,16 +378,27 @@ public partial class ScannerViewModel : ObservableObject
     {
         var dialog = new SaveFileDialog
         {
-            Filter = "CSV file (*.csv)|*.csv",
-            FileName = $"netrix-scan-{DateTime.Now:yyyyMMdd-HHmm}.csv",
+            Filter = "Excel workbook (*.xlsx)|*.xlsx|CSV file (*.csv)|*.csv",
+            FileName = $"netrix-scan-{DateTime.Now:yyyyMMdd-HHmm}.xlsx",
         };
         if (dialog.ShowDialog() != true) return;
 
-        var sb = new StringBuilder("IP,MAC,MAC vendor,Brand,Model,Type,Serial,Firmware,Open ports,Found via,Notes\r\n");
-        foreach (var r in Devices.OrderBy(r => r.IpSort))
-            sb.AppendJoin(',', new[] { r.Ip, r.Device.Mac, r.MacVendor, r.Device.Brand, r.Device.Model, r.KindText, r.Device.SerialNumber, r.Firmware, r.Ports, r.FoundVia, r.Notes }
-                .Select(Csv)).Append("\r\n");
-        File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
+        string[] headers = ["IP", "MAC", "MAC vendor", "Brand", "Model", "Type", "Serial", "Firmware", "Open ports", "Found via", "Notes"];
+        var rows = Devices.OrderBy(r => r.IpSort)
+            .Select(r => new[] { r.Ip, r.Device.Mac, r.MacVendor, r.Device.Brand, r.Device.Model, r.KindText, r.Device.SerialNumber, r.Firmware, r.Ports, r.FoundVia, r.Notes })
+            .ToList();
+        if (dialog.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            var sb = new StringBuilder(string.Join(',', headers)).Append("\r\n");
+            foreach (var r in rows) sb.AppendJoin(',', r.Select(Csv)).Append("\r\n");
+            File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
+        }
+        else
+        {
+            var site = _app.ActiveSite?.Name;
+            Netrix.Core.Export.XlsxWriter.Write(dialog.FileName,
+                new Netrix.Core.Export.XlsxSheet(site is null ? "Scan" : $"Scan - {site}", headers, rows));
+        }
         StatusText = $"Exported {Devices.Count} devices to {dialog.FileName}";
     }
 

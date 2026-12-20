@@ -5,6 +5,9 @@
     <ProjectReference Include="..\Netrix.Data\Netrix.Data.csproj" />
     <ProjectReference Include="..\Netrix.Discovery\Netrix.Discovery.csproj" />
     <ProjectReference Include="..\Netrix.Devices\Netrix.Devices.csproj" />
+    <!-- 32-bit zkemkeeper host: built first, copied to zkhelper\ (not referenced as an assembly). -->
+    <ProjectReference Include="..\Netrix.ZkHelper\Netrix.ZkHelper.csproj" ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained;PlatformTarget" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,5 +37,19 @@
   <ItemGroup>
     <Content Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="CopyZkHelper" AfterTargets="Build">
+    <ItemGroup>
+      <ZkHelperFiles Include="..\..\artifacts\zkhelper\$(Configuration)\**\*" Exclude="..\..\artifacts\zkhelper\$(Configuration)\**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZkHelperFiles)" DestinationFiles="@(ZkHelperFiles->'$(OutDir)zkhelper\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishZkHelper" AfterTargets="Publish">
+    <ItemGroup>
+      <ZkHelperPublish Include="$(OutDir)zkhelper\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZkHelperPublish)" DestinationFiles="@(ZkHelperPublish->'$(PublishDir)zkhelper\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

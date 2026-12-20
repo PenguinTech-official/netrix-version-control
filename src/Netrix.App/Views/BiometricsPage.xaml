@@ -1,0 +1,422 @@
+<UserControl x:Class="Netrix.App.Views.BiometricsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:b="clr-namespace:Netrix.App.ViewModels.Biometrics"
+             xmlns:c="clr-namespace:Netrix.App.ViewModels.Cameras"
+             xmlns:v="clr-namespace:Netrix.App.Views"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance b:BiometricsViewModel}">
+    <UserControl.Resources>
+        <v:BoolToVisibility x:Key="Visible" />
+        <v:BoolToVisibility x:Key="Hidden" Invert="True" />
+        <v:NullToCollapsed x:Key="IfAny" />
+        <v:EqualsToVisible x:Key="IsSection" />
+
+        <Style x:Key="H2" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style x:Key="SmallPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+        </Style>
+        <Style x:Key="Key" TargetType="TextBlock" BasedOn="{StaticResource SubText}">
+            <Setter Property="Margin" Value="0,0,16,6" />
+        </Style>
+        <Style x:Key="Val" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Tab" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="14,7" Margin="0,0,8,0">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="28,24,28,20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Device list ================= -->
+        <DockPanel Grid.Column="0" Margin="0,0,20,0">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource Small}" Command="{Binding RefreshTargetsCommand}" />
+                <TextBlock Text="Biometrics" Style="{StaticResource PageTitle}" FontSize="24" />
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Content="Add" Style="{StaticResource Small}" Command="{Binding AddDeviceCommand}" Margin="8,0,0,0" />
+                <TextBox Text="{Binding AddHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                         ToolTip="Type an IP to add a device that isn't in the list" AutomationProperties.Name="Add device by IP" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Visibility="{Binding HasTargets, Converter={StaticResource Hidden}}"
+                       Text="No eSSL / ZKTeco devices yet. Run a scan (they answer on port 4370), choose a site with saved devices, or type an IP above." />
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Text="Tick devices to copy users to them (Copy &amp; backup tab)." />
+            <ListBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Biometric devices">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                            CornerRadius="10" Padding="10,9" Margin="0,0,0,8">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#1A2430" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#33506A" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type c:CameraTarget}">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,2,10,0"
+                                      AutomationProperties.Name="Select to copy to" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="St" Text="{Binding Status}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}" Visibility="{Binding Status, Converter={StaticResource IfAny}}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding StatusOk}" Value="True">
+                                <Setter TargetName="St" Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusOk}" Value="False">
+                                <Setter TargetName="St" Property="Foreground" Value="#FF9C9C" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- ================= Right side ================= -->
+        <DockPanel Grid.Column="1">
+            <!-- SDK missing -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12" BorderBrush="#7A5A1E"
+                    Visibility="{Binding SdkMissing, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Install ZKTeco SDK" Style="{StaticResource SmallPrimary}" Command="{Binding InstallSdkCommand}" Margin="0,0,8,0" />
+                        <Button Content="Use SDK from folder…" Style="{StaticResource Small}" Command="{Binding InstallSdkFromFolderCommand}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{Binding Sdk.Summary}" Style="{StaticResource H2}" Margin="0,0,0,4" />
+                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="12.5"
+                                   Text="Netrix uses ZKTeco's standalone SDK for eSSL / ZKTeco devices. Install downloads ZKTeco's official 32-bit SDK from ZKTeco's GitHub, checks every file, and registers it (about 1 MB). Or choose a newer SDK folder from your dealer." />
+                        <TextBlock Text="{Binding SdkProgress}" Margin="0,6,0,0" Visibility="{Binding SdkProgress, Converter={StaticResource IfAny}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Connection bar -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Width="170" Margin="0,0,10,8">
+                            <TextBlock Text="IP address" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Device IP" />
+                        </StackPanel>
+                        <StackPanel Width="80" Margin="0,0,10,8">
+                            <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Port}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Port" />
+                        </StackPanel>
+                        <StackPanel Width="230" Margin="0,0,10,8">
+                            <TextBlock Text="Comm Key" Style="{StaticResource FieldLabel}" />
+                            <ComboBox ItemsSource="{Binding CredentialChoices}" SelectedItem="{Binding SelectedCredential}" AutomationProperties.Name="Saved Comm Key" />
+                        </StackPanel>
+                        <StackPanel Width="110" Margin="0,0,10,8" Visibility="{Binding IsTypingCommKey, Converter={StaticResource Visible}}">
+                            <TextBlock Text="Key (blank = 0)" Style="{StaticResource FieldLabel}" />
+                            <PasswordBox x:Name="CommKeyBox" PasswordChanged="CommKeyBox_PasswordChanged" AutomationProperties.Name="Comm Key" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                            <Button Content="Connect" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" MinHeight="36" Padding="18,0" IsDefault="True" />
+                            <Button Content="Disconnect" Style="{StaticResource SecondaryButton}" Command="{Binding DisconnectCommand}" Margin="8,0,0,0"
+                                    Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Sdk.Summary}" Style="{StaticResource SubText}" FontSize="11.5" Margin="0,0,0,4"
+                               Visibility="{Binding Sdk.Installed, Converter={StaticResource Visible}}" />
+                    <ProgressBar IsIndeterminate="{Binding IsBusy}" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}" Margin="0,2,0,6" />
+                    <Border Padding="12,8" CornerRadius="10" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource IfAny}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#10202E" />
+                                <Setter Property="BorderBrush" Value="#1F4260" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                                        <Setter Property="Background" Value="#2A1414" />
+                                        <Setter Property="BorderBrush" Value="#5A2424" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Sections}" SelectedValuePath="Section" SelectedValue="{Binding Section}"
+                     DisplayMemberPath="Label" ItemContainerStyle="{StaticResource Tab}" Background="Transparent" BorderThickness="0"
+                     Margin="0,0,0,12" AutomationProperties.Name="Sections">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+            </ListBox>
+
+            <Grid>
+                <Border Style="{StaticResource Panel}" VerticalAlignment="Top" Visibility="{Binding IsConnected, Converter={StaticResource Hidden}}">
+                    <StackPanel>
+                        <TextBlock Text="Not connected" Style="{StaticResource H2}" />
+                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13"
+                                   Text="Choose a device on the left and press Connect. Most devices use port 4370 and Comm Key 0. Close eTimeTrackLite or other software that is connected to the same device first; ZKTeco devices accept one connection at a time." />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Overview ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Overview}">
+                    <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}" VerticalAlignment="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Panel}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Info.Model}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Info.Brand}" Style="{StaticResource SubText}" Margin="0,0,0,10" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Serial" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Info.SerialNumber}" Style="{StaticResource Mono}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="1" Text="MAC" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Info.MacAddress}" Style="{StaticResource Mono}" Margin="0,0,0,6" />
+                                    <TextBlock Grid.Row="2" Text="Firmware" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Info.Firmware}" Style="{StaticResource Val}" />
+                                    <TextBlock Grid.Row="3" Text="Platform" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Info.Platform}" Style="{StaticResource Val}" />
+                                    <TextBlock Grid.Row="4" Text="Formats" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding FormatText}" Style="{StaticResource Val}" />
+                                    <TextBlock Grid.Row="5" Text="Clock" Style="{StaticResource Key}" />
+                                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding DeviceTimeText}" Style="{StaticResource Val}" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="Sync time to this PC" Style="{StaticResource SmallPrimary}" Command="{Binding SyncTimeCommand}" Margin="0,0,8,0" />
+                                    <Button Content="Restart" Style="{StaticResource Small}" Command="{Binding RestartCommand}" Foreground="{StaticResource DangerBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="Stored on the device" Style="{StaticResource H2}" />
+                                <TextBlock Text="{Binding CountsText}" LineHeight="24" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- ===== Users ===== -->
+                <Grid Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Users}">
+                    <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="270" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Reload" Style="{StaticResource Small}" Command="{Binding LoadUsersCommand}" Margin="8,0,0,0" />
+                                <TextBox Text="{Binding UserFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search users"
+                                         ToolTip="Search by ID, name or card" />
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding UsersSummary}" Style="{StaticResource SubText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}" AutomationProperties.Name="Users">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ID" Width="64" Binding="{Binding Id}" />
+                                    <DataGridTextColumn Header="NAME" Width="2*" MinWidth="120" Binding="{Binding Name}" />
+                                    <DataGridTemplateColumn Header="ROLE" Width="95" SortMemberPath="Role">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock x:Name="R" Text="{Binding Role}" />
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAdmin}" Value="True">
+                                                        <Setter TargetName="R" Property="Foreground" Value="#F5C46B" />
+                                                        <Setter TargetName="R" Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="CARD" Width="*" MinWidth="90" Binding="{Binding Card}" />
+                                    <DataGridTextColumn Header="NOTES" Width="*" MinWidth="80" Binding="{Binding Notes}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <Button DockPanel.Dock="Right" Content="New" Style="{StaticResource Small}" Command="{Binding NewUserCommand}" />
+                                            <TextBlock Text="User" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock Text="User ID" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding EditId, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" Margin="0,0,0,8" AutomationProperties.Name="User ID" />
+                                        <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" AutomationProperties.Name="Name" />
+                                        <TextBlock Text="Role" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox ItemsSource="{Binding Privileges}" SelectedItem="{Binding EditPrivilege}" Margin="0,0,0,8" AutomationProperties.Name="Role" />
+                                        <TextBlock Text="Card number" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding EditCard, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" Margin="0,0,0,8" AutomationProperties.Name="Card number" />
+                                        <TextBlock Text="Password (digits)" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding EditPassword, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" Margin="0,0,0,8" AutomationProperties.Name="User password" />
+                                        <CheckBox Content="Enabled" IsChecked="{Binding EditEnabled}" Style="{StaticResource ChipCheckBox}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Save to device" Style="{StaticResource SmallPrimary}" Command="{Binding SaveUserCommand}" Margin="0,0,8,0" />
+                                            <Button Content="Delete" Style="{StaticResource Small}" Command="{Binding DeleteUserCommand}" Foreground="{StaticResource DangerBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Enrol fingerprint" Style="{StaticResource H2}" />
+                                        <TextBlock Text="For the selected user. The person scans at the device." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                        <ComboBox ItemsSource="{Binding Fingers}" SelectedIndex="{Binding EnrollFinger}" Margin="0,0,0,8" AutomationProperties.Name="Finger" />
+                                        <Button Content="Start enrolment" Style="{StaticResource Small}" Command="{Binding EnrollFingerCommand}" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Panel}">
+                                    <StackPanel>
+                                        <TextBlock Text="Lost admin" Style="{StaticResource H2}" />
+                                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                                   Text="Removes admin rights from everyone so you can get into the menu, then make a new admin above." />
+                                        <Button Content="Remove all admin rights" Style="{StaticResource Small}" Command="{Binding ClearAdminsCommand}"
+                                                Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <!-- ===== Copy & backup ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Copy}">
+                    <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Copy users to other devices" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
+                                           Text="Copies every user (name, role, card, password) from this device to the ticked devices, for adding a door or replacing a machine. Fingerprints and faces only copy between devices that use the same format; Netrix checks and tells you which must be enrolled again." />
+                                <WrapPanel Margin="0,0,0,10">
+                                    <CheckBox Content="Fingerprints" IsChecked="{Binding CopyFingers}" Style="{StaticResource ChipCheckBox}" Margin="0,0,8,0" />
+                                    <CheckBox Content="Faces" IsChecked="{Binding CopyFaces}" Style="{StaticResource ChipCheckBox}" />
+                                </WrapPanel>
+                                <Button Content="Copy to ticked devices" Style="{StaticResource SmallPrimary}" Command="{Binding CopyToTickedCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{Binding CopyReport}" TextWrapping="Wrap" Margin="0,12,0,0" FontSize="12.5"
+                                           Visibility="{Binding CopyReport, Converter={StaticResource IfAny}}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Panel}">
+                            <StackPanel>
+                                <TextBlock Text="Backup &amp; restore" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
+                                           Text="Saves all users with fingerprints and faces to an encrypted .nxbio file. Fingerprint data is personal data: keep the password safe; without it the file can't be opened." />
+                                <TextBlock Text="Backup password (8+ characters)" Style="{StaticResource FieldLabel}" />
+                                <PasswordBox x:Name="BackupPasswordBox" PasswordChanged="BackupPasswordBox_PasswordChanged" Width="260" HorizontalAlignment="Left"
+                                             Margin="0,0,0,10" AutomationProperties.Name="Backup password" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Back up users…" Style="{StaticResource SmallPrimary}" Command="{Binding BackupUsersCommand}" Margin="0,0,8,0" />
+                                    <Button Content="Restore to this device…" Style="{StaticResource Small}" Command="{Binding RestoreUsersCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== Attendance ===== -->
+                <DockPanel Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Attendance}">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Button Content="Download records" Style="{StaticResource SmallPrimary}" Command="{Binding DownloadLogsCommand}" Margin="0,0,14,0" VerticalAlignment="Bottom" />
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="From" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding LogsFromText, UpdateSourceTrigger=LostFocus}" Width="132" FontFamily="{StaticResource MonoFont}"
+                                     ToolTip="yyyy-mm-dd" AutomationProperties.Name="From date" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="To" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding LogsToText, UpdateSourceTrigger=LostFocus}" Width="132" FontFamily="{StaticResource MonoFont}"
+                                     ToolTip="yyyy-mm-dd" AutomationProperties.Name="To date" />
+                        </StackPanel>
+                        <ComboBox ItemsSource="{Binding LogRanges}" SelectedItem="{Binding LogRange}" Width="130" Margin="0,0,14,0" VerticalAlignment="Bottom"
+                                  AutomationProperties.Name="Date range" />
+                        <Button Content="Export…" ToolTip="Save as Excel (.xlsx) or CSV" Style="{StaticResource Small}" Command="{Binding ExportLogsCommand}" Margin="0,0,8,0" VerticalAlignment="Bottom" />
+                        <Button Content="Delete from device…" Style="{StaticResource Small}" Command="{Binding ClearLogsCommand}"
+                                Foreground="{StaticResource DangerBrush}" VerticalAlignment="Bottom" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding LogsSummary}" Style="{StaticResource SubText}" Margin="0,8,0,0" />
+                    <DataGrid ItemsSource="{Binding Logs}" AutomationProperties.Name="Attendance records"
+                              Visibility="{Binding IsConnected, Converter={StaticResource Visible}}"
+                              VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DATE &amp; TIME" Width="170" Binding="{Binding Time, StringFormat='yyyy-MM-dd  HH:mm:ss'}" />
+                            <DataGridTextColumn Header="ID" Width="80" Binding="{Binding UserId}" />
+                            <DataGridTextColumn Header="NAME" Width="2*" Binding="{Binding Name}" />
+                            <DataGridTextColumn Header="VERIFIED BY" Width="*" Binding="{Binding Verify}" />
+                            <DataGridTextColumn Header="STATE" Width="*" Binding="{Binding InOut}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>
