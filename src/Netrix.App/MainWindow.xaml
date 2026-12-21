@@ -60,6 +60,9 @@
         <DataTemplate DataType="{x:Type vm:NetworkMapViewModel}">
             <views:NetworkMapPage />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WatchDogViewModel}">
+            <views:WatchDogPage />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ServersViewModel}">
             <views:ServersPage />
         </DataTemplate>
@@ -162,10 +165,23 @@
                                 <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="White">
                                     <Run Text="Version" /> <Run Text="{Binding VersionText, Mode=OneWay}" />
                                 </TextBlock>
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Visibility="{Binding Updates.Available, Converter={StaticResource UiIfNone}}">
                                     <Control Style="{StaticResource LiveDot}" Foreground="#3DDC97" Width="6" Height="6" VerticalAlignment="Center" Margin="1,0,6,0" />
                                     <TextBlock Text="by PenguinTech" FontSize="10.5" Foreground="{StaticResource SideTextBrush}" />
                                 </StackPanel>
+                                <Button Margin="0,2,0,0" Cursor="Hand" Command="{Binding OpenUpdatesCommand}" Visibility="{Binding Updates.Available, Converter={StaticResource UiIfAny}}"
+                                        ToolTip="Open Settings to install it">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <StackPanel Orientation="Horizontal" Background="Transparent">
+                                                <Control Style="{StaticResource LiveDot}" Foreground="#FFB547" Width="6" Height="6" VerticalAlignment="Center" Margin="1,0,6,0" />
+                                                <TextBlock FontSize="10.5" Foreground="#FFD08A" TextDecorations="Underline">
+                                                    <Run Text="Update" /> <Run Text="{Binding Updates.Available.Version, Mode=OneWay}" /> <Run Text="available" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
                             </StackPanel>
                         </DockPanel>
                     </Border>

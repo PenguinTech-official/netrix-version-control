@@ -98,13 +98,13 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <!-- Fits the window: no page scroll. The activity and device lists scroll inside their cards. -->
         <Grid Margin="22,0,22,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" MinHeight="140" />
             </Grid.RowDefinitions>
 
             <!-- Hero header with soft waves -->
@@ -319,6 +319,7 @@
                             <TextBlock Text="Recent activity" Style="{StaticResource CardTitle}" />
                         </DockPanel>
                         <Grid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                             <ItemsControl ItemsSource="{Binding Activity}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ActivityRow}">
@@ -343,6 +344,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </ScrollViewer>
                             <StackPanel Visibility="{Binding HasActivity, Converter={StaticResource Hidden}}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24">
                                 <TextBlock Text="Nothing yet. Scans, devices found and monitor alerts show up here." FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                 <Button Content="Run a scan" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource SecondaryButton}" Command="{Binding ScanNowCommand}" HorizontalAlignment="Center" Margin="0,10,0,0" />
@@ -362,8 +364,8 @@
                             </TextBlock>
                         </DockPanel>
                         <Grid>
-                            <StackPanel Visibility="{Binding HasDevices, Converter={StaticResource Visible}}">
-                                <Grid Margin="2,0,2,4" TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource TextMutedBrush}">
+                            <DockPanel Visibility="{Binding HasDevices, Converter={StaticResource Visible}}">
+                                <Grid DockPanel.Dock="Top" Margin="2,0,2,4" TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource TextMutedBrush}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="108" /><ColumnDefinition Width="*" /><ColumnDefinition Width="132" /><ColumnDefinition Width="76" />
                                     </Grid.ColumnDefinitions>
@@ -372,6 +374,7 @@
                                     <TextBlock Grid.Column="2" Text="Type" />
                                     <TextBlock Grid.Column="3" Text="Status" />
                                 </Grid>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                 <ItemsControl ItemsSource="{Binding Devices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:DeviceLine}">
@@ -402,7 +405,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
                             <StackPanel Visibility="{Binding HasDevices, Converter={StaticResource Hidden}}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24">
                                 <TextBlock Text="No devices yet. Scan the network to list them here." FontSize="12.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
                                 <Button Content="Scan now" v:Ui.Icon="{StaticResource I.Search}" Style="{StaticResource SecondaryButton}" Command="{Binding ScanNowCommand}" HorizontalAlignment="Center" Margin="0,10,0,0" />
@@ -412,5 +416,4 @@
                 </Border>
             </Grid>
         </Grid>
-    </ScrollViewer>
 </UserControl>

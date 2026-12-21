@@ -21,6 +21,9 @@ public static class CameraDriverFactory
             _ => [BrandFamily.Hikvision, BrandFamily.Dahua, BrandFamily.Onvif],
         };
 
+        // HTTPS on port 80 never works: use the HTTPS port.
+        if (endpoint is { UseHttps: true, HttpPort: 80 }) endpoint = endpoint with { HttpPort = 443 };
+
         var errors = new List<string>();
         foreach (var family in order)
         {
@@ -34,6 +37,17 @@ public static class CameraDriverFactory
             {
                 driver.Dispose();
                 errors.Add($"{driver.Protocol}: {ex.Message}");
+                // Don't wait for ONVIF to time out too when the web login can already say what's wrong.
+                if (family == BrandFamily.Dahua && hint == BrandFamily.Dahua)
+                    await CheckDahuaWebLoginAsync(endpoint, hint, handlerFactory, ct).ConfigureAwait(false);
+            }
+            catch (DeviceException ex) when (ex.IsAuthFailure && family == BrandFamily.Dahua && ex.Message.StartsWith("Wrong", StringComparison.Ordinal))
+            {
+                // Some firmware answers 401 to every CGI call while CGI is switched off: check with the web login.
+                driver.Dispose();
+                if (await DahuaRpc.TryLoginAsync(endpoint, handlerFactory?.Invoke(endpoint), ct).ConfigureAwait(false) == RpcLogin.Ok)
+                    throw new DeviceException(CgiOffMessage(endpoint));
+                throw;
             }
             catch
             {
@@ -41,10 +55,36 @@ public static class CameraDriverFactory
                 throw;
             }
         }
+        if (hint == BrandFamily.Unknown) await CheckDahuaWebLoginAsync(endpoint, hint, handlerFactory, ct).ConfigureAwait(false);
         throw new DeviceException(
             $"Couldn't identify {endpoint.Host} on port {endpoint.HttpPort}. Check the IP and port (Tapo ONVIF uses 2020), and that HTTP or ONVIF is turned on.\n" +
             string.Join("\n", errors));
     }
+
+    /// <summary>
+    /// Dahua / CP Plus with the CGI API and ONVIF switched off (the default on newer firmware): the web page's
+    /// own login still answers, so this throws with what to turn on, or that the password is wrong.
+    /// Returns quietly when the web login doesn't answer either.
+    /// </summary>
+    private static async Task CheckDahuaWebLoginAsync(DeviceEndpoint endpoint, BrandFamily hint,
+        Func<DeviceEndpoint, HttpMessageHandler?>? handlerFactory, CancellationToken ct)
+    {
+        switch (await DahuaRpc.TryLoginAsync(endpoint, handlerFactory?.Invoke(endpoint), ct).ConfigureAwait(false))
+        {
+            case RpcLogin.Ok:
+                throw new DeviceException(CgiOffMessage(endpoint));
+            case RpcLogin.WrongPassword when hint == BrandFamily.Dahua:
+                throw new DeviceException("Wrong username or password (checked through the web login). Careful: CP Plus / Dahua lock the account after a few wrong tries.", isAuthFailure: true);
+            case RpcLogin.Locked:
+                throw new DeviceException("The account is locked after too many wrong passwords. Wait about 30 minutes or reboot the device.", isAuthFailure: true);
+        }
+    }
+
+    internal static string CgiOffMessage(DeviceEndpoint e) =>
+        $"The password is right, but {e.Host} has its CGI API and ONVIF switched off (newer CP Plus / Dahua firmware does this by default).\n" +
+        "Turn them on, then press Connect again:\n" +
+        "• Web page: Settings → Network (or Security) → System Service / Basic Service → tick CGI and ONVIF → Apply.\n" +
+        "• NVR screen: Main Menu → Security → System Service (or Network → Advanced) → enable CGI and ONVIF.";
 
     public static ICameraDriver Create(BrandFamily family, DeviceEndpoint endpoint, HttpMessageHandler? handler = null) => family switch
     {

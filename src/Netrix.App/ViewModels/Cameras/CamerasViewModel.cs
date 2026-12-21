@@ -62,7 +62,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         Port = CameraDriverFactory.SuggestPort(value.Family, value.OpenPorts);
         UseHttps = Port is 443 or 8443 || (value.OpenPorts.Contains(443) && !value.OpenPorts.Contains(80) && Port != 2020);
         if (UseHttps && Port == 80) Port = 443;
-        SelectedCredential = CredentialChoices.FirstOrDefault(c => c.Credential?.Id == value.CredentialId) ?? SelectedCredential ?? CredentialChoices.FirstOrDefault();
+        SelectedCredential = CredentialPicker.Pick(CredentialChoices, value.Host, value.CredentialId, SelectedCredential);
     }
 
     [RelayCommand]
@@ -232,6 +232,9 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         await RunAsync(async () =>
         {
             var endpoint = new DeviceEndpoint(Host.Trim(), Username.Trim(), password, Port, UseHttps);
+            // Found on another IP series by the scan: add a temporary IP so this PC can reach it.
+            if (System.Net.IPAddress.TryParse(endpoint.Host, out var ip) && _scanner.MakeReachable(ip) is { } unreachable)
+                Show(unreachable, true);
             var (driver, info) = await CameraDriverFactory.ConnectAsync(endpoint, SelectedTarget?.Family ?? BrandFamily.Unknown);
             _driver = driver;
             Info = info;

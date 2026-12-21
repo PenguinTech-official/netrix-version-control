@@ -6,20 +6,26 @@ namespace Netrix.App.Views;
 
 public partial class ScannerPage : UserControl
 {
-    public ScannerPage() => InitializeComponent();
+    public ScannerPage()
+    {
+        InitializeComponent();
+        // Leaving the page (side menu, dashboard link…) closes the drawer, so it's shut when you come back.
+        Unloaded += (_, _) => (DataContext as ViewModels.ScannerViewModel)?.CloseDrawerCommand.Execute(null);
+    }
 
     /// <summary>
-    /// Clicking anywhere outside the drawer closes it. Clicking another device row just switches
-    /// the drawer to that device, and the Subnets/Conflicts tiles toggle it themselves.
+    /// A click anywhere outside the open drawer only closes it: the click isn't passed on, so it doesn't
+    /// also open another device or press a button. The Subnets / Conflicts tiles toggle it themselves.
     /// </summary>
     private void OnPagePreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (DataContext is not ViewModels.ScannerViewModel { IsDrawerOpen: true } vm) return;
         for (var d = e.OriginalSource as DependencyObject; d is not null; d = Parent(d))
         {
-            if (d == Drawer || d == SeriesTile || d == ConflictsTile || d is DataGridRow) return;
+            if (d == Drawer || d == SeriesTile || d == ConflictsTile) return;
         }
         vm.CloseDrawerCommand.Execute(null);
+        e.Handled = true;
     }
 
     private static DependencyObject? Parent(DependencyObject d) =>

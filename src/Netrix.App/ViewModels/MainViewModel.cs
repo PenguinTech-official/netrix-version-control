@@ -8,6 +8,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ScannerViewModel _scanner;
     private readonly SitesViewModel _sites;
     private readonly SettingsViewModel _settings;
+    private readonly WatchDogViewModel _watchDog;
     private readonly Tools.ToolsViewModel _tools;
     private readonly Cameras.CamerasViewModel _cameras;
     private readonly Biometrics.BiometricsViewModel _biometrics;
@@ -19,8 +20,10 @@ public partial class MainViewModel : ObservableObject
     private readonly NetworkMapViewModel _map;
 
     public MainViewModel(AppState app, ScannerViewModel scanner, SitesViewModel sites, SettingsViewModel settings, Tools.ToolsViewModel tools, Cameras.CamerasViewModel cameras, Biometrics.BiometricsViewModel biometrics, Alarm.AlarmViewModel alarm, MonitorViewModel monitor, DashboardViewModel dashboard,
-        NetworkViewModel network, ServersViewModel servers, NetworkMapViewModel map)
+        NetworkViewModel network, ServersViewModel servers, NetworkMapViewModel map, Services.UpdateService updates, WatchDogViewModel watchDog)
     {
+        _watchDog = watchDog;
+        Updates = updates;
         _map = map;
         _network = network;
         _servers = servers;
@@ -45,6 +48,12 @@ public partial class MainViewModel : ObservableObject
         _dashboard.AddTool("IP & adapter", "tools", Icons.Adapter, "#2F4FB8", _tools);
         _dashboard.IsActive = true;
         _scanner.ActionRequested = OnDeviceAction;
+        var watchNav = NavItems.First(n => n.Page == _watchDog);
+        _watchDog.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(WatchDogViewModel.Unseen))
+                watchNav.Badge = _watchDog.Unseen > 0 ? _watchDog.Unseen.ToString() : null;
+        };
         var monitorNav = NavItems.First(n => n.Page == _monitor);
         _monitor.PropertyChanged += (_, e) =>
         {
@@ -119,6 +128,12 @@ public partial class MainViewModel : ObservableObject
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
 
+    public Services.UpdateService Updates { get; }
+
+    /// <summary>The sidebar's version card opens Settings, where updates are installed.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void OpenUpdates() => Go(_settings);
+
     public Task LoadAsync() => _sites.LoadAsync();
 
     private List<NavItem> BuildNavigation() =>
@@ -127,6 +142,7 @@ public partial class MainViewModel : ObservableObject
 
         new("DISCOVER", "Network scanner", Icons.Scanner, _scanner),
         new("DISCOVER", "Network monitor", Icons.Pulse, _monitor),
+        new("DISCOVER", "WatchDog", Icons.WatchDog, _watchDog),
         new("DISCOVER", "Network map", Icons.Switch, _map),
         new("DISCOVER", "IP & adapter tools", Icons.Adapter, _tools),
         new("DISCOVER", "Wi-Fi & internet", Icons.Wifi, _network),
@@ -145,6 +161,8 @@ public partial class MainViewModel : ObservableObject
 internal static class Icons
 {
     public const string Scanner = "M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,12 L17,7 M7.5,12 A4.5,4.5 0 0 0 16.5,12";
+    /// <summary>Shield with an eye: WatchDog.</summary>
+    public const string WatchDog = "M12,2.5 L20,5.5 V11 C20,16 16.5,19.8 12,21.5 C7.5,19.8 4,16 4,11 V5.5 Z M7.5,12 C9,9.6 10.4,9 12,9 C13.6,9 15,9.6 16.5,12 C15,14.4 13.6,15 12,15 C10.4,15 9,14.4 7.5,12 Z M11,12 A1,1 0 1 0 13,12 A1,1 0 1 0 11,12";
     public const string Wifi = "M2,9 A14,14 0 0 1 22,9 M5.5,12.5 A9,9 0 0 1 18.5,12.5 M9,16 A4,4 0 0 1 15,16 M12,19.5 H12.01";
     public const string Server = "M4,4 H20 V10 H4 Z M4,14 H20 V20 H4 Z M7.5,7 H8.5 M7.5,17 H8.5";
     public const string Home = "M3,11 L12,3 L21,11 M5,9.5 V21 H10 V15 H14 V21 H19 V9.5";

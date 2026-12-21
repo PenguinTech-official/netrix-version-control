@@ -17,8 +17,11 @@ public partial class SettingsViewModel : ObservableObject
     private readonly OuiService _oui;
     private readonly SettingsStore _settings;
 
-    public SettingsViewModel(OuiService oui, SettingsStore settings)
+    public SettingsViewModel(OuiService oui, SettingsStore settings, UpdateService updates)
     {
+        Updates = updates;
+        _updateRepo = settings.Current.UpdateRepo;
+        _checkUpdatesAtStart = settings.Current.CheckUpdatesAtStart;
         _oui = oui;
         _settings = settings;
         _autoLock = AutoLockOptions.FirstOrDefault(o => o.Minutes == settings.Current.VaultAutoLockMinutes) ?? AutoLockOptions[1];
@@ -41,6 +44,43 @@ public partial class SettingsViewModel : ObservableObject
 
     public string DataFolder => AppPaths.DataDirectory;
     public string Version => $"Netrix {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3)}";
+
+    // ---- Updates ---------------------------------------------------------------------------
+
+    public UpdateService Updates { get; }
+    public string CurrentVersion => $"This is Netrix {UpdateService.Current}.";
+
+    [ObservableProperty] private string _updateRepo;
+    [ObservableProperty] private bool _checkUpdatesAtStart;
+
+    partial void OnUpdateRepoChanged(string value)
+    {
+        _settings.Current.UpdateRepo = value.Trim();
+        _settings.Save();
+    }
+
+    partial void OnCheckUpdatesAtStartChanged(bool value)
+    {
+        _settings.Current.CheckUpdatesAtStart = value;
+        _settings.Save();
+    }
+
+    [RelayCommand]
+    private Task CheckUpdatesAsync() => Updates.CheckAsync();
+
+    [RelayCommand]
+    private async Task InstallUpdateAsync()
+    {
+        if (Updates.Available is not { } u) return;
+        var devBuild = AppContext.BaseDirectory.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase)
+                       || AppContext.BaseDirectory.Contains(@"\bin\Release\", StringComparison.OrdinalIgnoreCase);
+        var notes = string.IsNullOrWhiteSpace(u.Notes) ? "" : "\n\nWhat's new:\n" + (u.Notes!.Length > 600 ? u.Notes[..600] + "…" : u.Notes);
+        if (!Views.Dialog.Confirm($"Install Netrix {u.Version}?",
+                $"Netrix downloads {u.SizeText}, checks it, closes, updates this folder and starts again. Sites, passwords and settings are kept." +
+                (devBuild ? "\n\nThis copy runs from a build folder; the update replaces it with the release build." : "") + notes,
+                "Update now", Views.DialogKind.Info)) return;
+        await Updates.InstallAsync();
+    }
 
     // ---- Appearance ------------------------------------------------------------------------
 
