@@ -205,7 +205,9 @@
                                         </StackPanel>
                                         <StackPanel Grid.Row="2" Grid.Column="0">
                                             <TextBlock Text="Web address / IP (optional)" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Text="{Binding CredUrl}" AutomationProperties.Name="Web address" />
+                                            <TextBox Text="{Binding CredUrl}" AutomationProperties.Name="Web address"
+                                                     ToolTip="One IP, a range like 192.168.1.200-210, a subnet like 192.168.1.0/24, or several separated by commas. Cameras, Biometrics and Alarm pick this password for those IPs." />
+                                            <TextBlock Text="IP, range (192.168.1.200-210) or subnet: picked automatically for those devices" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
                                         </StackPanel>
                                         <StackPanel Grid.Row="2" Grid.Column="2">
                                             <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" />
@@ -246,17 +248,17 @@
                                             <DataTemplate><TextBlock Text="{Binding DisplayPassword}" Style="{StaticResource Mono}" TextTrimming="CharacterEllipsis" /></DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="ACTIONS" Width="220">
+                                    <DataGridTemplateColumn Header="ACTIONS" Width="140">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
+                                                    <Button v:Ui.Icon="{StaticResource I.Copy}" Style="{StaticResource RowIcon}" ToolTip="Copy password" AutomationProperties.Name="Copy password"
                                                             Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button Content="Show" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
+                                                    <Button v:Ui.Icon="{StaticResource I.Eye}" Style="{StaticResource RowIcon}" ToolTip="Show / hide password" AutomationProperties.Name="Show password"
                                                             Command="{Binding DataContext.ToggleRevealCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button v:Ui.Icon="{StaticResource I.Edit}" Content="Edit" Style="{StaticResource LinkButton}" Margin="0,0,6,0"
+                                                    <Button v:Ui.Icon="{StaticResource I.Edit}" Style="{StaticResource RowIcon}" ToolTip="Edit" AutomationProperties.Name="Edit"
                                                             Command="{Binding DataContext.EditCredentialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                                    <Button v:Ui.Icon="{StaticResource I.Trash}" Content="Delete" Style="{StaticResource LinkButton}" Foreground="{StaticResource DangerBrush}"
+                                                    <Button v:Ui.Icon="{StaticResource I.Trash}" Style="{StaticResource RowIcon}" Foreground="{StaticResource DangerBrush}" ToolTip="Delete" AutomationProperties.Name="Delete"
                                                             Command="{Binding DataContext.DeleteCredentialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                                 </StackPanel>
                                             </DataTemplate>

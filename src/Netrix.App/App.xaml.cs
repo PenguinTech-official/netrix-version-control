@@ -61,6 +61,7 @@ public partial class App : Application
                 services.AddSingleton<ServersViewModel>();
                 services.AddSingleton<NetworkMapViewModel>();
                 services.AddSingleton<UpdateService>();
+                services.AddSingleton<WatchDogViewModel>();
                 services.AddSingleton<ViewModels.Cameras.CamerasViewModel>();
                 services.AddSingleton<ViewModels.Biometrics.BiometricsViewModel>();
                 services.AddSingleton<ViewModels.Alarm.AlarmViewModel>();
@@ -81,7 +82,17 @@ public partial class App : Application
         Themes.Theme.Apply(Resources, _host.Services.GetRequiredService<SettingsStore>().Current.DarkTheme);
         MainWindow = _host.Services.GetRequiredService<MainWindow>();
         MainWindow.Show();
-        if (e.Args.Contains("--demo")) _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();
+        if (e.Args.Contains("--demo"))
+        {
+            _host.Services.GetRequiredService<ScannerViewModel>().LoadDemo();
+            _host.Services.GetRequiredService<WatchDogViewModel>().LoadDemo();
+        }
+        else if (_host.Services.GetRequiredService<SettingsStore>().Current.WatchDogAutoStart)
+        {
+            // Give the scanner a moment to pick its adapter.
+            var watchDog = _host.Services.GetRequiredService<WatchDogViewModel>();
+            Dispatcher.BeginInvoke(watchDog.Start, DispatcherPriority.ApplicationIdle);
+        }
 
         // Quietly look for a newer release; the sidebar's version card says so if there is one.
         if (_host.Services.GetRequiredService<SettingsStore>().Current.CheckUpdatesAtStart)

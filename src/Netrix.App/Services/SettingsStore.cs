@@ -20,6 +20,8 @@ public sealed class AppSettings
     /// <summary>Public GitHub repo ("owner/name") whose releases carry Netrix updates.</summary>
     public string UpdateRepo { get; set; } = "PenguinTech-official/netrix-releases";
     public bool CheckUpdatesAtStart { get; set; } = true;
+    public bool WatchDogAutoStart { get; set; }
+    public int WatchDogIntervalSeconds { get; set; } = 30;
     /// <summary>Last window position and size (device-independent pixels); null until first closed.</summary>
     public WindowPlacement? Window { get; set; }
 }

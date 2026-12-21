@@ -135,7 +135,7 @@ public sealed partial class AlarmViewModel : ObservableObject
     {
         if (value is null || IsConnected) return;
         Host = value.Host;
-        SelectedCredential = CredentialChoices.FirstOrDefault(c => c.Credential?.Id == value.CredentialId) ?? SelectedCredential ?? CredentialChoices.FirstOrDefault();
+        SelectedCredential = CredentialPicker.Pick(CredentialChoices, value.Host, value.CredentialId, SelectedCredential);
     }
 
     public static bool IsAlarmPanel(DeviceKind kind, BrandFamily family, IEnumerable<int> ports) =>
