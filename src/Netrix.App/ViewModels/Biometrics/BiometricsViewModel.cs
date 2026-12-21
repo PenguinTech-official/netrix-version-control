@@ -167,7 +167,7 @@ public sealed partial class BiometricsViewModel : ObservableObject
         if (value is null) return;
         if (string.Equals(value.Host, Host, StringComparison.OrdinalIgnoreCase) && (IsConnected || IsBusy)) return;
         Host = value.Host;
-        SelectedCredential = CredentialChoices.FirstOrDefault(c => c.Credential?.Id == value.CredentialId) ?? SelectedCredential ?? CredentialChoices.FirstOrDefault();
+        SelectedCredential = CredentialPicker.Pick(CredentialChoices, value.Host, value.CredentialId, SelectedCredential);
     }
 
     public static bool IsBiometric(DeviceKind kind, BrandFamily family, IEnumerable<int> ports) =>

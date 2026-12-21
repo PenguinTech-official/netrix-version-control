@@ -45,6 +45,29 @@ public sealed partial class CameraTarget : ObservableObject
 }
 
 /// <summary>A saved password to log in with, or "type it" (Credential null).</summary>
+public static class CredentialPicker
+{
+    /// <summary>
+    /// The password to offer for <paramref name="host"/>: the one that worked last time, else the saved one
+    /// whose IP field covers this host most closely (192.168.1.64 before 192.168.1.200-210 before a /24),
+    /// else whatever was chosen before.
+    /// </summary>
+    public static CredentialChoice? Pick(IEnumerable<CredentialChoice> choices, string host, Guid? lastUsed, CredentialChoice? current)
+    {
+        var list = choices as IList<CredentialChoice> ?? choices.ToList();
+        return list.FirstOrDefault(c => lastUsed is not null && c.Credential?.Id == lastUsed)
+            ?? list.Where(c => c.Credential is not null)
+                   .Select(c => (Choice: c, Size: Netrix.Core.Networking.IpPattern.Match(c.Credential!.Url, host)))
+                   .Where(x => x.Size is not null)
+                   .OrderBy(x => x.Size)
+                   .Select(x => x.Choice)
+                   .FirstOrDefault()
+            // Keep the previous choice unless it was saved for other IPs.
+            ?? (current?.Credential?.Url is { } url && Netrix.Core.Networking.IpPattern.Ranges(url).Any() ? list.FirstOrDefault() : current)
+            ?? list.FirstOrDefault();
+    }
+}
+
 public sealed record CredentialChoice(Credential? Credential, string Label)
 {
     public override string ToString() => Label;

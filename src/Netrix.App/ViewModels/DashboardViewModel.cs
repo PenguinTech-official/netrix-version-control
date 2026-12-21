@@ -170,7 +170,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         ]);
 
         // Activity.
-        Sync(Activity, _activity.Entries.Take(6).Select(e => new ActivityRow(e.Text, ActivityLog.Ago(e.At, now), e.Kind)).ToList());
+        Sync(Activity, _activity.Entries.Take(30).Select(e => new ActivityRow(e.Text, ActivityLog.Ago(e.At, now), e.Kind)).ToList());
         HasActivity = Activity.Count > 0;
 
         // Devices: security gear first, then by IP.
@@ -184,7 +184,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 _ => 5,
             })
             .ThenBy(d => d.IpSort)
-            .Take(8)
+            .Take(40)
             .Select(d =>
             {
                 var (status, kind) = watched.TryGetValue(d.Ip, out var s)

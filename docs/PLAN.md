@@ -242,3 +242,19 @@ Netrix updates itself from the releases of a **public** GitHub repo (default `Pe
   1. Bump `<Version>` in `Directory.Build.props`.
   2. Run `tools\release.ps1 -Publish -Notes "what changed"`. This needs `gh` signed in to an account that can write to the release repo.
   - The zip leaves out ZKTeco's SDK and debug symbols. By default it uses the installed .NET 9 Desktop Runtime; `-SelfContained` bundles the runtime instead.
+
+## Field fixes and WatchDog (2026-12-21)
+
+- **CP Plus / Dahua with CGI off:** newer firmware turns off the CGI API and ONVIF by default, and Netrix's requests then time out. Netrix now checks the password through the web page's own JSON-RPC login (`/RPC2_Login`). If the password is right, it says to turn on CGI and ONVIF and where; if it's wrong, it says the password is wrong.
+  - HTTPS on port 80 now uses port 443.
+  - Connect adds a temporary IP when the device is on another IP series.
+- **Scanner drawer:** starts below the window buttons. A click outside it only closes it (that click doesn't also open another device), and leaving the page closes it.
+- **Dashboard:** fits the window. The activity and device lists scroll inside their cards.
+- **Vault:**
+  - The IP field takes ranges (`192.168.1.200-210`), subnets, wildcards and lists. Cameras, Biometrics and Alarm pick the closest matching saved password for the selected device.
+  - Row actions are icon buttons.
+- **Scanner names:** a NetBIOS name query and reverse DNS now name Windows PCs, NAS boxes and printers.
+- **WatchDog page:**
+  - ARP sweeps every 15 s to 5 min. Reports new devices, IP changes, a different device on an IP, IP conflicts, the router's MAC changing (possible ARP spoofing), and devices leaving and coming back.
+  - The sidebar shows a badge, and alerts also go to the dashboard's recent activity.
+  - Optional start with Netrix.

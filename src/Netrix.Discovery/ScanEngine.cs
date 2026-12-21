@@ -56,17 +56,23 @@ public sealed class ScanEngine
         if (m.HasFlag(ScanMethods.Upnp)) stage1.Add(new SsdpProbe());
         if (m.HasFlag(ScanMethods.Passive)) stage1.Add(new NpcapProbe());
 
-        var total = stage1.Count + (m.HasFlag(ScanMethods.PortScan) ? 2 : 0);
+        var total = stage1.Count + (m.HasFlag(ScanMethods.PortScan) ? 2 : 0) + 1;
         var finished = 0;
         void Step() => ProgressChanged?.Invoke(Math.Min(1.0, Interlocked.Increment(ref finished) / (double)Math.Max(1, total)));
 
         ProgressChanged?.Invoke(0);
         await Task.WhenAll(stage1.Select(p => RunProbeAsync(p, context, Step, ct))).ConfigureAwait(false);
 
-        if (m.HasFlag(ScanMethods.PortScan) && !ct.IsCancellationRequested)
+        if (!ct.IsCancellationRequested)
         {
-            Step();
-            await RunProbeAsync(new PortScanProbe(), context, Step, ct).ConfigureAwait(false);
+            // Stage 2: ports and names, side by side.
+            var stage2 = new List<Task> { RunProbeAsync(new NameProbe(), context, Step, ct) };
+            if (m.HasFlag(ScanMethods.PortScan))
+            {
+                Step();
+                stage2.Add(RunProbeAsync(new PortScanProbe(), context, Step, ct));
+            }
+            await Task.WhenAll(stage2).ConfigureAwait(false);
         }
 
         var devices = Snapshot();
