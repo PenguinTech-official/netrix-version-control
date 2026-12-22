@@ -118,7 +118,7 @@ public partial class App : Application
         {
             // Give the scanner a moment to pick its adapter.
             var watchDog = _host.Services.GetRequiredService<WatchDogViewModel>();
-            Dispatcher.BeginInvoke(watchDog.Start, DispatcherPriority.ApplicationIdle);
+            _ = Dispatcher.BeginInvoke(watchDog.Start, DispatcherPriority.ApplicationIdle);
         }
 
         // Quietly look for a newer release; the sidebar's version card says so if there is one.
