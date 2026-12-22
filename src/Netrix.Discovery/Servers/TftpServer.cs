@@ -15,6 +15,8 @@ public sealed class TftpServer : IAsyncDisposable
     private readonly IPAddress _ip;
     private readonly string _root;
     private readonly bool _allowWrite;
+    /// <summary>Largest upload taken; bigger than any device's config or firmware.</summary>
+    internal long MaxUpload { get; init; } = 512L * 1024 * 1024;
     private readonly CancellationTokenSource _cts = new();
     private UdpClient? _listener;
     private Task? _loop;
@@ -38,13 +40,21 @@ public sealed class TftpServer : IAsyncDisposable
 
     private async Task LoopAsync(CancellationToken ct)
     {
+        var errors = 0;
         while (!ct.IsCancellationRequested)
         {
             UdpReceiveResult r;
             try { r = await _listener!.ReceiveAsync(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
-            catch (SocketException) { continue; }
+            catch (SocketException ex)
+            {
+                // A device's "port unreachable" lands here too; only a run of errors means the adapter is gone.
+                if (++errors < 20) { await Task.Delay(100, CancellationToken.None).ConfigureAwait(false); continue; }
+                Log?.Invoke($"TFTP server stopped: the network adapter isn't available any more ({ex.SocketErrorCode}).");
+                break;
+            }
+            errors = 0;
             _ = Task.Run(() => HandleAsync(r.Buffer, r.RemoteEndPoint, ct), ct);
         }
     }
@@ -69,7 +79,9 @@ public sealed class TftpServer : IAsyncDisposable
         var clean = name.Replace('\\', '/').TrimStart('/');
         if (clean.Length == 0 || clean.Split('/').Any(s => s is ".." or "")) return null;
         var full = Path.GetFullPath(Path.Combine(_root, clean));
-        return full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? full : null;
+        // A drive root such as D:\ already ends in a separator.
+        var root = Path.EndsInDirectorySeparator(_root) ? _root : _root + Path.DirectorySeparatorChar;
+        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
     }
 
     private async Task HandleAsync(byte[] request, IPEndPoint client, CancellationToken ct)
@@ -110,21 +122,50 @@ public sealed class TftpServer : IAsyncDisposable
             {
                 if (!_allowWrite) { await ErrorAsync(udp, client, 2, "Uploads are off", ct); Log?.Invoke($"{client.Address} tried to upload {file}: uploads are off."); return; }
                 Log?.Invoke($"{client.Address} is uploading {file}…");
-                using var output = new MemoryStream();
-                var first = acked.Count > 0 ? Oack(acked) : Ack(0);
-                ushort expected = 1;
-                var reply = first;
-                while (true)
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var partial = $"{path}.{Guid.NewGuid():N}.part";
+                try
                 {
-                    var data = await ExchangeAsync(udp, client, reply, p => BinaryPrimitives.ReadUInt16BigEndian(p) == 3 && BinaryPrimitives.ReadUInt16BigEndian(p.AsSpan(2)) == expected, ct);
-                    if (data is null) { Log?.Invoke($"{client.Address} stopped sending {file}."); return; }
-                    output.Write(data, 4, data.Length - 4);
-                    reply = Ack(expected);
-                    if (data.Length - 4 < blockSize) { await udp.SendAsync(reply, client, ct); break; }
-                    expected++;
+                    long size;
+                    await using (var output = File.Create(partial))
+                    {
+                        if (!await ReceiveAsync(output)) return;
+                        size = output.Length;
+                    }
+                    // Never lose a config backup to a device that sends the same name again.
+                    if (File.Exists(path))
+                    {
+                        var kept = $"{path}.{DateTime.Now:yyyyMMdd-HHmmss-fff}.old";
+                        File.Move(path, kept);
+                        Log?.Invoke($"Kept the earlier {file} as {Path.GetFileName(kept)}.");
+                    }
+                    File.Move(partial, path);
+                    Log?.Invoke($"Saved {file} from {client.Address} ({size:N0} bytes).");
                 }
-                await File.WriteAllBytesAsync(path, output.ToArray(), ct).ConfigureAwait(false);
-                Log?.Invoke($"Saved {file} from {client.Address} ({output.Length:N0} bytes).");
+                finally { File.Delete(partial); }
+
+                async Task<bool> ReceiveAsync(Stream output)
+                {
+                    var first = acked.Count > 0 ? Oack(acked) : Ack(0);
+                    ushort expected = 1;
+                    var reply = first;
+                    while (true)
+                    {
+                        var data = await ExchangeAsync(udp, client, reply, p => BinaryPrimitives.ReadUInt16BigEndian(p) == 3 && BinaryPrimitives.ReadUInt16BigEndian(p.AsSpan(2)) == expected, ct);
+                        if (data is null) { Log?.Invoke($"{client.Address} stopped sending {file}."); return false; }
+                        if (output.Length + data.Length > MaxUpload)
+                        {
+                            await ErrorAsync(udp, client, 3, "File too large", ct);
+                            Log?.Invoke($"{client.Address} sent more than {MaxUpload / 1048576} MB for {file}: stopped.");
+                            return false;
+                        }
+                        await output.WriteAsync(data.AsMemory(4), ct);
+                        reply = Ack(expected);
+                        if (data.Length - 4 < blockSize) { await udp.SendAsync(reply, client, ct); break; }
+                        expected++;
+                    }
+                    return true;
+                }
             }
         }
         catch (Exception ex) when (ex is IOException or SocketException or UnauthorizedAccessException)

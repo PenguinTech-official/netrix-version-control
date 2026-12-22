@@ -65,6 +65,43 @@ public class WatchDogTests
         Assert.Contains(spoof, e => e.Kind == WatchEventKind.GatewayChanged);
     }
 
+    [Fact]
+    public void Two_devices_taking_turns_on_an_ip_is_one_conflict()
+    {
+        var t = Baseline();
+        (IPAddress, string)[] With(string mac) => [D("192.168.1.1", "AA:00:00:00:00:01"), D("192.168.1.40", mac), D("192.168.1.64", "AA:00:00:00:00:64")];
+        var events = new List<WatchEvent>();
+        for (var i = 1; i <= 10; i++)
+            events.AddRange(t.Update(With(i % 2 == 1 ? "BB:00:00:00:00:40" : "AA:00:00:00:00:40"), [Gw], T0.AddSeconds(30 * i)));
+        Assert.Equal([WatchEventKind.DeviceReplaced, WatchEventKind.IpConflict], events.Select(e => e.Kind));
+    }
+
+    [Fact]
+    public void Own_cable_unplugged_is_not_every_device_leaving()
+    {
+        var t = Baseline();
+        for (var i = 0; i < 5; i++) Assert.Empty(t.Update([], [Gw], T0));
+        Assert.Equal(3, t.Count);
+    }
+
+    [Fact]
+    public void A_very_large_subnet_is_watched_around_this_pc()
+    {
+        var ip = IPAddress.Parse("10.4.7.20");
+        Assert.Equal("10.4.7.0/24", ArpSnapshot.Watched(new(ip, new Ipv4Subnet(ip, 16))).ToString());
+        Assert.Equal("10.4.4.0/22", ArpSnapshot.Watched(new(ip, new Ipv4Subnet(ip, 22))).ToString());
+    }
+
+    [Fact]
+    public async Task Fifty_offline_devices_share_one_sweep()
+    {
+        var shared = new SharedWork<int>(TimeSpan.FromSeconds(20));
+        var sweeps = 0;
+        await Task.WhenAll(Enumerable.Range(0, 50).Select(_ => shared.RunAsync(1, () => { Interlocked.Increment(ref sweeps); return Task.Delay(30); })));
+        await shared.RunAsync(2, () => { sweeps++; return Task.CompletedTask; });
+        Assert.Equal(2, sweeps);
+    }
+
     [Theory]
     [InlineData("192.168.1.200-210", "192.168.1.205", 11L)]
     [InlineData("192.168.1.200-210", "192.168.1.211", null)]

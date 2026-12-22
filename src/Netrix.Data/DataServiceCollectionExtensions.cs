@@ -31,6 +31,9 @@ public static class DataServiceCollectionExtensions
 
         var factory = provider.GetRequiredService<IDbContextFactory<NetrixDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
+        if (!(await db.Database.GetPendingMigrationsAsync()).Any()) return;
+        // The database is about to change shape: keep a copy, in case it goes wrong half-way.
+        DatabaseBackup.Create(databasePath, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databasePath))!, "backups"), "before-upgrade");
         await db.Database.MigrateAsync();
     }
 

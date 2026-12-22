@@ -27,6 +27,13 @@ dotnet test Netrix.sln
 
 Run `src/Netrix.App/bin/Debug/net9.0-windows10.0.19041.0/Netrix.exe` — Windows will ask for Administrator permission.
 
+## Releases
+
+1. Once per PC: `.\tools\new-signing-key.ps1` creates the signing key (`<your profile>\.netrix\release-signing.key`) and writes its public half into the app. Commit that change.
+2. Bump `<Version>` in `Directory.Build.props`, then run `.\tools\release.ps1 -Publish`.
+
+Netrix installs only updates signed with that key. If the key is lost, make a new one and install the next release by hand.
+
 ## Layout
 
 | Folder | What |

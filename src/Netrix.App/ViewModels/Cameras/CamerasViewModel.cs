@@ -251,6 +251,9 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
                      (maker.StartsWith("CP", StringComparison.Ordinal)
                          ? "For everything, turn on CGI: web page → Settings → Network → System Service (or Security → System Service) → tick CGI → Apply, then connect again."
                          : "For everything, turn on ISAPI / HTTP: web page → Configuration → Network → Advanced → Integration Protocol → enable ISAPI, then connect again."), true);
+            else if (Netrix.Devices.Http.DeviceHttp.SentPlainPassword(endpoint.Host))
+                Show($"Connected over {driver.Protocol}. This device takes the password unprotected, so others on this network could read it. " +
+                     "Use HTTPS if it has it, or set its web login to Digest.", true);
             else
                 Show($"Connected over {driver.Protocol}.", false);
             await RememberAsync(info);

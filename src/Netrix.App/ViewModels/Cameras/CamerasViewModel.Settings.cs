@@ -158,12 +158,11 @@ public sealed partial class CamerasViewModel
         {
             using var ping = new Ping();
             var r = await ping.SendPingAsync(IPAddress.Parse(ip), 800);
-            return r.Status == IPStatus.Success;
+            if (r.Status == IPStatus.Success) return true;
         }
-        catch (PingException)
-        {
-            return false;
-        }
+        catch (PingException) { }
+        // Many cameras block ping, but nothing on this network can hide from ARP.
+        return IsReachableFromHere(ip) && await Task.Run(() => Netrix.Discovery.Adapters.Reachability.AnswersArp(IPAddress.Parse(ip)));
     }
 
     // ---- Streams -------------------------------------------------------------------------

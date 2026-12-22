@@ -42,15 +42,12 @@ public sealed class SettingsStore
         }
         catch (JsonException)
         {
+            SafeFile.SetAside(_path);
             Current = new();
         }
     }
 
     public AppSettings Current { get; }
 
-    public void Save()
-    {
-        Directory.CreateDirectory(AppPaths.DataDirectory);
-        File.WriteAllText(_path, JsonSerializer.Serialize(Current, Json));
-    }
+    public void Save() => SafeFile.TryWrite(_path, JsonSerializer.Serialize(Current, Json));
 }

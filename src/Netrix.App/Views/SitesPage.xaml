@@ -143,6 +143,8 @@
                                             ToolTip="Save every site, device and password to one encrypted file" />
                                     <Button v:Ui.Icon="{StaticResource I.Upload}" Content="Restore…" Style="{StaticResource SmallButton}" Command="{Binding RestoreVaultCommand}" Margin="0,0,6,0"
                                             ToolTip="Add sites and passwords from a Netrix backup file" />
+                                    <Button v:Ui.Icon="{StaticResource I.Key}" Content="Change password…" Style="{StaticResource SmallButton}" Command="{Binding ChangeMasterPasswordCommand}" Margin="0,0,6,0"
+                                            ToolTip="Change the vault's master password" />
                                     <Button v:Ui.Icon="{StaticResource I.Lock}" Content="Lock vault" Style="{StaticResource SmallButton}" Command="{Binding LockVaultCommand}" />
                                     <Button Content="Add password" Style="{StaticResource PrimaryButton}" Command="{Binding AddCredentialCommand}" Margin="6,0,0,0" MinHeight="30" Padding="14,0" />
                                 </StackPanel>

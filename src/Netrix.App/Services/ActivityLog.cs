@@ -32,16 +32,15 @@ public sealed class ActivityLog
     /// <summary>Newest first.</summary>
     public ObservableCollection<ActivityEntry> Entries { get; } = [];
 
-    public void Add(ActivityKind kind, string text)
+    public void Add(ActivityKind kind, string text) => AddRange([(kind, text)]);
+
+    /// <summary>Adds several entries (oldest first) and writes the file once.</summary>
+    public void AddRange(IReadOnlyCollection<(ActivityKind Kind, string Text)> entries)
     {
-        Entries.Insert(0, new ActivityEntry(DateTime.Now, kind, text));
+        if (entries.Count == 0) return;
+        foreach (var (kind, text) in entries) Entries.Insert(0, new ActivityEntry(DateTime.Now, kind, text));
         while (Entries.Count > Max) Entries.RemoveAt(Entries.Count - 1);
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(Entries, Json));
-        }
-        catch (IOException) { }
+        SafeFile.TryWrite(_path, JsonSerializer.Serialize(Entries, Json));
     }
 
     /// <summary>"just now", "5 min ago", "3 h ago", "yesterday", "12 Dec".</summary>

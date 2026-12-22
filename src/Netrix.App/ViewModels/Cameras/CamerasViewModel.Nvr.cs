@@ -33,6 +33,9 @@ public sealed partial class CamerasViewModel
     [ObservableProperty] private NvrProtocolChoice? _nvrCamProtocol;
     private string _nvrCamPassword = "";
 
+    /// <summary>A camera was added: the page empties its password box.</summary>
+    public event Action? NvrCamAdded;
+
     /// <summary>The page passes the camera's PasswordBox here.</summary>
     public void SetNvrCamPassword(string password) => _nvrCamPassword = password;
 
@@ -93,6 +96,8 @@ public sealed partial class CamerasViewModel
         return RunAsync(async () =>
         {
             await _driver.AddNvrCameraAsync(spec);
+            _nvrCamPassword = "";
+            NvrCamAdded?.Invoke();
             await Task.Delay(1500);
             await LoadNvrCore();
             var added = NvrCameras.FirstOrDefault(c => c.Address == address);

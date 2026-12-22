@@ -44,6 +44,25 @@ public sealed class DhcpProbe : IScanProbe
         }
     }
 
+    /// <summary>DHCP servers that answer on this adapter within 3 seconds (empty when none do, or port 68 is taken).</summary>
+    public static async Task<IReadOnlyList<IPAddress>> FindServersAsync(Adapters.NetworkAdapterInfo adapter, CancellationToken ct = default)
+    {
+        if (adapter.Mac is null || adapter.PrimaryAddress is null) return [];
+        var xid = (uint)RandomNumberGenerator.GetInt32(int.MaxValue);
+        var found = new System.Collections.Concurrent.ConcurrentDictionary<IPAddress, byte>();
+        try
+        {
+            await MulticastListener.ListenAsync(adapter.PrimaryAddress, 68, true, null, [new IPEndPoint(IPAddress.Broadcast, 67)],
+                BuildDiscover(Convert.FromHexString(adapter.Mac.Replace(":", "")), xid), TimeSpan.FromSeconds(3),
+                (from, data) =>
+                {
+                    if (ParseOffer(data, xid) is { } offer) found.TryAdd(offer.ServerIp.Equals(IPAddress.Any) ? from.Address : offer.ServerIp, 0);
+                }, ct).ConfigureAwait(false);
+        }
+        catch (SocketException) { }
+        return [.. found.Keys];
+    }
+
     internal static byte[] BuildDiscover(byte[] mac, uint xid)
     {
         var p = new byte[300];

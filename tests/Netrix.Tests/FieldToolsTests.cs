@@ -130,7 +130,7 @@ public class DhcpServerTests
     {
         var server = IPAddress.Parse("192.168.1.250");
         var s = new DhcpServer(new DhcpServerOptions(server, IPAddress.Parse("192.168.1.100"), IPAddress.Parse("192.168.1.110"),
-            IPAddress.Parse("255.255.255.0"), IPAddress.Parse("192.168.1.1"), null));
+            IPAddress.Parse("255.255.255.0"), IPAddress.Parse("192.168.1.1"), null)) { IsTaken = (_, _) => false };
         var offer = s.Handle(Request(1, "BC:AD:28:00:00:01"))!;
         Assert.Equal(2, offer[0]);
         Assert.Equal("192.168.1.100", new IPAddress(offer.AsSpan(16, 4)).ToString());
@@ -144,6 +144,16 @@ public class DhcpServerTests
         // A second device gets the next address.
         var offer2 = s.Handle(Request(1, "BC:AD:28:00:00:02"))!;
         Assert.Equal("192.168.1.101", new IPAddress(offer2.AsSpan(16, 4)).ToString());
+    }
+
+    [Fact]
+    public void Addresses_another_device_uses_are_skipped()
+    {
+        var used = new[] { "192.168.1.100", "192.168.1.101" };
+        var s = new DhcpServer(new DhcpServerOptions(IPAddress.Parse("192.168.1.250"), IPAddress.Parse("192.168.1.100"), IPAddress.Parse("192.168.1.110"),
+            IPAddress.Parse("255.255.255.0"), null, null)) { IsTaken = (ip, _) => used.Contains(ip.ToString()) };
+        var offer = s.Handle(Request(1, "BC:AD:28:00:00:01"))!;
+        Assert.Equal("192.168.1.102", new IPAddress(offer.AsSpan(16, 4)).ToString());
     }
 
     [Fact]
@@ -178,6 +188,17 @@ public class TftpAndSyslogTests
         Assert.NotNull(t.Resolve("/fw/digicap.dav"));
         Assert.Null(t.Resolve("../secret.txt"));
         Assert.Null(t.Resolve("..\\..\\Windows\\win.ini"));
+    }
+
+    [Theory]
+    [InlineData(@"D:\")]
+    [InlineData(@"C:\tftp\")]
+    [InlineData(@"C:\tftp")]
+    public void Any_folder_works_including_a_drive_root(string root)
+    {
+        var t = new TftpServer(IPAddress.Loopback, root, false);
+        Assert.Equal(Path.Combine(root, "fw.bin"), t.Resolve("fw.bin"));
+        Assert.Null(t.Resolve("../fw.bin"));
     }
 
     [Fact]
@@ -243,7 +264,7 @@ public class TftpLoopbackTests
         var content = Enumerable.Range(0, 1300).Select(i => (byte)i).ToArray(); // three 512-byte blocks
         await File.WriteAllBytesAsync(Path.Combine(root, "fw.bin"), content);
 
-        await using var server = new TftpServer(IPAddress.Loopback, root, false);
+        var server = new TftpServer(IPAddress.Loopback, root, false);
         try { server.Start(); }
         catch (System.Net.Sockets.SocketException) { return; } // port 69 busy on this machine: nothing to test
 
@@ -263,6 +284,22 @@ public class TftpLoopbackTests
             if (r.Buffer.Length - 4 < 512) break;
         }
         Assert.Equal(content, received.ToArray());
+
+        // Upload with the same name: the earlier file is kept beside the new one.
+        await server.DisposeAsync();
+        await using var writable = new TftpServer(IPAddress.Loopback, root, true);
+        writable.Start();
+        using var up = new System.Net.Sockets.UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        byte[] wrq = [0, 2, .. "fw.bin\0octet\0"u8.ToArray()];
+        await up.SendAsync(wrq, wrq.Length, new IPEndPoint(IPAddress.Loopback, 69));
+        var ready = await up.ReceiveAsync(cts.Token);
+        byte[] data = [0, 3, 0, 1, 7, 8, 9];
+        await up.SendAsync(data, data.Length, ready.RemoteEndPoint);
+        await up.ReceiveAsync(cts.Token);
+        for (var i = 0; i < 50 && Directory.GetFiles(root).Length != 2; i++) await Task.Delay(50);
+        await Task.Delay(100);
+        Assert.Equal([7, 8, 9], await File.ReadAllBytesAsync(Path.Combine(root, "fw.bin")));
+        Assert.Equal(content, await File.ReadAllBytesAsync(Assert.Single(Directory.GetFiles(root, "fw.bin.*.old"))));
         Directory.Delete(root, true);
     }
 }

@@ -31,6 +31,11 @@ public sealed class DeviceHttp : IDisposable
 
     public DeviceEndpoint Endpoint { get; }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> PlainPasswordHosts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True when this device asked for the password unprotected (Basic login without HTTPS), so others on the network could read it.</summary>
+    public static bool SentPlainPassword(string host) => PlainPasswordHosts.ContainsKey(host);
+
     public static HttpMessageHandler CreateHandler(DeviceEndpoint endpoint)
     {
         var credential = new NetworkCredential(endpoint.Username, endpoint.Password);
@@ -98,6 +103,7 @@ public sealed class DeviceHttp : IDisposable
             throw new DeviceException($"Couldn't talk to {Endpoint.Host}: {ex.Message}", ex);
         }
 
+        if (!Endpoint.UseHttps && response.RequestMessage?.Headers.Authorization?.Scheme == "Basic") PlainPasswordHosts.TryAdd(Endpoint.Host, 0);
         if (response.IsSuccessStatusCode) return response;
 
         var body = await SafeReadAsync(response, ct).ConfigureAwait(false);

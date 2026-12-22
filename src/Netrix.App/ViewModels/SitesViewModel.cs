@@ -112,16 +112,19 @@ public partial class SitesViewModel : ObservableObject
 
     partial void OnSelectedSiteChanged(Site? value) => _ = LoadDetailAsync(value);
 
+    private int _detailLoad;
+
     private async Task LoadDetailAsync(Site? summary)
     {
         CancelCredential();
         Devices.Clear();
         Credentials.Clear();
         Message = null;
-        if (summary is null) return;
+        if (summary is null) { _detailLoad++; return; }
 
+        var load = ++_detailLoad;
         var site = await _repo.GetSiteAsync(summary.Id);
-        if (site is null) return;
+        if (site is null || load != _detailLoad) return; // another site was picked meanwhile
 
         Name = site.Name;
         ClientName = site.ClientName;
@@ -240,6 +243,36 @@ public partial class SitesViewModel : ObservableObject
 
     [RelayCommand]
     private void LockVault() => _vault.Lock();
+
+    [RelayCommand]
+    private async Task ChangeMasterPasswordAsync()
+    {
+        var current = Views.PasswordPrompt.Ask("Change master password", "Type the current master password.", confirm: false, minLength: 1);
+        if (current is null) return;
+        var next = Views.PasswordPrompt.Ask("Change master password",
+            "Choose the new master password. It can't be recovered if you forget it.\n\nBackup files keep the password they were made with.", confirm: true);
+        if (next is null) return;
+        IsBusy = true;
+        try
+        {
+            var damaged = await _vault.ChangePasswordAsync(current, next);
+            if (damaged is not null) await LoadDetailAsync(SelectedSite); // the rows hold passwords encrypted with the old key
+            Message = damaged switch
+            {
+                null => "That isn't the current master password. Nothing was changed.",
+                0 => "Master password changed.",
+                _ => $"Master password changed. {damaged} saved password(s) were already damaged and can't be read; save them again.",
+            };
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            Message = "Couldn't change it: " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     /// <summary>Saves every site, device and password to one encrypted file (for a new laptop or safe keeping).</summary>
     [RelayCommand]
@@ -402,8 +435,8 @@ public partial class SitesViewModel : ObservableObject
     private void CopyPassword(CredentialRow row)
     {
         if (!TryDecrypt(row, out var secret)) return;
-        Shell.CopySecret(secret, TimeSpan.FromSeconds(30));
-        Message = $"Password for \"{row.Title}\" copied. The clipboard is cleared in 30 seconds.";
+        Message = !Shell.CopySecret(secret, TimeSpan.FromSeconds(30)) ? "Another app is using the clipboard. Try again."
+            : $"Password for \"{row.Title}\" copied. The clipboard is cleared in 30 seconds.";
     }
 
     [RelayCommand]

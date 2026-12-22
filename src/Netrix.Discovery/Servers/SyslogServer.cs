@@ -36,13 +36,21 @@ public sealed partial class SyslogServer : IAsyncDisposable
 
     private async Task LoopAsync(CancellationToken ct)
     {
+        var errors = 0;
         while (!ct.IsCancellationRequested)
         {
             UdpReceiveResult r;
             try { r = await _udp!.ReceiveAsync(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
             catch (ObjectDisposedException) { break; }
-            catch (SocketException) { continue; }
+            catch (SocketException ex)
+            {
+                // A device's "port unreachable" lands here too; only a run of errors means the adapter is gone.
+                if (++errors < 20) { await Task.Delay(100, CancellationToken.None).ConfigureAwait(false); continue; }
+                Log?.Invoke($"Syslog server stopped: the network adapter isn't available any more ({ex.SocketErrorCode}).");
+                break;
+            }
+            errors = 0;
             Received?.Invoke(Parse(r.Buffer, r.RemoteEndPoint.Address));
         }
     }

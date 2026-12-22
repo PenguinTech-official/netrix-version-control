@@ -34,7 +34,8 @@ public sealed partial class WatchDogViewModel : ObservableObject
     private readonly SettingsStore _settings;
     private readonly WatchDogTracker _tracker = new();
     private CancellationTokenSource? _cts;
-    private string? _adapterId;
+    private string? _network;
+    private bool _silent;
     private bool _demo;
 
     public WatchDogViewModel(ScannerViewModel scanner, ActivityLog activity, SettingsStore settings)
@@ -119,24 +120,40 @@ public sealed partial class WatchDogViewModel : ObservableObject
     {
         while (!ct.IsCancellationRequested)
         {
-            var adapter = _scanner.SelectedAdapter;
+            var id = _scanner.SelectedAdapter?.Id;
+            // Read the adapter again each time: the laptop may have moved to another site since the scanner looked.
+            var temporary = _scanner.TempIps.Select(t => t.Address).ToHashSet();
+            var adapter = await Task.Run(() => NetworkAdapters.List().FirstOrDefault(a => a.Id == id));
+            if (adapter is not null) adapter = adapter with { Addresses = [.. adapter.Addresses.Where(a => !temporary.Contains(a.Address.ToString()))] };
             if (adapter is null) { Status = "No network adapter selected on the scanner page."; }
+            else if (!adapter.IsUp || adapter.Addresses.Count == 0) { Status = $"{adapter.Name} isn't connected. Waiting for the network…"; }
             else
             {
-                if (adapter.Id != _adapterId)
+                var network = adapter.Id + " " + Subnets(adapter);
+                if (network != _network)
                 {
                     _tracker.Reset();
-                    _adapterId = adapter.Id;
+                    _network = network;
                     Status = $"Taking a first look at {Subnets(adapter)}…";
                 }
                 try
                 {
                     var sweep = await ArpSnapshot.TakeAsync(adapter, ct);
+                    sweep.AddRange(await ArpSnapshot.RecheckChangedAsync(sweep, _tracker.MacAt, ct));
                     if (ct.IsCancellationRequested) break;
-                    var events = _tracker.Update(sweep, adapter.Gateways, DateTimeOffset.Now);
-                    foreach (var e in events) Add(e);
+                    AddRange(_tracker.Update(sweep, adapter.Gateways, DateTimeOffset.Now));
                     RefreshDevices();
-                    Status = $"Watching {_tracker.Count} devices on {Subnets(adapter)} · checked {DateTime.Now:HH:mm:ss}, every {Every(IntervalSeconds)}";
+                    if (sweep.Count == 0 && _tracker.Count > 1)
+                    {
+                        Status = $"Nothing on {Subnets(adapter)} answers. Check this PC's cable or Wi-Fi. Checked {DateTime.Now:HH:mm:ss}.";
+                        if (!_silent) _activity.Add(ActivityKind.Warning, "WatchDog: nothing on the network answers. Check this PC's cable or Wi-Fi.");
+                        _silent = true;
+                    }
+                    else
+                    {
+                        _silent = false;
+                        Status = $"Watching {_tracker.Count} devices on {Subnets(adapter)} · checked {DateTime.Now:HH:mm:ss}, every {Every(IntervalSeconds)}";
+                    }
                 }
                 catch (OperationCanceledException) { break; }
                 catch (Exception ex) { Status = "Sweep failed: " + ex.Message; }
@@ -161,17 +178,39 @@ public sealed partial class WatchDogViewModel : ObservableObject
             (new(now.AddMinutes(-3), WatchEventKind.IpConflict, A("192.168.1.108"), "3C:EF:8C:00:00:02", OldMac: MacAt("192.168.1.108", "3C:EF:8C:00:00:01")), null),
         };
         _demo = true; // sample events stay out of the real activity log
-        foreach (var (e, _) in history) Add(e);
+        AddRange([.. history.Select(h => h.E)]);
         Unseen = 3;
         Status = "Demo: sample changes on 192.168.1.0/24";
         foreach (var d in _scanner.Devices.Where(d => d.Mac is not null))
             Devices.Add(new WatchDeviceRow(d.Ip, d.Mac!, NameOf(d.Mac!), now.AddHours(-1).LocalDateTime.ToString("HH:mm"), true));
     }
 
-    private static string Subnets(NetworkAdapterInfo a) => string.Join(", ", a.Subnets.Select(s => s.ToString()));
+    private static string Subnets(NetworkAdapterInfo a) => string.Join(", ", a.Addresses.Select(ArpSnapshot.Watched).Distinct());
     private static string Every(int s) => s < 60 ? $"{s} s" : $"{s / 60} min";
 
-    private void Add(WatchEvent e)
+    /// <summary>Shows one sweep's events. The list and the activity file are updated once, however many there are.</summary>
+    private void AddRange(IReadOnlyList<WatchEvent> events)
+    {
+        if (events.Count == 0) return;
+        var lines = new List<(WatchEventKind Event, ActivityKind Kind, string Text)>();
+        foreach (var e in events)
+        {
+            var (row, kind) = Describe(e);
+            _all.Insert(0, row);
+            lines.Add((e.Kind, kind, row.Text));
+            if (e.Kind is not WatchEventKind.Back) Unseen++;
+        }
+        if (_all.Count > MaxEvents) _all.RemoveRange(MaxEvents, _all.Count - MaxEvents);
+        RefreshEvents();
+        if (_demo) return;
+        // A dead switch is one line on the dashboard, not fifty. Alarms are always listed one by one.
+        _activity.AddRange([.. lines.GroupBy(l => l.Event).SelectMany(g =>
+            g.Count() > 5 && (g.Key is WatchEventKind.Left or WatchEventKind.Back or WatchEventKind.NewDevice)
+                ? new[] { (g.First().Kind, $"WatchDog: {g.Count()} devices {(g.Key switch { WatchEventKind.Left => "stopped answering", WatchEventKind.Back => "answer again", _ => "joined the network" })}") }
+                : g.Select(l => (l.Kind, $"WatchDog: {l.Text}")))]);
+    }
+
+    private (WatchEventRow Row, ActivityKind Kind) Describe(WatchEvent e)
     {
         var name = NameOf(e.Mac);
         var oldName = e.OldMac is null ? null : NameOf(e.OldMac);
@@ -185,11 +224,7 @@ public sealed partial class WatchDogViewModel : ObservableObject
             WatchEventKind.Left => ("Went offline", $"{name} ({e.Ip}) stopped answering", "warn", ActivityKind.Warning),
             _ => ("Back online", $"{name} ({e.Ip}) answers again", "ok", ActivityKind.Success),
         };
-        _all.Insert(0, new WatchEventRow(e, title, text, severity));
-        if (_all.Count > MaxEvents) _all.RemoveAt(_all.Count - 1);
-        RefreshEvents();
-        if (e.Kind is not (WatchEventKind.Back)) Unseen++;
-        if (!_demo) _activity.Add(kind, $"WatchDog: {text}");
+        return (new WatchEventRow(e, title, text, severity), kind);
     }
 
     private void RefreshEvents()

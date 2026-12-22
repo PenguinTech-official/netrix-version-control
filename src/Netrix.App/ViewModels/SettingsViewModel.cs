@@ -99,7 +99,8 @@ public partial class SettingsViewModel : ObservableObject
     private void Restart()
     {
         if (Environment.ProcessPath is not { } exe) return;
-        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false });
+        // The new one waits for this one to close (only one Netrix runs at a time).
+        Process.Start(new ProcessStartInfo(exe, "--restarted") { UseShellExecute = false });
         System.Windows.Application.Current.Shutdown();
     }
 
@@ -156,6 +157,7 @@ public partial class SettingsViewModel : ObservableObject
             if (!Views.Dialog.Confirm("Restore settings?",
                     $"This replaces {string.Join(", ", entries.Select(e => e.FullName))} on this PC, then restarts Netrix.", "Restore")) return;
             foreach (var entry in entries) entry.ExtractToFile(System.IO.Path.Combine(DataFolder, entry.FullName), overwrite: true);
+            SafeFile.Suspended = true; // closing would write this session's settings over the restored ones
             Restart();
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.IO.InvalidDataException)

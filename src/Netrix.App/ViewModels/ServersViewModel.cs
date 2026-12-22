@@ -124,7 +124,14 @@ public sealed partial class ServersViewModel : ObservableObject
 
         var options = new DhcpServerOptions(ServerIp, start!, end!, mask!, gw, dns);
         if (options.Validate() is { } problem) { Log(problem); return; }
-        if (!EnsureFirewall()) return;
+        await EnsureFirewallAsync();
+
+        Log("Checking that no other DHCP server is on this network…");
+        var others = await Netrix.Discovery.Probes.DhcpProbe.FindServersAsync(SelectedAdapter);
+        if (others.Count > 0 && !Views.Dialog.Confirm("Another DHCP server is on this network",
+                $"{string.Join(", ", others)} already gives out addresses here. Two DHCP servers make devices get wrong or duplicate IPs.\n\nUse this one only on an isolated cable or switch.",
+                "Start anyway", Views.DialogKind.Danger))
+            return;
 
         var server = new DhcpServer(options);
         server.Log += Log;
@@ -170,7 +177,7 @@ public sealed partial class ServersViewModel : ObservableObject
             return;
         }
         if (ServerIp is null) { Log("Pick an adapter with an IP address."); return; }
-        if (!EnsureFirewall()) return;
+        await EnsureFirewallAsync();
         var server = new TftpServer(ServerIp, TftpFolder, AllowUploads);
         server.Log += Log;
         try
@@ -216,7 +223,7 @@ public sealed partial class ServersViewModel : ObservableObject
             IsSyslogRunning = false;
             return;
         }
-        if (!EnsureFirewall()) return;
+        await EnsureFirewallAsync();
         var server = new SyslogServer(IPAddress.Any);
         server.Log += Log;
         server.Received += m => OnUi(() =>
@@ -252,29 +259,36 @@ public sealed partial class ServersViewModel : ObservableObject
 
     // ---- Shared ------------------------------------------------------------------------------
 
-    /// <summary>Lets Netrix's servers through Windows Firewall, once, after asking.</summary>
-    private bool EnsureFirewall()
+    private const string RuleName = "Netrix servers";
+
+    /// <summary>Lets Netrix's servers through Windows Firewall, after asking once. Follows Netrix when its folder moves.</summary>
+    private async Task EnsureFirewallAsync()
     {
-        if (_firewallChecked) return true;
-        var exe = Environment.ProcessPath;
-        if (exe is null) return true;
-        var show = PcNetwork.RunAsync("netsh", ["advfirewall", "firewall", "show", "rule", "name=Netrix servers"], CancellationToken.None).GetAwaiter().GetResult();
-        if (!show.Contains("Netrix servers", StringComparison.OrdinalIgnoreCase))
+        if (_firewallChecked || Environment.ProcessPath is not { } exe) return;
+        try
         {
-            if (!Views.Dialog.Confirm("Allow through Windows Firewall?",
+            var show = await PcNetwork.RunAsync("netsh", ["advfirewall", "firewall", "show", "rule", $"name={RuleName}", "verbose"], CancellationToken.None);
+            var exists = show.Contains(RuleName, StringComparison.OrdinalIgnoreCase);
+            if (exists && show.Contains(exe, StringComparison.OrdinalIgnoreCase)) { _firewallChecked = true; return; }
+            if (!exists && !Views.Dialog.Confirm("Allow through Windows Firewall?",
                     "Devices can only reach these servers if Windows Firewall lets them in.\n\nAdd a firewall rule that allows incoming connections to Netrix only?",
                     "Allow Netrix", Views.DialogKind.Question))
             {
                 Log("Without the firewall rule, devices may not reach the server.");
                 _firewallChecked = true;
-                return true;
+                return;
             }
-            PcNetwork.RunAsync("netsh", ["advfirewall", "firewall", "add", "rule", "name=Netrix servers", "dir=in", "action=allow", $"program={exe}", "enable=yes", "profile=any"], CancellationToken.None)
-                .GetAwaiter().GetResult();
-            Log("Added a Windows Firewall rule for Netrix.");
+            // The old rule points at the folder Netrix was in before.
+            if (exists) await PcNetwork.RunAsync("netsh", ["advfirewall", "firewall", "delete", "rule", $"name={RuleName}"], CancellationToken.None);
+            await PcNetwork.RunAsync("netsh", ["advfirewall", "firewall", "add", "rule", $"name={RuleName}", "dir=in", "action=allow", $"program={exe}", "enable=yes", "profile=any"],
+                CancellationToken.None, throwOnError: true);
+            Log(exists ? "Updated the Windows Firewall rule: Netrix is in a different folder now." : "Added a Windows Firewall rule for Netrix.");
+            _firewallChecked = true;
         }
-        _firewallChecked = true;
-        return true;
+        catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
+        {
+            Log($"Couldn't check the Windows Firewall rule: {ex.Message} Devices may not reach the server.");
+        }
     }
 
     private static bool TryIp(string text, out IPAddress? ip)
