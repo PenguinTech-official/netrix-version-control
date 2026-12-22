@@ -129,7 +129,7 @@ public partial class SitesViewModel : ObservableObject
         Contact = site.Contact;
         Notes = site.Notes;
         SubnetsText = string.Join(", ", site.Subnets);
-        foreach (var d in site.Devices.OrderBy(d => d.IpAddress is null ? uint.MaxValue : Ipv4Subnet.ToUInt32(System.Net.IPAddress.Parse(d.IpAddress))))
+        foreach (var d in site.Devices.OrderBy(d => Ipv4Subnet.SortKey(d.IpAddress)))
             Devices.Add(d);
         foreach (var c in site.Credentials.OrderBy(c => c.Kind).ThenBy(c => c.Title))
             Credentials.Add(new CredentialRow(c));

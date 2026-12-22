@@ -447,7 +447,7 @@ public partial class ScannerViewModel : ObservableObject
         foreach (var s in result.Subnets)
         {
             var canReach = !s.IsLocal && !s.IsLinkLocal && s.Subnet.PrefixLength >= 16;
-            Subnets.Add(new SubnetRow(s, canReach ? new RelayCommand(() => AddTempIp(s.Subnet)) : null));
+            Subnets.Add(new SubnetRow(s, canReach ? new AsyncRelayCommand(() => AddTempIpAsync(s.Subnet)) : null));
         }
 
         Conflicts.Clear();
@@ -486,35 +486,45 @@ public partial class ScannerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Makes <paramref name="ip"/> reachable from this PC: nothing to do when an adapter is already on
-    /// its network, otherwise adds a temporary IP in its /24 on the scanner's adapter. Returns an error, or null.
+    /// Makes <paramref name="ip"/> reachable from this PC. Nothing to do when an adapter is on its network, when it's a
+    /// public address, or when it already answers through a router or VPN (a temporary IP would break that route).
+    /// Otherwise adds a temporary IP in its /24 on the scanner's adapter, and takes it away again if
+    /// <paramref name="mustAnswer"/> and nothing answers there. Returns an error, or null.
     /// </summary>
-    public string? MakeReachable(System.Net.IPAddress ip)
+    public async Task<string?> MakeReachableAsync(System.Net.IPAddress ip, bool mustAnswer = true)
     {
-        if (Netrix.Discovery.Adapters.NetworkAdapters.List().Any(n => n.IsUp && n.IsOnLink(ip))) return null;
+        if (ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return null;
+        if (NetworkAdapters.List().Any(n => n.IsUp && n.IsOnLink(ip))) return null;
+        // The scan saw its MAC, so it's on this cable whatever its IP says.
+        var onThisCable = Devices.Any(d => d.Device.Mac is not null && !d.Device.IsOnLocalSubnet && d.Device.Ip.Equals(ip));
+        if (!onThisCable && await Task.Run(() => Reachability.IsRoutedAsync(ip))) return null;
         if (SelectedAdapter is null) return "Choose a network adapter on the Network scanner page first.";
-        AddTempIp(new Ipv4Subnet(ip, 24));
-        return Netrix.Discovery.Adapters.NetworkAdapters.List().Any(n => n.IsUp && n.IsOnLink(ip))
-            ? null
-            : $"Couldn't add a temporary IP for {ip}: {StatusText}";
+
+        var entry = await AddTempIpAsync(new Ipv4Subnet(ip, 24));
+        if (entry is null) return $"Couldn't add a temporary IP for {ip}: {StatusText}";
+        if (!mustAnswer || onThisCable || await Task.Run(() => Reachability.AnswersArp(ip))) return null;
+        RemoveTempIp(entry);
+        return $"{ip} doesn't answer on this network. Check the cable and the IP, or the VPN if it's at another site.";
     }
 
-    private void AddTempIp(Ipv4Subnet subnet)
+    private async Task<TempIpEntry?> AddTempIpAsync(Ipv4Subnet subnet)
     {
-        if (SelectedAdapter is null) return;
+        if (SelectedAdapter is not { } adapter) return null;
         try
         {
             var inUse = Devices.Select(d => d.Device.IpValue).ToHashSet();
-            var entry = _tempIps.Add(SelectedAdapter, subnet, inUse);
+            var entry = await Task.Run(() => _tempIps.Add(adapter, subnet, inUse));
             StatusText = $"Added {entry.Address}/{entry.PrefixLength} to {entry.AdapterName}. Devices on {subnet} can be opened now; scan again to fingerprint them.";
             RefreshTempIps();
             RefreshAdapters();
             if (!ExtraRanges.Contains(subnet.ToString()))
                 ExtraRanges = string.Join(", ", new[] { ExtraRanges.Trim(), subnet.ToString() }.Where(s => s.Length > 0));
+            return entry;
         }
         catch (Exception ex)
         {
             StatusText = ex.Message;
+            return null;
         }
     }
 

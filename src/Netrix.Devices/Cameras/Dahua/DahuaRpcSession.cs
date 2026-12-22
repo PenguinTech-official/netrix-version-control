@@ -45,6 +45,7 @@ public sealed class DahuaRpcSession : IDisposable
                 return RpcLogin.NotSupported;
             _session = first["session"]?.DeepClone();
             var encryption = p["encryption"]?.GetValue<string>() ?? "Default";
+            if (DahuaRpc.WouldSendPlainText(Endpoint, encryption)) return RpcLogin.NotSupported;
             var second = await PostAsync("/RPC2_Login", "global.login", new JsonObject
             {
                 ["userName"] = Endpoint.Username,
@@ -100,17 +101,17 @@ public sealed class DahuaRpcSession : IDisposable
 
     /// <summary>
     /// Tries the web page's first-time setup: asks for the device's public key, then sends the admin
-    /// password AES-encrypted with an RSA-wrapped key. Returns true only if logging in with the new
-    /// password then works.
+    /// password AES-encrypted with an RSA-wrapped key. "Done" means logging in with the new password worked.
     /// </summary>
-    public static async Task<(bool Ok, string Detail)> TryInitialiseAsync(string host, string password, Func<HttpMessageHandler?>? handlerFactory = null, CancellationToken ct = default)
+    public static async Task<InitResult> TryInitialiseAsync(DeviceEndpoint endpoint, Func<HttpMessageHandler?>? handlerFactory = null, CancellationToken ct = default)
     {
-        using var rpc = new DahuaRpcSession(new DeviceEndpoint(host, "admin", password), handlerFactory?.Invoke());
+        var password = endpoint.Password;
+        using var rpc = new DahuaRpcSession(endpoint, handlerFactory?.Invoke());
         JsonNode? info;
         try { info = await rpc.PostAsync("/RPC2_Login", "Security.getEncryptInfo", null, ct).ConfigureAwait(false); }
-        catch (Exception ex) when (IsNetwork(ex)) { return (false, "it didn't answer the setup request"); }
+        catch (Exception ex) when (IsNetwork(ex)) { return new(InitOutcome.NoAnswer, "it didn't answer the setup request"); }
         if (info?["params"]?["pub"]?.GetValue<string>() is not { } pub || ParsePublicKey(pub) is not { } key)
-            return (false, "it didn't offer an encryption key for setup");
+            return new(InitOutcome.Refused, "it didn't offer an encryption key for setup");
 
         var ciphers = (info["params"]?["cipher"] as JsonArray)?.Select(c => c?.ToString() ?? "").ToList() ?? [];
         var cipher = ciphers.FirstOrDefault(c => c == "AES-256") ?? "AES-128";
@@ -123,18 +124,45 @@ public sealed class DahuaRpcSession : IDisposable
             new() { ["UserName"] = "admin", ["Pwd"] = password },
         ];
         string? lastError = null;
+        var accepted = false;
         foreach (var body in bodies)
         {
-            var reply = await rpc.PostAsync("/RPC2_Login", "DevInit.account", Encrypt(body, key, cipher), ct).ConfigureAwait(false);
-            if (reply?["result"]?.GetValueKind() == JsonValueKind.True) break;
+            JsonNode? reply;
+            try { reply = await rpc.PostAsync("/RPC2_Login", "DevInit.account", Encrypt(body, key, cipher), ct).ConfigureAwait(false); }
+            catch (Exception ex) when (IsNetwork(ex)) { return new(InitOutcome.Refused, "it stopped answering during setup"); }
+            if (reply?["result"]?.GetValueKind() == JsonValueKind.True) { accepted = true; break; }
             lastError = reply?["error"]?["message"]?.ToString() ?? reply?["error"]?["code"]?.ToString();
         }
+        // Refused: don't log in to check. On a device that already has a password that would be one more
+        // wrong try, and a few of those lock the account.
+        if (!accepted)
+            return new(InitOutcome.Refused, "it didn't accept Netrix's setup request" + (lastError is { Length: > 0 } ? $" ({lastError})" : ""));
 
         await Task.Delay(1500, ct).ConfigureAwait(false);
-        using var check = new DahuaRpcSession(new DeviceEndpoint(host, "admin", password), handlerFactory?.Invoke());
+        using var check = new DahuaRpcSession(endpoint, handlerFactory?.Invoke());
         return await check.LoginAsync(ct).ConfigureAwait(false) == RpcLogin.Ok
-            ? (true, "initialised")
-            : (false, "it didn't accept Netrix's setup request" + (lastError is { Length: > 0 } ? $" ({lastError})" : ""));
+            ? new(InitOutcome.Done, "initialised")
+            : new(InitOutcome.Refused, "it accepted the setup, but the new password doesn't log in");
+    }
+
+    /// <summary>
+    /// The address the device's web page answers on: HTTP, or HTTPS when it only allows that. Null when neither answers.
+    /// Asks for the login challenge only, so no password is tried.
+    /// </summary>
+    public static async Task<DeviceEndpoint?> FindWebAsync(string host, string password, Func<HttpMessageHandler?>? handlerFactory = null, CancellationToken ct = default)
+    {
+        foreach (var endpoint in new[] { new DeviceEndpoint(host, "admin", password), new DeviceEndpoint(host, "admin", password, 443, UseHttps: true) })
+        {
+            using var rpc = new DahuaRpcSession(endpoint, handlerFactory?.Invoke());
+            try
+            {
+                if (await rpc.PostAsync("/RPC2_Login", "global.login",
+                        new JsonObject { ["userName"] = "admin", ["password"] = "", ["clientType"] = "Web3.0" }, ct).ConfigureAwait(false) is not null)
+                    return endpoint;
+            }
+            catch (Exception ex) when (IsNetwork(ex)) { }
+        }
+        return null;
     }
 
     /// <summary>"N:hex,E:hex" → RSA parameters.</summary>
@@ -206,3 +234,8 @@ public sealed class DahuaRpcSession : IDisposable
 
     public void Dispose() => _http.Dispose();
 }
+
+public enum InitOutcome { Done, Refused, NoAnswer }
+
+/// <summary>How <see cref="DahuaRpcSession.TryInitialiseAsync"/> went, with a reason for the log.</summary>
+public sealed record InitResult(InitOutcome Outcome, string Detail);

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Netrix.Core.Brands;
 using Netrix.Core.Networking;
 using Netrix.Devices.Cameras;
+using Netrix.Devices.Cameras.Dahua;
 using Netrix.Devices.Cameras.Setup;
 
 namespace Netrix.App.ViewModels.Cameras;
@@ -43,7 +44,7 @@ public sealed partial class CamerasViewModel
         : Netrix.Devices.Cameras.Setup.SetupPassword.Problem(SetupPassword) ?? "Strength: " + Netrix.Devices.Cameras.Setup.SetupPassword.Strength(SetupPassword);
 
     /// <summary>List every Hikvision / Prama / CP Plus / Dahua device here, not only those discovery flagged as new
-    /// (some firmware doesn't say it's uninitialised). Already set-up devices are skipped safely.</summary>
+    /// (some firmware doesn't say it's uninitialised). Devices that already have a password are never changed.</summary>
     [ObservableProperty] private bool _setupShowAll;
 
     partial void OnSetupShowAllChanged(bool value) => RefreshNewDevices();
@@ -79,39 +80,53 @@ public sealed partial class CamerasViewModel
         var done = 0;
         try
         {
+            // On the new range already, so "is this IP free?" gets a true answer.
+            if (SetupChangeIp && await _scanner.MakeReachableAsync(IPAddress.Parse(SetupStartIp.Trim()), mustAnswer: false) is { } offRange)
+            {
+                Show(offRange, true);
+                return;
+            }
+
             foreach (var group in targets.GroupBy(t => t.Host).ToList())
             {
                 var host = group.Key;
                 var first = group.First();
                 if (!IPAddress.TryParse(host, out var ip)) continue;
-                if (_scanner.MakeReachable(ip) is { } reach) { Log($"{host}: {reach}", false); continue; }
+                if (await _scanner.MakeReachableAsync(ip) is { } reach) { Log($"{host}: {reach}", false); continue; }
 
                 // Several factory devices can share one IP. Each pass sets up whichever answers,
-                // moves it away, and asks again — until nothing new answers there.
+                // moves it away, and asks again — until nothing new answers there. Only devices that
+                // had no password are moved: one that is already set up ends the loop unchanged.
+                var before = done;
                 for (var pass = 0; pass < 32; pass++)
                 {
                     await FlushArpAsync(host);
                     object? result = first.Family == BrandFamily.Hikvision
                         ? await SetupHikvisionAsync(host)
-                        : await SetupDahuaAsync(host, first);
+                        : await SetupDahuaAsync(host, first, flaggedNew: pass == 0 && first.NeedsSetup);
                     if (result is null) break;                         // nothing (more) to do here
-                    if (!SetupChangeIp) { done++; (result as IDisposable)?.Dispose(); break; }  // can't reach a second one without moving the first
+                    done++;
+                    if (!SetupChangeIp) { (result as IDisposable)?.Dispose(); break; }  // can't reach a second one without moving the first
 
                     var newIp = await NextFreeIpAsync();
-                    if (newIp is null) { Log("No free IP left in that range. Stopped.", false); return; }
+                    if (newIp is null) { (result as IDisposable)?.Dispose(); Log("No free IP left in that range. Stopped.", false); return; }
                     var moved = result switch
                     {
                         ICameraDriver d => await MoveAsync(d, newIp),
-                        Netrix.Devices.Cameras.Dahua.DahuaRpcSession rpc => await MoveAsync(rpc, newIp),
+                        DahuaRpcSession rpc => await MoveAsync(rpc, newIp),
                         _ => false,
                     };
                     (result as IDisposable)?.Dispose();
                     if (!moved) break;
-                    done++;
-                    await Task.Delay(1500);
-                    await Task.Delay(1500);
+                    await WaitUntilGoneAsync(host);
                 }
-                foreach (var t in group) { t.NeedsSetup = false; t.IsChecked = false; t.Refresh(); }
+                var setUp = done - before;
+                foreach (var t in group)
+                {
+                    t.IsChecked = false;
+                    if (setUp-- > 0) t.NeedsSetup = false;   // one that wasn't set up stays in the list, to try again
+                    t.Refresh();
+                }
             }
             Show(done == 0 ? "Nothing was set up. See the log below." : $"Set up {done} device(s). Scan again to see them at their new IPs.", done == 0);
         }
@@ -151,60 +166,103 @@ public sealed partial class CamerasViewModel
         {
             return null; // nobody (left) at this IP, or not a Hikvision activation endpoint
         }
-        return await LoginAsync(host, BrandFamily.Hikvision, status == HikvisionActivation.Status.Activated);
+        else
+        {
+            Log($"{host}: already activated — left unchanged. Use the Batch tab to change its IP.", null);
+            return null;
+        }
+        return await LoginAsync(host, BrandFamily.Hikvision, quiet: false);
     }
 
     /// <summary>
     /// Dahua / CP Plus: tries Netrix's own first-time setup, and falls back to the device's setup page in the
-    /// browser. Returns a logged-in CGI driver, or an RPC session when the CGI API is off (new firmware), or null.
+    /// browser. Returns a logged-in CGI driver, or an RPC session when the CGI API is off (new firmware), or null
+    /// when it was already set up or couldn't be. Tries the password at most twice, so it can't lock an account.
     /// </summary>
-    private async Task<object?> SetupDahuaAsync(string host, CameraTarget target)
+    private async Task<object?> SetupDahuaAsync(string host, CameraTarget target, bool flaggedNew)
     {
         var name = target.Model ?? target.Brand ?? "the device";
-        if (await DahuaLoginAsync(host) is { } already) { Log($"{host}: already set up with this password", true); return already; }
-
-        Log($"{host}: setting up {name}…", null);
-        var (ok, detail) = await Netrix.Devices.Cameras.Dahua.DahuaRpcSession.TryInitialiseAsync(host, SetupPassword);
-        if (!ok && detail.StartsWith("it didn't answer", StringComparison.Ordinal))
+        if (await DahuaRpcSession.FindWebAsync(host, SetupPassword) is not { } web)
         {
             Log($"{host}: nothing (more) answering", null);
             return null;
         }
-        if (ok)
+
+        if (!flaggedNew)
+        {
+            using var probe = new DahuaRpcSession(web);
+            switch (await probe.LoginAsync())
+            {
+                case RpcLogin.Ok:
+                    Log($"{host}: already set up with this password — left unchanged. Use the Batch tab to change its IP.", null);
+                    return null;
+                case RpcLogin.Locked:
+                    Log($"{host}: already set up, and its account is locked. Wait 30 minutes or restart it.", false);
+                    return null;
+            }
+        }
+
+        Log($"{host}: setting up {name}…", null);
+        var init = await DahuaRpcSession.TryInitialiseAsync(web);
+        if (init.Outcome == InitOutcome.NoAnswer)
+        {
+            Log($"{host}: {init.Detail}", false);
+            return null;
+        }
+        if (init.Outcome == InitOutcome.Done)
         {
             Log($"{host}: initialised by Netrix", true);
         }
         else
         {
-            Log($"{host}: automatic setup didn't work — {detail}. Opening its setup page.", null);
-            try { Process.Start(new ProcessStartInfo($"http://{host}/") { UseShellExecute = true }); }
+            Log($"{host}: automatic setup didn't work — {init.Detail}. Opening its setup page.", null);
+            try { Process.Start(new ProcessStartInfo(web.BaseUri.ToString()) { UseShellExecute = true }); }
             catch (System.ComponentModel.Win32Exception) { }
             var go = Views.Dialog.Confirm($"Initialise {name} at {host}",
-                "Its setup page is open in your browser.\n\n1. Choose the region and time zone.\n2. Set the admin password to the same one you typed in Netrix.\n3. Skip or fill the recovery email, then finish.\n\nPress Continue when the page shows the login screen.",
+                "Its page is open in your browser.\n\nIf it shows a normal login, it already has a password: press Cancel.\n\n" +
+                "Otherwise:\n1. Choose the region and time zone.\n2. Set the admin password to the same one you typed in Netrix.\n3. Skip or fill the recovery email, then finish.\n\nPress Continue when the page shows the login screen.",
                 "Continue", Views.DialogKind.Info);
             if (!go) { Log($"{host}: skipped", null); return null; }
         }
 
-        if (await DahuaLoginAsync(host) is { } session)
+        var rpc = new DahuaRpcSession(web);
+        if (await rpc.LoginAsync() != RpcLogin.Ok)
         {
-            if (!ok) Log($"{host}: initialised", true);
-            return session;
+            rpc.Dispose();
+            Log($"{host}: can't log in with the new password. Check it was typed the same in the browser.", false);
+            return null;
         }
-        Log($"{host}: can't log in with the new password. Check it was typed the same in the browser.", false);
-        return null;
+        if (init.Outcome != InitOutcome.Done) Log($"{host}: initialised", true);
+
+        // The password is right, so asking CGI too can't lock the account.
+        var driver = CameraDriverFactory.Create(BrandFamily.Dahua, web);
+        try
+        {
+            await driver.GetInfoAsync();
+            rpc.Dispose();
+            return driver;
+        }
+        catch (DeviceException)
+        {
+            driver.Dispose();
+            return rpc;
+        }
     }
 
-    /// <summary>Logs in to a Dahua / CP Plus as admin: the CGI driver when CGI is on, else the web page's RPC.</summary>
-    private async Task<object?> DahuaLoginAsync(string host)
+    /// <summary>Waits (up to 40 s) for a device that was just given a new IP to leave the old one.</summary>
+    private static async Task WaitUntilGoneAsync(string host)
     {
-        if (await LoginAsync(host, BrandFamily.Dahua, quiet: true) is { } driver) return driver;
-        var rpc = new Netrix.Devices.Cameras.Dahua.DahuaRpcSession(new DeviceEndpoint(host, "admin", SetupPassword));
-        if (await rpc.LoginAsync() == Netrix.Devices.Cameras.Dahua.RpcLogin.Ok) return rpc;
-        rpc.Dispose();
-        return null;
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.Delay(2000);
+            await FlushArpAsync(host);
+            if (!await IsIpInUseAsync(host)) return;
+            // Still there: the same device not moved yet, or the next factory device. The next pass tells them apart.
+            if (i >= 4 && await HikvisionActivation.GetStatusAsync(host) == HikvisionActivation.Status.NotActivated) return;
+        }
     }
 
-    private async Task<bool> MoveAsync(Netrix.Devices.Cameras.Dahua.DahuaRpcSession rpc, string newIp)
+    private async Task<bool> MoveAsync(DahuaRpcSession rpc, string newIp)
     {
         var host = rpc.Endpoint.Host;
         if (!await rpc.SetStaticIpAsync(newIp, SetupMask.Trim(), string.IsNullOrWhiteSpace(SetupGateway) ? null : SetupGateway.Trim()))
@@ -213,7 +271,7 @@ public sealed partial class CamerasViewModel
             return false;
         }
         Log($"{host} → {newIp}", true);
-        _scanner.MakeReachable(IPAddress.Parse(newIp));
+        await _scanner.MakeReachableAsync(IPAddress.Parse(newIp), mustAnswer: false);
         return true;
     }
 
@@ -223,14 +281,12 @@ public sealed partial class CamerasViewModel
         try
         {
             await driver.GetInfoAsync();
-            if (quiet && family == BrandFamily.Hikvision) Log($"{host}: already activated with this password", true);
             return driver;
         }
         catch (DeviceException ex)
         {
             driver.Dispose();
-            if (!quiet || family == BrandFamily.Hikvision)
-                Log(ex.IsAuthFailure ? $"{host}: already set up with a different password — skipped" : $"{host}: {ex.Message}", false);
+            if (!quiet) Log($"{host}: {ex.Message}", false);
             return null;
         }
     }
@@ -250,8 +306,13 @@ public sealed partial class CamerasViewModel
             {
                 // It moved before replying.
             }
-            Log($"{host} → {newIp}{(driver.NeedsReboot ? " (reboots to apply)" : "")}", true);
-            _scanner.MakeReachable(IPAddress.Parse(newIp));
+            if (driver.NeedsReboot)
+            {
+                try { await driver.RebootAsync(); }
+                catch (DeviceException) { Log($"{host}: restart it by hand to apply the new IP", null); }
+            }
+            Log($"{host} → {newIp}{(driver.NeedsReboot ? " (restarting to apply)" : "")}", true);
+            await _scanner.MakeReachableAsync(IPAddress.Parse(newIp), mustAnswer: false);
             return true;
         }
         catch (DeviceException ex)

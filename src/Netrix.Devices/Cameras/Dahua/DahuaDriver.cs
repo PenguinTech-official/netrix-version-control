@@ -295,32 +295,48 @@ public sealed partial class DahuaDriver : ICameraDriver
     public async Task UpgradeFirmwareAsync(Stream firmware, long length, IProgress<UpgradeProgress> progress, CancellationToken ct = default)
     {
         var start = firmware.CanSeek ? firmware.Position : 0;
+        long sent = 0;
+        var counted = new SentCounter(progress, bytes => sent = bytes);
         progress.Report(new UpgradeProgress(UpgradeStage.Uploading, 0, "Uploading firmware…"));
 
-        // Older firmware takes the raw file; newer firmware (and many CP Plus NVRs) want a form upload,
-        // as the web page sends it. Try the raw way first, then the form way.
-        string response;
+        // Older firmware takes the raw file; newer firmware (and many CP Plus NVRs) want a form upload, as the web
+        // page sends it. The second format is tried only when the device itself refused the first: after a lost
+        // connection it may already be installing, and sending the file again could ruin the flash.
+        string? refusal = null;
         try
         {
-            response = await _http.SendStringAsync(UploadRequest(firmware, length, progress, form: false), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
-            if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
-                throw new DeviceException(DeviceHttp.Trim(response));
+            var reply = await _http.SendStringAsync(UploadRequest(firmware, length, counted, form: false), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+            if (IsErrorReply(reply)) refusal = DeviceHttp.Trim(reply);
         }
-        catch (DeviceException first) when (!first.IsAuthFailure && firmware.CanSeek)
+        catch (DeviceException ex) when (ex.HttpStatus is 400 or 405 or 411 or 415 or 501)
         {
+            refusal = ex.Message;
+        }
+        catch (DeviceException ex) when (ex.HttpStatus is null && !ex.IsAuthFailure)
+        {
+            throw LostDuringUpload(ex, sent, length);
+        }
+
+        if (refusal is not null)
+        {
+            if (!firmware.CanSeek) throw new DeviceException($"The device rejected the firmware: {refusal}");
             firmware.Position = start;
+            sent = 0;
             progress.Report(new UpgradeProgress(UpgradeStage.Uploading, 0, "Trying the web page's upload format…"));
             try
             {
-                response = await _http.SendStringAsync(UploadRequest(firmware, length, progress, form: true), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+                var reply = await _http.SendStringAsync(UploadRequest(firmware, length, counted, form: true), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+                if (IsErrorReply(reply)) throw new DeviceException(DeviceHttp.Trim(reply), httpStatus: 200);
             }
-            catch (DeviceException second) when (!second.IsAuthFailure)
+            catch (DeviceException ex) when (ex.HttpStatus is null && !ex.IsAuthFailure)
             {
-                throw new DeviceException($"The device didn't take the firmware. First try: {first.Message} Second try: {second.Message} " +
-                                          "Upgrade from the device's web page (Maintenance → Upgrade) or with ConfigTool.", second);
+                throw LostDuringUpload(ex, sent, length);
             }
-            if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
-                throw new DeviceException($"The device rejected the firmware: {DeviceHttp.Trim(response)}");
+            catch (DeviceException ex) when (!ex.IsAuthFailure)
+            {
+                throw new DeviceException($"The device didn't take the firmware. First try: {refusal} Second try: {ex.Message} " +
+                                          "Upgrade from the device's web page (Maintenance → Upgrade) or with ConfigTool.", ex);
+            }
         }
 
         for (var i = 0; i < 300; i++)
@@ -342,10 +358,28 @@ public sealed partial class DahuaDriver : ICameraDriver
         progress.Report(new UpgradeProgress(UpgradeStage.Done, 100, "Firmware sent. Reconnect after the device restarts and check the version."));
     }
 
-    private static HttpRequestMessage UploadRequest(Stream firmware, long length, IProgress<UpgradeProgress> progress, bool form)
+    private static bool IsErrorReply(string reply) => !DahuaText.IsOk(reply) && reply.Contains("Error", StringComparison.OrdinalIgnoreCase);
+
+    private static DeviceException LostDuringUpload(DeviceException ex, long sent, long length) => new(
+        sent >= length
+            ? "The connection dropped after the whole file was sent, so the device may be installing it now. Don't turn it off or send the file again: " +
+              "wait 10 minutes, connect again and check the firmware version."
+            : $"The upload was cut off after {sent / 1048576.0:0.0} of {length / 1048576.0:0.0} MB: {ex.Message} Check the cable, make sure the device answers, then try again.", ex);
+
+    /// <summary>Passes progress on and remembers how much of the file went out.</summary>
+    private sealed class SentCounter(IProgress<UpgradeProgress> inner, Action<long> onSent) : IProgress<UpgradeProgress>
+    {
+        public void Report(UpgradeProgress value) => inner.Report(value);
+        public void Sent(long bytes) => onSent(bytes);
+    }
+
+    private static HttpRequestMessage UploadRequest(Stream firmware, long length, SentCounter progress, bool form)
     {
         var body = new ProgressStream(firmware, length, (done, total) =>
-            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, total == 0 ? 0 : (int)(done * 100 / total), $"Uploading {done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB")));
+        {
+            progress.Sent(done);
+            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, total == 0 ? 0 : (int)(done * 100 / total), $"Uploading {done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB"));
+        });
         var file = new StreamContent(body, 64 * 1024);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         file.Headers.ContentLength = length;
@@ -479,7 +513,8 @@ public sealed partial class DahuaDriver : ICameraDriver
 
     // ---- NVR channels (LogicDeviceManager) -------------------------------------------------
     // Not yet proven on CP Plus hardware: the add / delete calls follow the Dahua HTTP API's
-    // LogicDeviceManager description, with the older query-string form tried when JSON isn't accepted.
+    // LogicDeviceManager description. The add call is only ever sent as a JSON body: the older query-string
+    // form would put the camera's password in the address, where the NVR and proxies can log it.
 
     public async Task<IReadOnlyList<NvrCamera>> GetNvrCamerasAsync(CancellationToken ct = default)
     {
@@ -530,18 +565,9 @@ public sealed partial class DahuaDriver : ICameraDriver
         {
             Content = new StringContent(json.ToJsonString(), Encoding.UTF8, "application/json"),
         };
-        string reply;
-        try { reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false); }
-        catch (DeviceException ex) when (!ex.IsAuthFailure) { reply = "Error " + ex.Message; }
-        if (DahuaText.IsOk(reply)) return;
-
-        // Older firmware: everything in the query string, "Private" for Dahua's own protocol.
-        var q = $"group[0].uniqueChannel={channel}&group[0].DeviceInfo.Address={Uri.EscapeDataString(camera.Address)}&group[0].DeviceInfo.Port={camera.Port}" +
-                $"&group[0].DeviceInfo.UserName={Uri.EscapeDataString(camera.UserName)}&group[0].DeviceInfo.Password={Uri.EscapeDataString(camera.Password)}" +
-                $"&group[0].DeviceInfo.ProtocolType={(protocol == "Dahua" ? "Private" : protocol)}";
-        var second = await _http.GetStringAsync("/cgi-bin/LogicDeviceManager.cgi?action=addCameras&" + q, ct).ConfigureAwait(false);
-        if (!DahuaText.IsOk(second))
-            throw new DeviceException($"The NVR didn't accept the camera: {DeviceHttp.Trim(second)}. Add it from the NVR's web page (Camera → Registration) for now.");
+        var reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false);
+        if (!DahuaText.IsOk(reply))
+            throw new DeviceException($"The NVR didn't accept the camera: {DeviceHttp.Trim(reply)}. Add it from the NVR's web page (Camera → Registration) for now.");
     }
 
     public async Task RemoveNvrCameraAsync(NvrCamera camera, CancellationToken ct = default)
@@ -552,7 +578,7 @@ public sealed partial class DahuaDriver : ICameraDriver
         };
         string reply;
         try { reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false); }
-        catch (DeviceException ex) when (!ex.IsAuthFailure) { reply = "Error " + ex.Message; }
+        catch (DeviceException ex) when (ex.HttpStatus is not null) { reply = "Error " + ex.Message; }
         if (DahuaText.IsOk(reply)) return;
         var second = await _http.GetStringAsync($"/cgi-bin/LogicDeviceManager.cgi?action=deleteCameras&channels[0]={camera.Channel - 1}", ct).ConfigureAwait(false);
         if (!DahuaText.IsOk(second))

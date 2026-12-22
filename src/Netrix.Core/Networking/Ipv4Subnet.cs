@@ -87,6 +87,10 @@ public readonly record struct Ipv4Subnet
 
     public override string ToString() => $"{NetworkAddress}/{PrefixLength}";
 
+    /// <summary>Order for a saved device address: by IPv4 value, with host names, IPv6 and empty ones last.</summary>
+    public static uint SortKey(string? address) =>
+        IPAddress.TryParse(address, out var ip) && ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? ToUInt32(ip) : uint.MaxValue;
+
     public static uint ToUInt32(IPAddress address)
     {
         Span<byte> b = stackalloc byte[4];

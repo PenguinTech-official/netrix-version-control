@@ -182,7 +182,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     public bool IsDisconnected => Info is null;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SyncTimeCommand), nameof(ApplyNetworkCommand), nameof(SaveStreamCommand),
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(SyncTimeCommand), nameof(ApplyNetworkCommand), nameof(SaveStreamCommand),
         nameof(BackupConfigCommand), nameof(StartUpgradeCommand), nameof(RebootCommand), nameof(BatchSyncTimeCommand), nameof(BatchChangeIpCommand), nameof(SetupDevicesCommand), nameof(CheckRecordingCommand))]
     private bool _isBusy;
 
@@ -213,7 +213,8 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         if (value == CameraSection.Setup)
         {
             RefreshNewDevices();
-            if (!NewDevices.Any(t => t.IsChecked)) foreach (var t in NewDevices) t.IsChecked = true;
+            // Only ones the scan says are new; "Show all" also lists working devices, which are never ticked for you.
+            if (!NewDevices.Any(t => t.IsChecked)) foreach (var t in NewDevices.Where(t => t.NeedsSetup)) t.IsChecked = true;
         }
     }
 
@@ -234,7 +235,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         {
             var endpoint = new DeviceEndpoint(Host.Trim(), Username.Trim(), password, Port, UseHttps);
             // Found on another IP series by the scan: add a temporary IP so this PC can reach it.
-            if (System.Net.IPAddress.TryParse(endpoint.Host, out var ip) && _scanner.MakeReachable(ip) is { } unreachable)
+            if (System.Net.IPAddress.TryParse(endpoint.Host, out var ip) && await _scanner.MakeReachableAsync(ip) is { } unreachable)
                 Show(unreachable, true);
             var (driver, info) = await CameraDriverFactory.ConnectAsync(endpoint, SelectedTarget?.Family ?? BrandFamily.Unknown);
             _driver = driver;
@@ -254,6 +255,9 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
                 Show($"Connected over {driver.Protocol}.", false);
             await RememberAsync(info);
             await LoadOverviewAsync();
+            // Already on a tab that normally loads when it's opened.
+            if (Section == CameraSection.NvrCameras && HasNvrCameras) await LoadNvrCore();
+            if (Section == CameraSection.Users && HasUsers) await LoadCameraUsersCore();
         });
     }
 
@@ -300,7 +304,10 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
+    // Not while busy: it would cut off a firmware upload or a setting half-way.
+    private bool CanDisconnect() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanDisconnect))]
     public async Task DisconnectAsync()
     {
         StopLive();

@@ -460,7 +460,7 @@ public sealed class HikvisionDriver : ICameraDriver
     {
         var online = status is null ? [] : All(status, "InputProxyChannelStatus")
             .Where(s => Int(s, "id") is not null)
-            .ToDictionary(s => Int(s, "id")!.Value, s => Bool(s, "online"));
+            .GroupBy(s => Int(s, "id")!.Value).ToDictionary(g => g.Key, g => Bool(g.First(), "online"));
         return All(list, "InputProxyChannel").Select(c =>
         {
             var id = Int(c, "id") ?? 0;
@@ -478,7 +478,7 @@ public sealed class HikvisionDriver : ICameraDriver
         {
             await SendXmlAsync(HttpMethod.Post, "/ISAPI/ContentMgmt/InputProxy/channels", InputProxyXml(camera, null), ct).ConfigureAwait(false);
         }
-        catch (DeviceException ex) when (!ex.IsAuthFailure)
+        catch (DeviceException ex) when (ex.HttpStatus == 400)
         {
             // Some firmware wants the channel id in the body.
             await SendXmlAsync(HttpMethod.Post, "/ISAPI/ContentMgmt/InputProxy/channels", InputProxyXml(camera, id), ct).ConfigureAwait(false);

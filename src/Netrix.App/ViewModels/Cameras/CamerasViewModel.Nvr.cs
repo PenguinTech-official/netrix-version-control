@@ -45,7 +45,7 @@ public sealed partial class CamerasViewModel
     {
         OnPropertyChanged(nameof(HasNvrCameras));
         NvrCameras.Clear();
-        NvrCamProtocol ??= _driver?.Family == Netrix.Core.Brands.BrandFamily.Hikvision ? NvrProtocols[1] : NvrProtocols[0];
+        NvrCamProtocol = _driver?.Family == Netrix.Core.Brands.BrandFamily.Hikvision ? NvrProtocols[1] : NvrProtocols[0];
     }
 
     /// <summary>Fills the add form from a camera picked in the scan list.</summary>
