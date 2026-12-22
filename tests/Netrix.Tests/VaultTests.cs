@@ -88,6 +88,59 @@ public class VaultTests : IDisposable
         Assert.NotNull(loaded.LastVisitAt);
     }
 
+    [Fact]
+    public async Task Changing_the_master_password_keeps_every_saved_password()
+    {
+        var vault = new VaultService(_factory);
+        await vault.SetUpAsync("old password");
+        var repo = new SiteRepository(_factory);
+        var site = new Site { Name = "S" };
+        await repo.SaveSiteAsync(site);
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToList();
+        foreach (var id in ids)
+            await repo.SaveCredentialAsync(new Credential { Id = id, SiteId = site.Id, Title = "c", EncryptedSecret = vault.EncryptSecret(id, "pw-" + id) });
+        var damaged = Guid.NewGuid();
+        await repo.SaveCredentialAsync(new Credential { Id = damaged, SiteId = site.Id, Title = "bad", EncryptedSecret = vault.EncryptSecret(Guid.NewGuid(), "x") });
+        await repo.SaveCredentialAsync(new Credential { Id = Guid.NewGuid(), SiteId = site.Id, Title = "none" });
+
+        Assert.Null(await vault.ChangePasswordAsync("not it", "new password"));
+        await Assert.ThrowsAsync<ArgumentException>(() => vault.ChangePasswordAsync("old password", "short"));
+        Assert.Equal(1, await vault.ChangePasswordAsync("old password", "new password"));
+
+        vault.Lock();
+        Assert.False(await vault.UnlockAsync("old password"));
+        Assert.True(await vault.UnlockAsync("new password"));
+        var saved = (await repo.GetSiteAsync(site.Id))!.Credentials;
+        foreach (var id in ids) Assert.Equal("pw-" + id, vault.DecryptSecret(id, saved.Single(c => c.Id == id).EncryptedSecret!));
+    }
+
+    [Fact]
+    public void Database_backup_is_a_usable_copy_and_old_ones_are_dropped()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "netrix-dbbackup-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "netrix.db");
+        Assert.Null(DatabaseBackup.Create(path, Path.Combine(dir, "backups"), "x"));
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "CREATE TABLE t(v TEXT); INSERT INTO t VALUES('kept')";
+            cmd.ExecuteNonQuery();
+        }
+        string? last = null;
+        for (var i = 0; i < 7; i++) last = DatabaseBackup.Create(path, Path.Combine(dir, "backups"), "r" + i);
+        Assert.Equal(DatabaseBackup.Keep, Directory.GetFiles(Path.Combine(dir, "backups")).Length);
+        using (var c = new SqliteConnection($"Data Source={last};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT v FROM t";
+            Assert.Equal("kept", cmd.ExecuteScalar());
+        }
+        Directory.Delete(dir, true);
+    }
+
     public void Dispose() => _connection.Dispose();
 
     private sealed class Factory(DbContextOptions<NetrixDbContext> options) : IDbContextFactory<NetrixDbContext>

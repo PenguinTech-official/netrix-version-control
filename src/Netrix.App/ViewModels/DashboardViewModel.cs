@@ -114,7 +114,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         var now = DateTime.Now;
         var scanned = _scanner.Devices.ToList();
-        var watched = _monitor.Hosts.ToDictionary(h => h.Ip, h => h.Status);
+        var watched = _monitor.Hosts.GroupBy(h => h.Ip).ToDictionary(g => g.Key, g => g.First().Status);
 
         // Device families from the last scan.
         int Count(Func<DeviceKind, bool> f) => scanned.Count(d => f(d.Device.Kind));

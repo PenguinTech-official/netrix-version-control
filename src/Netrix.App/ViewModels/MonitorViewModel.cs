@@ -335,16 +335,8 @@ public sealed partial class MonitorViewModel : ObservableObject
 
     private sealed record Saved(string Name, string Ip, string? Mac);
 
-    private void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_store)!);
-            File.WriteAllText(_store, JsonSerializer.Serialize(Hosts.Select(h => new Saved(h.Name, h.Ip, h.Host.Mac))));
-        }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-    }
+    private void Save() =>
+        Netrix.Core.SafeFile.TryWrite(_store, JsonSerializer.Serialize(Hosts.Select(h => new Saved(h.Name, h.Ip, h.Host.Mac))));
 
     private void Load()
     {

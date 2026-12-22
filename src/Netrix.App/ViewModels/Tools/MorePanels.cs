@@ -116,7 +116,7 @@ public sealed partial class StreamPanel(VideoService video) : ToolPanel, IDispos
     [RelayCommand]
     private static void Copy(RtspStream? stream)
     {
-        if (stream is not null) Clipboard.SetText(stream.Url);
+        if (stream is not null) Netrix.App.Services.Shell.Copy(stream.Url);
     }
 
     public void Dispose() => StopVideo();

@@ -29,22 +29,28 @@ public sealed partial class PortScanProbe : IScanProbe
         var open = new ConcurrentDictionary<IPAddress, ConcurrentBag<int>>();
 
         var jobs = from ip in targets from port in FingerprintPorts.All select (ip, port);
-        await Task.WhenAll(jobs.Select(async job =>
+        try
         {
-            await gate.WaitAsync(ct).ConfigureAwait(false);
-            try
+            await Task.WhenAll(jobs.Select(async job =>
             {
-                if (await IsOpenAsync(job.ip, job.port, timeout, ct).ConfigureAwait(false))
-                    open.GetOrAdd(job.ip, _ => []).Add(job.port);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        })).ConfigureAwait(false);
-
-        foreach (var (ip, ports) in open)
-            context.Report(new Observation(ip, DiscoverySource.PortScan) { OpenPorts = ports.Distinct().Order().ToList() });
+                await gate.WaitAsync(ct).ConfigureAwait(false);
+                try
+                {
+                    if (await IsOpenAsync(job.ip, job.port, timeout, ct).ConfigureAwait(false))
+                        open.GetOrAdd(job.ip, _ => []).Add(job.port);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            })).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Also when the scan is stopped: what was found so far still counts.
+            foreach (var (ip, ports) in open)
+                context.Report(new Observation(ip, DiscoverySource.PortScan) { OpenPorts = ports.Distinct().Order().ToList() });
+        }
 
         context.Status("Reading web banners…");
         using var http = CreateHttpClient();

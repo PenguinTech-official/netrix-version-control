@@ -91,11 +91,7 @@ public sealed partial class TempIpManager
         }
     }
 
-    private void Save()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(_statePath)!);
-        File.WriteAllText(_statePath, JsonSerializer.Serialize(_active));
-    }
+    private void Save() => Netrix.Core.SafeFile.TryWrite(_statePath, JsonSerializer.Serialize(_active));
 
     // ---- IP Helper interop -------------------------------------------------------------
     // MIB_UNICASTIPADDRESS_ROW is 80 bytes; filled by offset to avoid a fragile union layout.

@@ -13,8 +13,8 @@ namespace Netrix.App.Services;
 
 /// <summary>
 /// Updates from the latest release of a public GitHub repo. A release carries
-/// Netrix-&lt;version&gt;-win-x64.zip and a .sha256 file next to it; the zip is only installed when its
-/// SHA-256 matches. Installing: extract beside, then a small script waits for Netrix to close, copies the
+/// Netrix-&lt;version&gt;-win-x64.zip with a .sha256 and a .sig file next to it; the zip is only installed when its
+/// SHA-256 matches and was signed with the owner's key. Installing: extract beside, then a small script waits for Netrix to close, copies the
 /// new files over this folder (files that aren't in the zip, such as zksdk\, are kept) and starts Netrix again.
 /// </summary>
 public sealed partial class UpdateService(SettingsStore settings) : ObservableObject
@@ -53,6 +53,12 @@ public sealed partial class UpdateService(SettingsStore settings) : ObservableOb
             response.EnsureSuccessStatusCode();
             var info = ReleaseFeed.ParseRelease(await response.Content.ReadAsStringAsync(ct));
             Available = info is not null && info.Version > Current ? info : null;
+            if (Available is { SignatureUrl: null } unsigned)
+            {
+                Available = null;
+                Status = $"Netrix {unsigned.Version} is on {repo}, but it isn't signed, so Netrix won't install it. Publish it with tools\\release.ps1.";
+                return;
+            }
             if (!quiet || Available is not null)
                 Status = Available is { } a ? $"Netrix {a.Version} is available ({a.SizeText})." : $"Netrix {Current} is the latest version.";
         }
@@ -69,12 +75,13 @@ public sealed partial class UpdateService(SettingsStore settings) : ObservableOb
     /// <summary>Downloads, checks and stages the update, then hands over to the copy script and closes Netrix.</summary>
     public async Task InstallAsync(CancellationToken ct = default)
     {
-        if (Available is not { } update) return;
+        if (Available is not { SignatureUrl: { } signatureUrl } update) return;
         IsBusy = true;
         Progress = 0;
         try
         {
-            var work = Path.Combine(Path.GetTempPath(), "Netrix-update", update.Version.ToString());
+            // Program Files, not Temp: only administrators can write there, so nothing can swap the files after the check.
+            var work = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Netrix update");
             if (Directory.Exists(work)) Directory.Delete(work, recursive: true);
             Directory.CreateDirectory(work);
             var zipPath = Path.Combine(work, "netrix.zip");
@@ -82,6 +89,8 @@ public sealed partial class UpdateService(SettingsStore settings) : ObservableOb
             Status = "Downloading the checksum…";
             var expected = ReleaseFeed.ReadSha(await Http.GetStringAsync(update.ShaUrl, ct))
                 ?? throw new InvalidDataException("The release's .sha256 file has no SHA-256 in it.");
+            if (!UpdateSignature.IsValid(update.Version, expected, await Http.GetStringAsync(signatureUrl, ct)))
+                throw new InvalidDataException("The release isn't signed with your Netrix key. Nothing was changed.");
 
             Status = $"Downloading Netrix {update.Version}…";
             using (var response = await Http.GetAsync(update.ZipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
@@ -110,17 +119,20 @@ public sealed partial class UpdateService(SettingsStore settings) : ObservableOb
             ZipFile.ExtractToDirectory(zipPath, staging);
             if (!File.Exists(Path.Combine(staging, "Netrix.exe"))) throw new InvalidDataException("The release zip has no Netrix.exe at its top level.");
 
+            Status = "Backing up your data…";
+            await Task.Run(() => Netrix.Data.DatabaseBackup.Create(AppPaths.DatabasePath, AppPaths.BackupsDirectory, "before-" + update.Version), ct);
+
             var installDir = AppContext.BaseDirectory.TrimEnd('\\');
             var script = Path.Combine(work, "apply-update.ps1");
-            await File.WriteAllTextAsync(script, ReleaseFeed.BuildScript(Environment.ProcessId, staging, installDir, Path.Combine(AppPaths.LogsDirectory, "update.log")), Encoding.UTF8, ct);
+            await File.WriteAllTextAsync(script, ReleaseFeed.BuildScript(Environment.ProcessId, work, staging, installDir, Path.Combine(AppPaths.LogsDirectory, "update.log")), Encoding.UTF8, ct);
 
             Status = "Restarting to finish the update…";
-            Process.Start(new ProcessStartInfo("powershell.exe",
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\"")
             { UseShellExecute = false, CreateNoWindow = true });
             System.Windows.Application.Current.Shutdown();
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException or Microsoft.Data.Sqlite.SqliteException)
         {
             Status = "Update failed: " + ex.Message;
         }

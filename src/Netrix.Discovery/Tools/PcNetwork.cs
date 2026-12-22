@@ -220,9 +220,9 @@ public static partial class PcNetwork
         timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { try { p.Kill(true); } catch (InvalidOperationException) { } throw new TimeoutException($"{file} took too long."); }
-        var err = (await stderr).Trim();
+        var err = (await stderr.ConfigureAwait(false)).Trim();
         if (throwOnError && p.ExitCode != 0)
             throw new InvalidOperationException(err.Length > 0 ? err.Split('\n')[0].Trim() : $"{file} failed (exit code {p.ExitCode}).");
-        return await stdout;
+        return await stdout.ConfigureAwait(false);
     }
 }

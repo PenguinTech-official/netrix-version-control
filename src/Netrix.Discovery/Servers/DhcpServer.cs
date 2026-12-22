@@ -39,6 +39,14 @@ public sealed class DhcpServer : IAsyncDisposable
 
     public DhcpServer(DhcpServerOptions options) => _o = options;
 
+    /// <summary>True when another device already answers on an address (IP, the asking client's MAC). Replaced in tests.</summary>
+    internal Func<IPAddress, string, bool> IsTaken { get; init; } = (ip, mac) =>
+    {
+        // A device on this cable answers ARP within milliseconds; don't keep the client waiting for silence.
+        var ask = Task.Run(() => Native.IpHelper.ResolveMac(ip, null));
+        return ask.Wait(500) && ask.Result is { } owner && !owner.Equals(mac, StringComparison.OrdinalIgnoreCase);
+    };
+
     public event Action<string>? Log;
     public event Action<DhcpLease>? Leased;
 
@@ -56,13 +64,21 @@ public sealed class DhcpServer : IAsyncDisposable
     private async Task LoopAsync(CancellationToken ct)
     {
         var buffer = new byte[1500];
+        var errors = 0;
         while (!ct.IsCancellationRequested)
         {
             SocketReceiveFromResult r;
             try { r = await _socket!.ReceiveFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { break; }
-            catch (SocketException) { continue; }
+            catch (SocketException ex)
+            {
+                // A device's "port unreachable" lands here too; only a run of errors means the adapter is gone.
+                if (++errors < 20) { await Task.Delay(100, CancellationToken.None).ConfigureAwait(false); continue; }
+                Log?.Invoke($"DHCP server stopped: the network adapter isn't available any more ({ex.SocketErrorCode}).");
+                break;
+            }
             catch (ObjectDisposedException) { break; }
+            errors = 0;
 
             try
             {
@@ -91,6 +107,18 @@ public sealed class DhcpServer : IAsyncDisposable
             case 1: // DISCOVER
             {
                 var ip = Allocate(mac, options.TryGetValue(50, out var want) && want.Length == 4 ? new IPAddress(want) : null);
+                // At most 4 checks (2 s), or the client gives up; it asks again and carries on from here.
+                for (var i = 0; i < 4 && ip is not null && IsTaken(ip, mac); i++)
+                {
+                    Log?.Invoke($"Skipped {ip}: another device already uses it.");
+                    lock (_leases)
+                    {
+                        _leases.Remove(mac);
+                        _leases[$"in-use-{ip}"] = new DhcpLease("in use", ip, null, DateTime.Now.AddMinutes(10));
+                    }
+                    ip = i == 3 ? null : Allocate(mac, null);
+                    if (i == 3) return null;
+                }
                 if (ip is null) { Log?.Invoke($"Pool full: no address for {mac}."); return null; }
                 Log?.Invoke($"Offer {ip} to {mac}{(hostname is null ? "" : $" ({hostname})")}.");
                 return Build(p, 2, ip);

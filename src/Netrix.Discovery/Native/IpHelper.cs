@@ -55,6 +55,19 @@ internal static partial class IpHelper
         return rc == NoError && len == 6 ? MacAddressFormat.Normalize(Convert.ToHexString(mac)) : null;
     }
 
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int DeleteIpNetEntry(ref MibIpNetRow row);
+
+    /// <summary>Drops this PC's ARP cache entries for <paramref name="ip"/>, so the next lookup asks the network.</summary>
+    public static void ForgetArp(IPAddress ip)
+    {
+        foreach (var (_, _, index) in ReadArpCache(null).Where(e => e.Ip.Equals(ip)))
+        {
+            var row = new MibIpNetRow { dwIndex = index, dwAddr = ToNetworkOrder(ip) };
+            _ = DeleteIpNetEntry(ref row);
+        }
+    }
+
     /// <summary>Current ARP cache entries for one interface (or all when index is null).</summary>
     public static List<(IPAddress Ip, string Mac, int InterfaceIndex)> ReadArpCache(int? interfaceIndex)
     {

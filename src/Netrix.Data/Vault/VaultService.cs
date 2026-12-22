@@ -66,23 +66,71 @@ public sealed class VaultService(IDbContextFactory<NetrixDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync();
         var meta = await db.VaultMeta.AsNoTracking().SingleOrDefaultAsync()
             ?? throw new InvalidOperationException("The vault has not been set up.");
+        if (await TryKeyAsync(meta, masterPassword) is not { } key) return false;
+        SetKey(key);
+        return true;
+    }
 
+    /// <summary>
+    /// Changes the master password: every saved password is encrypted again with the new key, in one transaction, so
+    /// either all of it changes or nothing does. Returns null when <paramref name="current"/> is wrong, else how many
+    /// damaged entries (already unreadable before) were left as they were.
+    /// </summary>
+    public async Task<int?> ChangePasswordAsync(string current, string next)
+    {
+        ValidateNewPassword(next);
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var meta = await db.VaultMeta.SingleOrDefaultAsync() ?? throw new InvalidOperationException("The vault has not been set up.");
+        if (await TryKeyAsync(meta, current) is not { } oldKey) return null;
+
+        var p = VaultCrypto.KdfParameters.Default;
+        var salt = VaultCrypto.NewSalt();
+        var newKey = await Task.Run(() => VaultCrypto.DeriveKey(next, salt, p));
+        var damaged = 0;
+        try
+        {
+            foreach (var c in await db.Credentials.Where(c => c.EncryptedSecret != null).ToListAsync())
+            {
+                if (c.EncryptedSecret is not { Length: > 0 } blob) continue;
+                var owner = c.Id.ToByteArray();
+                byte[] plain;
+                try { plain = VaultCrypto.Decrypt(oldKey, blob, owner); }
+                catch (CryptographicException) { damaged++; continue; }
+                c.EncryptedSecret = VaultCrypto.Encrypt(newKey, plain, owner);
+                CryptographicOperations.ZeroMemory(plain);
+            }
+            meta.Salt = salt;
+            meta.MemoryKiB = p.MemoryKiB;
+            meta.Iterations = p.Iterations;
+            meta.Parallelism = p.Parallelism;
+            meta.Verifier = VaultCrypto.Encrypt(newKey, VerifierPlaintext, VerifierAad);
+            await db.SaveChangesAsync(); // one transaction
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(newKey);
+            throw;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(oldKey);
+        }
+        SetKey(newKey);
+        return damaged;
+    }
+
+    /// <summary>The key for this password, or null when it's wrong.</summary>
+    private static async Task<byte[]?> TryKeyAsync(VaultMeta meta, string masterPassword)
+    {
         var key = await Task.Run(() => VaultCrypto.DeriveKey(masterPassword, meta.Salt,
             new VaultCrypto.KdfParameters(meta.MemoryKiB, meta.Iterations, meta.Parallelism)));
         try
         {
-            var check = VaultCrypto.Decrypt(key, meta.Verifier, VerifierAad);
-            if (!CryptographicOperations.FixedTimeEquals(check, VerifierPlaintext))
-                throw new CryptographicException();
+            if (CryptographicOperations.FixedTimeEquals(VaultCrypto.Decrypt(key, meta.Verifier, VerifierAad), VerifierPlaintext)) return key;
         }
-        catch (CryptographicException)
-        {
-            CryptographicOperations.ZeroMemory(key);
-            return false;
-        }
-
-        SetKey(key);
-        return true;
+        catch (CryptographicException) { }
+        CryptographicOperations.ZeroMemory(key);
+        return null;
     }
 
     public void Lock()
@@ -101,11 +149,11 @@ public sealed class VaultService(IDbContextFactory<NetrixDbContext> dbFactory)
 
     public byte[] EncryptSecret(Guid ownerId, string secret)
     {
-        var key = RequireKey();
         var plain = Encoding.UTF8.GetBytes(secret);
         try
         {
-            return VaultCrypto.Encrypt(key, plain, ownerId.ToByteArray());
+            // Inside the lock: Lock() wipes the key, and encrypting with a wiped key would lose the password.
+            lock (_gate) return VaultCrypto.Encrypt(RequireKey(), plain, ownerId.ToByteArray());
         }
         finally
         {
@@ -116,9 +164,8 @@ public sealed class VaultService(IDbContextFactory<NetrixDbContext> dbFactory)
 
     public string DecryptSecret(Guid ownerId, byte[] blob)
     {
-        var key = RequireKey();
         Touch();
-        return Encoding.UTF8.GetString(VaultCrypto.Decrypt(key, blob, ownerId.ToByteArray()));
+        lock (_gate) return Encoding.UTF8.GetString(VaultCrypto.Decrypt(RequireKey(), blob, ownerId.ToByteArray()));
     }
 
     public static void ValidateNewPassword(string password)

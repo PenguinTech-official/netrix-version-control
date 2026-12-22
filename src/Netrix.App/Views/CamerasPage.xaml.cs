@@ -11,6 +11,19 @@ public partial class CamerasPage : UserControl
     public CamerasPage()
     {
         InitializeComponent();
+        CamerasViewModel? current = null;
+        void ClearNvrPassword() => NvrCamPasswordBox.Clear();
+        Loaded += (_, _) =>
+        {
+            if (current is not null || DataContext is not CamerasViewModel vm) return;
+            current = vm;
+            vm.NvrCamAdded += ClearNvrPassword;
+        };
+        Unloaded += (_, _) =>
+        {
+            if (current is not null) current.NvrCamAdded -= ClearNvrPassword;
+            current = null;
+        };
         Loaded += async (_, _) =>
         {
             if (DataContext is CamerasViewModel vm) await vm.RefreshTargetsAsync();

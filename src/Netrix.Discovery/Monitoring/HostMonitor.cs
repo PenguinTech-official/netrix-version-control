@@ -240,9 +240,18 @@ public sealed class SystemMonitorNetwork : IMonitorNetwork
     {
         var hit = FromCache(mac);
         if (hit is not null && !hit.Equals(near)) return hit;
-        // Touch every address on the /24 so Windows ARPs them; devices that block ping still answer ARP.
+        // When a switch dies, many hosts look for their MAC at once: they share one sweep of the /24.
         var b = near.GetAddressBytes();
         if (b.Length != 4) return null;
+        await _sweeps.RunAsync((b[0], b[1], b[2]), () => SweepAsync(b, ct)).WaitAsync(ct);
+        return FromCache(mac);
+    }
+
+    private readonly SharedWork<(byte, byte, byte)> _sweeps = new(TimeSpan.FromSeconds(20));
+
+    /// <summary>Touches every address on the /24 so Windows ARPs them; devices that block ping still answer ARP.</summary>
+    private async Task SweepAsync(byte[] b, CancellationToken ct)
+    {
         using var gate = new SemaphoreSlim(64);
         await Task.WhenAll(Enumerable.Range(1, 254).Select(async i =>
         {
@@ -250,9 +259,25 @@ public sealed class SystemMonitorNetwork : IMonitorNetwork
             try { await PingAsync(new IPAddress([b[0], b[1], b[2], (byte)i]), 300, ct); }
             finally { gate.Release(); }
         }));
-        return FromCache(mac);
     }
 
     private static IPAddress? FromCache(string mac) =>
         IpHelper.ReadArpCache(null).Where(e => string.Equals(e.Mac, mac, StringComparison.OrdinalIgnoreCase)).Select(e => e.Ip).FirstOrDefault();
+}
+
+/// <summary>Runs a slow job once for everyone who asks for the same key within <paramref name="keep"/>.</summary>
+internal sealed class SharedWork<TKey>(TimeSpan keep) where TKey : notnull
+{
+    private readonly Dictionary<TKey, (Task Work, DateTime Started)> _running = [];
+
+    public Task RunAsync(TKey key, Func<Task> work)
+    {
+        lock (_running)
+        {
+            if (_running.TryGetValue(key, out var r) && !r.Work.IsFaulted && !r.Work.IsCanceled && DateTime.UtcNow - r.Started < keep) return r.Work;
+            var task = work();
+            _running[key] = (task, DateTime.UtcNow);
+            return task;
+        }
+    }
 }
