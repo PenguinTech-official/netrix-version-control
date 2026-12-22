@@ -39,14 +39,19 @@ public sealed partial class TempIpManager
         if (adapter.Subnets.Contains(subnet))
             throw new InvalidOperationException($"{adapter.Name} is already on {subnet}.");
 
-        var candidate = subnet.Hosts().Reverse().Skip(4) // leave .251–.254 for gateways/NVRs
-            .FirstOrDefault(ip => !inUse.Contains(Ipv4Subnet.ToUInt32(ip)))
-            ?? throw new InvalidOperationException($"No free address found in {subnet}.");
-
-        var entry = new TempIpEntry(adapter.InterfaceIndex, adapter.Name, candidate.ToString(), subnet.PrefixLength);
-        var rc = CreateOrDelete(entry, create: true);
-        if (rc != 0)
-            throw new InvalidOperationException($"Windows refused to add {candidate}/{subnet.PrefixLength} to {adapter.Name} (error {rc}).");
+        // Leave .251–.254 for gateways/NVRs. Windows checks on the cable that nobody else has the address;
+        // when somebody does, try the next one.
+        TempIpEntry? entry = null;
+        foreach (var candidate in subnet.Hosts().Reverse().Skip(4).Where(ip => !inUse.Contains(Ipv4Subnet.ToUInt32(ip))).Take(6))
+        {
+            var attempt = new TempIpEntry(adapter.InterfaceIndex, adapter.Name, candidate.ToString(), subnet.PrefixLength);
+            var rc = CreateOrDelete(attempt, create: true);
+            if (rc != 0)
+                throw new InvalidOperationException($"Windows refused to add {candidate}/{subnet.PrefixLength} to {adapter.Name} (error {rc}).");
+            if (!IsDuplicate(attempt)) { entry = attempt; break; }
+            CreateOrDelete(attempt, create: false);
+        }
+        if (entry is null) throw new InvalidOperationException($"No free address found in {subnet}.");
 
         lock (_gate)
         {
@@ -108,19 +113,50 @@ public sealed partial class TempIpManager
     [LibraryImport("iphlpapi.dll")]
     private static partial int DeleteUnicastIpAddressEntry(IntPtr row);
 
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int GetUnicastIpAddressEntry(IntPtr row);
+
+    private const int DadTentative = 1, DadDuplicate = 2;
+
+    /// <summary>Waits (up to 5 s) for Windows' duplicate check of an address just added; true when another device has it.</summary>
+    private static bool IsDuplicate(TempIpEntry entry)
+    {
+        var row = Marshal.AllocHGlobal(RowSize);
+        try
+        {
+            for (var i = 0; i < 25; i++)
+            {
+                FillRow(row, entry);
+                if (GetUnicastIpAddressEntry(row) != 0) return false; // adapter went away; the caller finds out
+                var state = Marshal.ReadInt32(row, OffDadState);
+                if (state == DadDuplicate) return true;
+                if (state != DadTentative) return false;
+                Thread.Sleep(200);
+            }
+            return false;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(row);
+        }
+    }
+
+    private static void FillRow(IntPtr row, TempIpEntry entry)
+    {
+        for (var i = 0; i < RowSize; i++) Marshal.WriteByte(row, i, 0);
+        InitializeUnicastIpAddressEntry(row);
+        Marshal.WriteInt16(row, OffAddressFamily, (short)AfInet);
+        var bytes = IPAddress.Parse(entry.Address).GetAddressBytes();
+        for (var i = 0; i < 4; i++) Marshal.WriteByte(row, OffAddress + i, bytes[i]);
+        Marshal.WriteInt32(row, OffInterfaceIndex, entry.InterfaceIndex);
+    }
+
     private static int CreateOrDelete(TempIpEntry entry, bool create)
     {
         var row = Marshal.AllocHGlobal(RowSize);
         try
         {
-            for (var i = 0; i < RowSize; i++) Marshal.WriteByte(row, i, 0);
-            InitializeUnicastIpAddressEntry(row);
-
-            Marshal.WriteInt16(row, OffAddressFamily, (short)AfInet);
-            var bytes = IPAddress.Parse(entry.Address).GetAddressBytes();
-            for (var i = 0; i < 4; i++) Marshal.WriteByte(row, OffAddress + i, bytes[i]);
-            Marshal.WriteInt32(row, OffInterfaceIndex, entry.InterfaceIndex);
-
+            FillRow(row, entry);
             if (create)
             {
                 Marshal.WriteInt32(row, OffPrefixOrigin, 1); // IpPrefixOriginManual
@@ -129,7 +165,7 @@ public sealed partial class TempIpManager
                 Marshal.WriteInt32(row, OffPreferredLifetime, unchecked((int)0xFFFFFFFF));
                 Marshal.WriteByte(row, OffPrefixLength, (byte)entry.PrefixLength);
                 Marshal.WriteByte(row, OffSkipAsSource, 1); // never used as source for normal traffic
-                Marshal.WriteInt32(row, OffDadState, 4); // IpDadStatePreferred
+                Marshal.WriteInt32(row, OffDadState, DadTentative); // makes Windows check for a duplicate first
                 return CreateUnicastIpAddressEntry(row);
             }
 

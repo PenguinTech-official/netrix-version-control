@@ -16,6 +16,19 @@ internal static partial class IpHelper
     [LibraryImport("iphlpapi.dll")]
     private static partial int GetIpNetTable(IntPtr pIpNetTable, ref int pdwSize, [MarshalAs(UnmanagedType.Bool)] bool bOrder);
 
+    [LibraryImport("iphlpapi.dll")]
+    private static partial int GetBestRoute(uint dest, uint source, [Out] uint[] row);
+
+    /// <summary>
+    /// True when Windows sends traffic for <paramref name="ip"/> by a route of its own (a VPN, or one added by hand)
+    /// and not just to the default gateway.
+    /// </summary>
+    public static bool HasSpecificRoute(IPAddress ip)
+    {
+        var row = new uint[14]; // MIB_IPFORWARDROW: destination, mask, …
+        return GetBestRoute(ToNetworkOrder(ip), 0, row) == NoError && row[1] != 0;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct MibIpNetRow
     {

@@ -81,4 +81,16 @@ public interface ICameraDriver : IDisposable
 
     Task DeleteUserAsync(CameraUser user, CancellationToken ct = default) =>
         throw new NotSupportedException("User management isn't available over " + Protocol + ".");
+
+    // ---- NVR channels ----------------------------------------------------------------------
+
+    /// <summary>The IP cameras added to this NVR / DVR, one per channel.</summary>
+    Task<IReadOnlyList<NvrCamera>> GetNvrCamerasAsync(CancellationToken ct = default) =>
+        throw new NotSupportedException("Adding cameras isn't available over " + Protocol + ".");
+
+    Task AddNvrCameraAsync(NvrCameraSpec camera, CancellationToken ct = default) =>
+        throw new NotSupportedException("Adding cameras isn't available over " + Protocol + ".");
+
+    Task RemoveNvrCameraAsync(NvrCamera camera, CancellationToken ct = default) =>
+        throw new NotSupportedException("Removing cameras isn't available over " + Protocol + ".");
 }

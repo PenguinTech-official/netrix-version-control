@@ -22,6 +22,14 @@ public partial class CamerasPage : UserControl
     private void NewUserPasswordBox_PasswordChanged(object sender, RoutedEventArgs e) =>
         (DataContext as CamerasViewModel)?.SetNewUserPassword(NewUserPasswordBox.Password);
 
+    private void NvrCamPasswordBox_PasswordChanged(object sender, RoutedEventArgs e) =>
+        (DataContext as CamerasViewModel)?.SetNvrCamPassword(NvrCamPasswordBox.Password);
+
+    private void NvrCandidatePicker_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (DataContext is CamerasViewModel vm && NvrCandidatePicker.SelectedItem is CameraTarget t) vm.UseTargetForNvrCommand.Execute(t);
+    }
+
     private async void Ptz_Down(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (DataContext is not CamerasViewModel vm || sender is not FrameworkElement { Tag: string tag }) return;

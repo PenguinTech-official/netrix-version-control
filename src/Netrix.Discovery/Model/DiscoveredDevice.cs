@@ -22,6 +22,20 @@ public sealed class DiscoveredDevice
     public string? Firmware { get; internal set; }
     public string? Hostname { get; internal set; }
 
+    /// <summary>
+    /// Fills in what a login told us (model, serial, firmware…) when discovery didn't: some CP Plus /
+    /// Dahua firmware leaves the serial out of its discovery reply. Known values from discovery are kept.
+    /// </summary>
+    public void LearnFromLogin(string? brand, string? model, string? serial, string? firmware, DeviceKind? kind = null)
+    {
+        static bool Has(string? s) => !string.IsNullOrWhiteSpace(s);
+        if (Has(brand) && !Has(Brand)) Brand = brand;
+        if (Has(model)) Model = model;
+        if (Has(serial)) SerialNumber = serial;
+        if (Has(firmware)) Firmware = firmware;
+        if (kind is { } k && k != DeviceKind.Unknown && Kind is DeviceKind.Unknown or DeviceKind.Computer) Kind = k;
+    }
+
     public IPAddress? ReportedMask { get; internal set; }
     public IPAddress? ReportedGateway { get; internal set; }
 

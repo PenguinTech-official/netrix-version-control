@@ -44,6 +44,16 @@ public sealed class DahuaProbe : IScanProbe
     }
 
     /// <summary>32-byte "DHIP" header followed by a JSON body.</summary>
+    /// <summary>"Init": false (or 0 / "false" on some firmware) means the device has no admin password yet.</summary>
+    internal static bool NotInitialised(JsonElement info) =>
+        info.TryGetProperty("Init", out var init) && init.ValueKind switch
+        {
+            JsonValueKind.False => true,
+            JsonValueKind.Number => init.TryGetInt32(out var n) && n == 0,
+            JsonValueKind.String => init.GetString() is "false" or "0",
+            _ => false,
+        };
+
     internal static byte[] BuildRequest()
     {
         var json = Encoding.UTF8.GetBytes("""{"method":"DHDiscover.search","params":{"mac":"","uni":1}}""" + "\n");
@@ -105,12 +115,13 @@ public sealed class DahuaProbe : IScanProbe
                 Mac = MacAddressFormat.Normalize(S(info, "Mac")),
                 Brand = vendor ?? "Dahua",
                 Model = model,
-                SerialNumber = S(info, "SerialNo"),
+                // Field names differ between firmware versions.
+                SerialNumber = S(info, "SerialNo") ?? S(info, "SerialNumber") ?? S(info, "DeviceSN") ?? S(info, "SN") ?? S(info, "sn"),
                 Firmware = S(info, "Version"),
                 Kind = kind,
                 ReportedMask = mask,
                 ReportedGateway = gateway,
-                Note = info.TryGetProperty("Init", out var init) && init.ValueKind == JsonValueKind.False ? "Not initialised" : null,
+                Note = NotInitialised(info) ? "Not initialised" : null,
             };
         }
     }

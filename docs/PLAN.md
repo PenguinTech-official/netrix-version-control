@@ -258,3 +258,23 @@ Netrix updates itself from the releases of a **public** GitHub repo (default `Pe
   - ARP sweeps every 15 s to 5 min. Reports new devices, IP changes, a different device on an IP, IP conflicts, the router's MAC changing (possible ARP spoofing), and devices leaving and coming back.
   - The sidebar shows a badge, and alerts also go to the dashboard's recent activity.
   - Optional start with Netrix.
+
+## NVR cameras, CP Plus setup and UI polish (2026-12-22)
+
+- **Theme:** the sidebar site list opens as a navy popup to match the sidebar. On/off options (scanner scan methods and the rest of the app) are toggle switches.
+- **Scanner drawer:** redesigned as a floating card with:
+  - a tinted header (icon, model, IP and latency pills);
+  - a grid of round quick actions;
+  - Device and Network info boxes with copy buttons.
+  It also closes when you switch pages from the sidebar.
+- **Serials:** firmware that leaves the serial out of discovery is covered in two ways. Logging in from Cameras or Biometrics fills in serial, model and firmware in the scanner list. The Dahua probe also reads `SerialNumber`, `DeviceSN` and `SN`.
+- **CP Plus / Dahua setup (experimental):**
+  - New devices first tries Netrix's own initialisation: `Security.getEncryptInfo`, then `DevInit.account` with the password AES-encrypted under an RSA-wrapped key. It then checks by logging in.
+  - If that doesn't work, it falls back to the device's setup page in the browser.
+  - When CGI is off, the new IP is set through the web page's RPC (`configManager.setConfig Network`).
+  - "Not initialised" also accepts `Init: 0`. A "Show all" switch lists every CP Plus / Hikvision device, for firmware that doesn't report it.
+  - Not yet proven on hardware.
+- **NVR cameras tab:** lists the IP cameras on each channel with online status, adds a camera to the next free channel (private protocol or ONVIF, or picked from the last scan), and removes one.
+  - Hikvision uses ISAPI InputProxy.
+  - CP Plus / Dahua uses `LogicDeviceManager` (JSON first, then the older query form). The Dahua side isn't proven on hardware yet.
+- **CP Plus firmware upgrade:** if the raw upload fails, it retries as a form upload (as the web page sends it). The error now shows the device's own answer from both tries. Connecting to a Hikvision or CP Plus device over ONVIF now warns that only basic settings are available, and says how to turn on CGI / ISAPI.

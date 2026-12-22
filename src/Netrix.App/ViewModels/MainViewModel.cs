@@ -123,7 +123,12 @@ public partial class MainViewModel : ObservableObject
 
     public object CurrentPage => SelectedItem.Page;
 
-    partial void OnSelectedItemChanged(NavItem value) => _dashboard.IsActive = value.Page == _dashboard;
+    partial void OnSelectedItemChanged(NavItem value)
+    {
+        _dashboard.IsActive = value.Page == _dashboard;
+        // Leaving the scanner shuts its device drawer, so the list is clear when you come back.
+        if (value.Page != _scanner && _scanner.IsDrawerOpen) _scanner.CloseDrawerCommand.Execute(null);
+    }
 
     public string VersionText { get; } =
         $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";

@@ -37,6 +37,7 @@ public static class DahuaRpc
                 return RpcLogin.NotSupported;
             var session = first["session"]?.ToString();
             var encryption = p["encryption"]?.GetValue<string>() ?? "Default";
+            if (WouldSendPlainText(endpoint, encryption)) return RpcLogin.NotSupported;
 
             // Step 2: answer it.
             var second = await PostAsync(http, new JsonObject
@@ -63,6 +64,10 @@ public static class DahuaRpc
             return RpcLogin.NotSupported;
         }
     }
+
+    /// <summary>The device asked for the bare password over an unencrypted connection. Real firmware uses a hash; don't give it away.</summary>
+    internal static bool WouldSendPlainText(DeviceEndpoint endpoint, string encryption) =>
+        !endpoint.UseHttps && encryption.Equals("Basic", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The login answer for the "Default" scheme: MD5(user:random:MD5(user:realm:password)), upper-case hex.</summary>
     public static string Answer(string user, string password, string realm, string random, string encryption = "Default")

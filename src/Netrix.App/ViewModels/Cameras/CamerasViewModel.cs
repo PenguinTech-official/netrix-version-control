@@ -15,7 +15,7 @@ using Netrix.Devices.Cameras;
 
 namespace Netrix.App.ViewModels.Cameras;
 
-public enum CameraSection { Overview, Live, Settings, Users, Maintenance, Setup, Batch, Calculators }
+public enum CameraSection { Overview, Live, Settings, NvrCameras, Users, Maintenance, Setup, Batch, Calculators }
 
 public sealed partial class CamerasViewModel : ObservableObject, IDisposable
 {
@@ -182,7 +182,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     public bool IsDisconnected => Info is null;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(SyncTimeCommand), nameof(ApplyNetworkCommand), nameof(SaveStreamCommand),
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(SyncTimeCommand), nameof(ApplyNetworkCommand), nameof(SaveStreamCommand),
         nameof(BackupConfigCommand), nameof(StartUpgradeCommand), nameof(RebootCommand), nameof(BatchSyncTimeCommand), nameof(BatchChangeIpCommand), nameof(SetupDevicesCommand), nameof(CheckRecordingCommand))]
     private bool _isBusy;
 
@@ -196,7 +196,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     public IReadOnlyList<SectionItem> Sections { get; } =
     [
         new(CameraSection.Overview, "Overview"), new(CameraSection.Live, "Live view"), new(CameraSection.Settings, "Settings"),
-        new(CameraSection.Users, "Users"), new(CameraSection.Maintenance, "Backup & firmware"),
+        new(CameraSection.NvrCameras, "NVR cameras"), new(CameraSection.Users, "Users"), new(CameraSection.Maintenance, "Backup & firmware"),
         new(CameraSection.Setup, "New devices"), new(CameraSection.Batch, "Batch"), new(CameraSection.Calculators, "Calculators"),
     ];
 
@@ -208,11 +208,13 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
             StopLive();
         }
         if (value == CameraSection.Users && IsConnected && CameraUsers.Count == 0) _ = LoadCameraUsersAsync();
+        if (value == CameraSection.NvrCameras && IsConnected && NvrCameras.Count == 0) _ = LoadNvrCamerasAsync();
         if (value == CameraSection.Settings && IsConnected && HasImage && !ImageLoaded && !IsBusy) _ = LoadImageAsync();
         if (value == CameraSection.Setup)
         {
             RefreshNewDevices();
-            if (!NewDevices.Any(t => t.IsChecked)) foreach (var t in NewDevices) t.IsChecked = true;
+            // Only ones the scan says are new; "Show all" also lists working devices, which are never ticked for you.
+            if (!NewDevices.Any(t => t.IsChecked)) foreach (var t in NewDevices.Where(t => t.NeedsSetup)) t.IsChecked = true;
         }
     }
 
@@ -233,7 +235,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         {
             var endpoint = new DeviceEndpoint(Host.Trim(), Username.Trim(), password, Port, UseHttps);
             // Found on another IP series by the scan: add a temporary IP so this PC can reach it.
-            if (System.Net.IPAddress.TryParse(endpoint.Host, out var ip) && _scanner.MakeReachable(ip) is { } unreachable)
+            if (System.Net.IPAddress.TryParse(endpoint.Host, out var ip) && await _scanner.MakeReachableAsync(ip) is { } unreachable)
                 Show(unreachable, true);
             var (driver, info) = await CameraDriverFactory.ConnectAsync(endpoint, SelectedTarget?.Family ?? BrandFamily.Unknown);
             _driver = driver;
@@ -241,9 +243,21 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(Protocol));
             OnPropertyChanged(nameof(Features));
             RefreshExtras();
-            Show($"Connected over {driver.Protocol}.", false);
+            var brand = (info.Manufacturer ?? SelectedTarget?.Brand ?? "").ToLowerInvariant();
+            var maker = brand.Contains("hik") || brand.Contains("prama") ? "Hikvision / Prama"
+                : brand.Contains("dahua") || brand.Contains("cp plus") || brand.Contains("cpplus") || brand.Contains("cp-plus") ? "CP Plus / Dahua" : null;
+            if (driver.Family == BrandFamily.Onvif && maker is not null)
+                Show($"Connected over ONVIF, which only gives basic settings (no firmware upgrade, NVR cameras or users). " +
+                     (maker.StartsWith("CP", StringComparison.Ordinal)
+                         ? "For everything, turn on CGI: web page → Settings → Network → System Service (or Security → System Service) → tick CGI → Apply, then connect again."
+                         : "For everything, turn on ISAPI / HTTP: web page → Configuration → Network → Advanced → Integration Protocol → enable ISAPI, then connect again."), true);
+            else
+                Show($"Connected over {driver.Protocol}.", false);
             await RememberAsync(info);
             await LoadOverviewAsync();
+            // Already on a tab that normally loads when it's opened.
+            if (Section == CameraSection.NvrCameras && HasNvrCameras) await LoadNvrCore();
+            if (Section == CameraSection.Users && HasUsers) await LoadCameraUsersCore();
         });
     }
 
@@ -269,6 +283,7 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
     /// <summary>Saves what we learned (model, serial, firmware, which saved password works) to the active site.</summary>
     private async Task RememberAsync(CameraInfo info)
     {
+        _scanner.LearnFromLogin(Host.Trim(), info.Manufacturer, info.Model, info.SerialNumber, info.Firmware, info.Kind);
         if (_app.ActiveSite is not { } site) return;
         var device = new Device
         {
@@ -289,7 +304,10 @@ public sealed partial class CamerasViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
+    // Not while busy: it would cut off a firmware upload or a setting half-way.
+    private bool CanDisconnect() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanDisconnect))]
     public async Task DisconnectAsync()
     {
         StopLive();

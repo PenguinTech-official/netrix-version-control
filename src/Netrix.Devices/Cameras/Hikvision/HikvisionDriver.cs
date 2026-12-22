@@ -33,7 +33,7 @@ public sealed class HikvisionDriver : ICameraDriver
         CameraFeatures.LiveView | CameraFeatures.Snapshot | CameraFeatures.TimeRead | CameraFeatures.TimeSet |
         CameraFeatures.NetworkRead | CameraFeatures.NetworkSet | CameraFeatures.StreamRead | CameraFeatures.StreamSet |
         CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot |
-        CameraFeatures.Ptz | CameraFeatures.Users | (_kind is DeviceKind.Nvr or DeviceKind.Dvr ? CameraFeatures.None : CameraFeatures.Image);
+        CameraFeatures.Ptz | CameraFeatures.Users | (_kind is DeviceKind.Nvr or DeviceKind.Dvr ? CameraFeatures.NvrCameras : CameraFeatures.Image);
 
     // ---- Identity ------------------------------------------------------------------------
 
@@ -446,6 +446,61 @@ public sealed class HikvisionDriver : ICameraDriver
         if (_kind is DeviceKind.Nvr or DeviceKind.Dvr)
             throw new NotSupportedException("Change picture settings on the camera itself: add the camera's own IP and connect to it.");
     }
+
+    // ---- NVR channels (InputProxy) ----------------------------------------------------------
+
+    public async Task<IReadOnlyList<NvrCamera>> GetNvrCamerasAsync(CancellationToken ct = default)
+    {
+        var list = Parse(await _http.GetStringAsync("/ISAPI/ContentMgmt/InputProxy/channels", ct).ConfigureAwait(false));
+        var status = await TryGetAsync("/ISAPI/ContentMgmt/InputProxy/channels/status", ct).ConfigureAwait(false);
+        return ReadNvrCameras(list, status);
+    }
+
+    internal static IReadOnlyList<NvrCamera> ReadNvrCameras(XDocument list, XDocument? status)
+    {
+        var online = status is null ? [] : All(status, "InputProxyChannelStatus")
+            .Where(s => Int(s, "id") is not null)
+            .GroupBy(s => Int(s, "id")!.Value).ToDictionary(g => g.Key, g => Bool(g.First(), "online"));
+        return All(list, "InputProxyChannel").Select(c =>
+        {
+            var id = Int(c, "id") ?? 0;
+            var src = Find(c, "sourceInputPortDescriptor") ?? c;
+            return new NvrCamera(id, Value(c, "name"), Value(src, "ipAddress") ?? Value(src, "hostName"), Int(src, "managePortNo"),
+                Value(src, "proxyProtocol"), Value(src, "userName"), online.TryGetValue(id, out var o) ? o : null);
+        }).Where(c => c.Channel > 0).OrderBy(c => c.Channel).ToList();
+    }
+
+    public async Task AddNvrCameraAsync(NvrCameraSpec camera, CancellationToken ct = default)
+    {
+        var existing = await GetNvrCamerasAsync(ct).ConfigureAwait(false);
+        var id = existing.Select(c => c.Channel).DefaultIfEmpty(0).Max() + 1;
+        try
+        {
+            await SendXmlAsync(HttpMethod.Post, "/ISAPI/ContentMgmt/InputProxy/channels", InputProxyXml(camera, null), ct).ConfigureAwait(false);
+        }
+        catch (DeviceException ex) when (ex.HttpStatus == 400)
+        {
+            // Some firmware wants the channel id in the body.
+            await SendXmlAsync(HttpMethod.Post, "/ISAPI/ContentMgmt/InputProxy/channels", InputProxyXml(camera, id), ct).ConfigureAwait(false);
+        }
+    }
+
+    internal static XElement InputProxyXml(NvrCameraSpec c, int? id) =>
+        new(Hik + "InputProxyChannel", new XAttribute("version", "2.0"),
+            id is null ? null : new XElement(Hik + "id", id),
+            string.IsNullOrWhiteSpace(c.Name) ? null : new XElement(Hik + "name", c.Name),
+            new XElement(Hik + "sourceInputPortDescriptor",
+                new XElement(Hik + "proxyProtocol", c.Protocol switch { NvrCameraProtocol.Hikvision => "HIKVISION", NvrCameraProtocol.Dahua => "DAHUA", _ => "ONVIF" }),
+                new XElement(Hik + "addressingFormatType", "ipaddress"),
+                new XElement(Hik + "ipAddress", c.Address),
+                new XElement(Hik + "managePortNo", c.Port),
+                new XElement(Hik + "srcInputPort", 1),
+                new XElement(Hik + "userName", c.UserName),
+                new XElement(Hik + "password", c.Password),
+                new XElement(Hik + "streamType", "auto")));
+
+    public Task RemoveNvrCameraAsync(NvrCamera camera, CancellationToken ct = default) =>
+        SendXmlAsync(HttpMethod.Delete, $"/ISAPI/ContentMgmt/InputProxy/channels/{camera.Channel}", null, ct);
 
     // ---- Users ---------------------------------------------------------------------------
 

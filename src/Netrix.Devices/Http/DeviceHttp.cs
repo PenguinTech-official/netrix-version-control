@@ -109,8 +109,8 @@ public sealed class DeviceHttp : IDisposable
                 "Wrong username or password. Careful: Hikvision and Dahua lock the account after a few wrong tries.", isAuthFailure: true),
             HttpStatusCode.Forbidden => new DeviceException(
                 ForbiddenMessage(body), isAuthFailure: true),
-            HttpStatusCode.NotFound => new DeviceException("The device doesn't support this (not found). Its firmware may be too old or too new."),
-            _ => new DeviceException($"The device answered {(int)status} {status}{(string.IsNullOrWhiteSpace(body) ? "" : ": " + Trim(body))}"),
+            HttpStatusCode.NotFound => new DeviceException("The device doesn't support this (not found). Its firmware may be too old or too new.", httpStatus: 404),
+            _ => new DeviceException($"The device answered {(int)status} {status}{(string.IsNullOrWhiteSpace(body) ? "" : ": " + Trim(body))}", httpStatus: (int)status),
         };
     }
 

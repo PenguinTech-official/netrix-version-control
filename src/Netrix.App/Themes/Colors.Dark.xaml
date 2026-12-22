@@ -79,6 +79,7 @@
     <SolidColorBrush x:Key="SideMutedBrush" Color="#7F93B8" />
     <SolidColorBrush x:Key="SideHoverBrush" Color="#16FFFFFF" />
     <SolidColorBrush x:Key="SideCardBrush" Color="#12FFFFFF" />
+    <SolidColorBrush x:Key="SidePopupBrush" Color="#132B5C" />
     <SolidColorBrush x:Key="SideCardBorderBrush" Color="#22FFFFFF" />
     <!-- Soft card shadow for dashboard tiles. -->
     <DropShadowEffect x:Key="CardShadow" BlurRadius="18" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.35" />
