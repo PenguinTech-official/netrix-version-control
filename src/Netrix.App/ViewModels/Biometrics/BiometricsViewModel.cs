@@ -368,6 +368,7 @@ public sealed partial class BiometricsViewModel : ObservableObject
 
     private async Task RememberAsync(BioDeviceInfo info)
     {
+        _scanner.LearnFromLogin(Host.Trim(), info.Brand, info.Model, info.SerialNumber, info.Firmware, DeviceKind.Biometric);
         if (_app.ActiveSite is not { } site) return;
         await _repo.UpsertDevicesAsync(site.Id,
         [

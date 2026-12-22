@@ -25,6 +25,7 @@ public sealed partial class CamerasViewModel
         OnPropertyChanged(nameof(HasUsers));
         CameraUsers.Clear();
         ImageLoaded = false;
+        RefreshNvr();
     }
 
     // ---- PTZ -----------------------------------------------------------------------------

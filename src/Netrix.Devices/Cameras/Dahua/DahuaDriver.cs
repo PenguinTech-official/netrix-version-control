@@ -36,7 +36,8 @@ public sealed partial class DahuaDriver : ICameraDriver
         CameraFeatures.LiveView | CameraFeatures.Snapshot | CameraFeatures.TimeRead | CameraFeatures.TimeSet |
         CameraFeatures.NetworkRead | CameraFeatures.NetworkSet | CameraFeatures.StreamRead | CameraFeatures.StreamSet |
         CameraFeatures.Storage | CameraFeatures.ConfigBackup | CameraFeatures.FirmwareUpgrade | CameraFeatures.Reboot |
-        CameraFeatures.Ptz | CameraFeatures.Image | CameraFeatures.Users;
+        CameraFeatures.Ptz | CameraFeatures.Image | CameraFeatures.Users |
+        (_kind is DeviceKind.Nvr or DeviceKind.Dvr ? CameraFeatures.NvrCameras : CameraFeatures.None);
 
     // ---- Identity ------------------------------------------------------------------------
 
@@ -293,20 +294,34 @@ public sealed partial class DahuaDriver : ICameraDriver
 
     public async Task UpgradeFirmwareAsync(Stream firmware, long length, IProgress<UpgradeProgress> progress, CancellationToken ct = default)
     {
-        var body = new ProgressStream(firmware, length, (done, total) =>
-            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, total == 0 ? 0 : (int)(done * 100 / total), $"Uploading {done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB")));
-        var request = new HttpRequestMessage(HttpMethod.Post, "/cgi-bin/upgrader.cgi?action=uploadFirmware")
-        {
-            Content = new StreamContent(body, 64 * 1024),
-        };
-        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        request.Content.Headers.ContentLength = length;
-        request.Headers.ExpectContinue = true;
-
+        var start = firmware.CanSeek ? firmware.Position : 0;
         progress.Report(new UpgradeProgress(UpgradeStage.Uploading, 0, "Uploading firmware…"));
-        var response = await _http.SendStringAsync(request, ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
-        if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
-            throw new DeviceException($"The device rejected the firmware: {DeviceHttp.Trim(response)}");
+
+        // Older firmware takes the raw file; newer firmware (and many CP Plus NVRs) want a form upload,
+        // as the web page sends it. Try the raw way first, then the form way.
+        string response;
+        try
+        {
+            response = await _http.SendStringAsync(UploadRequest(firmware, length, progress, form: false), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+            if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
+                throw new DeviceException(DeviceHttp.Trim(response));
+        }
+        catch (DeviceException first) when (!first.IsAuthFailure && firmware.CanSeek)
+        {
+            firmware.Position = start;
+            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, 0, "Trying the web page's upload format…"));
+            try
+            {
+                response = await _http.SendStringAsync(UploadRequest(firmware, length, progress, form: true), ct, TimeSpan.FromMinutes(20)).ConfigureAwait(false);
+            }
+            catch (DeviceException second) when (!second.IsAuthFailure)
+            {
+                throw new DeviceException($"The device didn't take the firmware. First try: {first.Message} Second try: {second.Message} " +
+                                          "Upgrade from the device's web page (Maintenance → Upgrade) or with ConfigTool.", second);
+            }
+            if (!DahuaText.IsOk(response) && response.Contains("Error", StringComparison.OrdinalIgnoreCase))
+                throw new DeviceException($"The device rejected the firmware: {DeviceHttp.Trim(response)}");
+        }
 
         for (var i = 0; i < 300; i++)
         {
@@ -325,6 +340,26 @@ public sealed partial class DahuaDriver : ICameraDriver
 
         progress.Report(new UpgradeProgress(UpgradeStage.Rebooting, 100, "The device restarts by itself. It's back in 2–5 minutes."));
         progress.Report(new UpgradeProgress(UpgradeStage.Done, 100, "Firmware sent. Reconnect after the device restarts and check the version."));
+    }
+
+    private static HttpRequestMessage UploadRequest(Stream firmware, long length, IProgress<UpgradeProgress> progress, bool form)
+    {
+        var body = new ProgressStream(firmware, length, (done, total) =>
+            progress.Report(new UpgradeProgress(UpgradeStage.Uploading, total == 0 ? 0 : (int)(done * 100 / total), $"Uploading {done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB")));
+        var file = new StreamContent(body, 64 * 1024);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        file.Headers.ContentLength = length;
+        HttpContent content = file;
+        if (form)
+        {
+            var multipart = new MultipartFormDataContent();
+            multipart.Add(file, "file", "update.bin");
+            content = multipart;
+        }
+        var request = new HttpRequestMessage(HttpMethod.Post, "/cgi-bin/upgrader.cgi?action=uploadFirmware") { Content = content };
+        // Lets the device answer the login challenge before the whole file is sent.
+        request.Headers.ExpectContinue = true;
+        return request;
     }
 
     /// <summary>mediaFileFind: create a finder, search the channel's time span, read one result, close it.</summary>
@@ -440,6 +475,88 @@ public sealed partial class DahuaDriver : ICameraDriver
             parts.Add($"VideoInSharpness[{c}][0].Sharpness={sh}");
         if (parts.Count == 0) throw new NotSupportedException($"Channel {s.Channel} has no colour settings.");
         return string.Join('&', parts);
+    }
+
+    // ---- NVR channels (LogicDeviceManager) -------------------------------------------------
+    // Not yet proven on CP Plus hardware: the add / delete calls follow the Dahua HTTP API's
+    // LogicDeviceManager description, with the older query-string form tried when JSON isn't accepted.
+
+    public async Task<IReadOnlyList<NvrCamera>> GetNvrCamerasAsync(CancellationToken ct = default)
+    {
+        var all = await GetTextAsync("/cgi-bin/LogicDeviceManager.cgi?action=getCameraAll", ct).ConfigureAwait(false);
+        var state = await TryTextAsync("/cgi-bin/LogicDeviceManager.cgi?action=getCameraState&uniqueChannels[0]=-1", ct).ConfigureAwait(false);
+        return ReadNvrCameras(all, state);
+    }
+
+    internal static IReadOnlyList<NvrCamera> ReadNvrCameras(DahuaText all, DahuaText? state)
+    {
+        var online = new Dictionary<int, bool>();
+        if (state is not null)
+            foreach (var i in state.Indexes("states"))
+                if (state.Int($"states[{i}].channel") is { } ch)
+                    online[ch] = string.Equals(state.Get($"states[{i}].connectionState"), "Connected", StringComparison.OrdinalIgnoreCase);
+
+        var list = new List<NvrCamera>();
+        foreach (var i in all.Indexes("camera"))
+        {
+            var p = $"camera[{i}]";
+            var address = all.Get($"{p}.DeviceInfo.Address");
+            if (string.IsNullOrWhiteSpace(address)) continue;
+            var channel = all.Int($"{p}.Channel", $"{p}.UniqueChannel") ?? i;
+            list.Add(new NvrCamera(channel + 1, all.Get($"{p}.DeviceInfo.Name", $"{p}.Name"), address, all.Int($"{p}.DeviceInfo.Port"),
+                all.Get($"{p}.DeviceInfo.ProtocolType"), all.Get($"{p}.DeviceInfo.UserName"), online.TryGetValue(channel, out var o) ? o : null));
+        }
+        return list.OrderBy(c => c.Channel).ToList();
+    }
+
+    public async Task AddNvrCameraAsync(NvrCameraSpec camera, CancellationToken ct = default)
+    {
+        var used = (await GetNvrCamerasAsync(ct).ConfigureAwait(false)).Select(c => c.Channel - 1).ToHashSet();
+        var channel = Enumerable.Range(0, 256).First(c => !used.Contains(c));
+        var protocol = camera.Protocol switch { NvrCameraProtocol.Dahua => "Dahua", NvrCameraProtocol.Hikvision => "Hikvision", _ => "Onvif" };
+        var json = new System.Text.Json.Nodes.JsonObject
+        {
+            ["group"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["uniqueChannel"] = channel,
+                ["DeviceInfo"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["Address"] = camera.Address, ["Port"] = camera.Port, ["UserName"] = camera.UserName, ["Password"] = camera.Password,
+                    ["ProtocolType"] = protocol, ["VideoInputChannels"] = 1, ["Name"] = camera.Name ?? camera.Address,
+                },
+            }),
+        };
+        var request = new HttpRequestMessage(HttpMethod.Post, "/cgi-bin/LogicDeviceManager.cgi?action=addCameras")
+        {
+            Content = new StringContent(json.ToJsonString(), Encoding.UTF8, "application/json"),
+        };
+        string reply;
+        try { reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false); }
+        catch (DeviceException ex) when (!ex.IsAuthFailure) { reply = "Error " + ex.Message; }
+        if (DahuaText.IsOk(reply)) return;
+
+        // Older firmware: everything in the query string, "Private" for Dahua's own protocol.
+        var q = $"group[0].uniqueChannel={channel}&group[0].DeviceInfo.Address={Uri.EscapeDataString(camera.Address)}&group[0].DeviceInfo.Port={camera.Port}" +
+                $"&group[0].DeviceInfo.UserName={Uri.EscapeDataString(camera.UserName)}&group[0].DeviceInfo.Password={Uri.EscapeDataString(camera.Password)}" +
+                $"&group[0].DeviceInfo.ProtocolType={(protocol == "Dahua" ? "Private" : protocol)}";
+        var second = await _http.GetStringAsync("/cgi-bin/LogicDeviceManager.cgi?action=addCameras&" + q, ct).ConfigureAwait(false);
+        if (!DahuaText.IsOk(second))
+            throw new DeviceException($"The NVR didn't accept the camera: {DeviceHttp.Trim(second)}. Add it from the NVR's web page (Camera → Registration) for now.");
+    }
+
+    public async Task RemoveNvrCameraAsync(NvrCamera camera, CancellationToken ct = default)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/cgi-bin/LogicDeviceManager.cgi?action=deleteCameras")
+        {
+            Content = new StringContent($"{{\"channels\":[{camera.Channel - 1}]}}", Encoding.UTF8, "application/json"),
+        };
+        string reply;
+        try { reply = await _http.SendStringAsync(request, ct).ConfigureAwait(false); }
+        catch (DeviceException ex) when (!ex.IsAuthFailure) { reply = "Error " + ex.Message; }
+        if (DahuaText.IsOk(reply)) return;
+        var second = await _http.GetStringAsync($"/cgi-bin/LogicDeviceManager.cgi?action=deleteCameras&channels[0]={camera.Channel - 1}", ct).ConfigureAwait(false);
+        if (!DahuaText.IsOk(second))
+            throw new DeviceException($"The NVR didn't remove channel {camera.Channel}: {DeviceHttp.Trim(second)}");
     }
 
     // ---- Users ---------------------------------------------------------------------------

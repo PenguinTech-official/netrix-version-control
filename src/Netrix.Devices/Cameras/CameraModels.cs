@@ -31,6 +31,8 @@ public enum CameraFeatures
     Ptz = 4096,
     Image = 8192,
     Users = 16384,
+    /// <summary>NVR / DVR: list, add and remove the IP cameras on its channels.</summary>
+    NvrCameras = 32768,
 }
 
 /// <summary>Picture adjustments, each 0-100 (null when the device doesn't have it).</summary>
@@ -135,4 +137,20 @@ public sealed class DeviceException(string message, Exception? inner = null, boo
     : Exception(message, inner)
 {
     public bool IsAuthFailure { get; } = isAuthFailure;
+}
+
+/// <summary>How an NVR talks to the IP camera on one of its channels.</summary>
+public enum NvrCameraProtocol { Hikvision, Dahua, Onvif }
+
+/// <summary>An IP camera on one NVR channel (1-based).</summary>
+public sealed record NvrCamera(int Channel, string? Name, string? Address, int? Port, string? Protocol, string? UserName, bool? Online)
+{
+    public string StatusText => Online switch { true => "Online", false => "Offline", _ => "–" };
+}
+
+/// <summary>A camera to add to an NVR.</summary>
+public sealed record NvrCameraSpec(string Address, int Port, string UserName, string Password, NvrCameraProtocol Protocol, string? Name = null)
+{
+    /// <summary>The port an NVR uses for each protocol by default.</summary>
+    public static int DefaultPort(NvrCameraProtocol p) => p switch { NvrCameraProtocol.Hikvision => 8000, NvrCameraProtocol.Dahua => 37777, _ => 80 };
 }

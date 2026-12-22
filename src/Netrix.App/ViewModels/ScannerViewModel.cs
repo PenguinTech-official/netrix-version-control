@@ -357,6 +357,15 @@ public partial class ScannerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanStop))]
     private void StopScan() => _cts?.Cancel();
 
+    /// <summary>A device page logged in to <paramref name="ip"/>: show its model, serial and firmware in the list too.</summary>
+    public void LearnFromLogin(string ip, string? brand, string? model, string? serial, string? firmware, Netrix.Core.Models.DeviceKind? kind = null)
+    {
+        var row = Devices.FirstOrDefault(r => r.Ip == ip);
+        if (row is null) return;
+        row.Device.LearnFromLogin(brand, model, serial, firmware, kind);
+        row.Refresh();
+    }
+
     private void FlushPending()
     {
         foreach (var device in _pending.Keys.ToList())

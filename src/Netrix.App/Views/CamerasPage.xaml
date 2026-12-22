@@ -567,6 +567,71 @@
                 </ScrollViewer>
 
                 <!-- ===== Users ===== -->
+                <!-- ===== NVR cameras ===== -->
+                <Grid Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=NvrCameras}">
+                    <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="270" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Grid.ColumnSpan="3"
+                                   Visibility="{Binding HasNvrCameras, Converter={StaticResource Hidden}}"
+                                   Text="This tab is for NVRs and DVRs: connect to the recorder to list, add and remove its IP cameras." />
+                        <DockPanel Visibility="{Binding HasNvrCameras, Converter={StaticResource Visible}}">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button AutomationProperties.Name="Reload" ToolTip="Reload" v:Ui.Icon="{StaticResource I.Refresh}" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding LoadNvrCamerasCommand}" />
+                                <Button DockPanel.Dock="Right" v:Ui.Icon="{StaticResource I.Trash}" Content="Remove" Style="{StaticResource Small}" Command="{Binding RemoveNvrCameraCommand}"
+                                        Foreground="{StaticResource DangerBrush}" Margin="0,0,6,0" ToolTip="Take the selected camera off the NVR" />
+                                <TextBlock Text="Cameras on this recorder" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding NvrCameras}" SelectedItem="{Binding SelectedNvrCamera}" AutomationProperties.Name="NVR cameras">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="CH" Width="52" Binding="{Binding Channel}" />
+                                    <DataGridTextColumn Header="NAME" Width="1.3*" Binding="{Binding Name}" />
+                                    <DataGridTextColumn Header="IP" Width="1.3*" Binding="{Binding Address}" />
+                                    <DataGridTextColumn Header="PROTOCOL" Width="*" Binding="{Binding Protocol}" />
+                                    <DataGridTextColumn Header="STATUS" Width="82" Binding="{Binding StatusText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <Border Grid.Column="2" Style="{StaticResource Panel}" VerticalAlignment="Top" Visibility="{Binding HasNvrCameras, Converter={StaticResource Visible}}">
+                            <StackPanel>
+                                <TextBlock Text="Add a camera" Style="{StaticResource H2}" />
+                                <TextBlock Text="From the last scan" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding NvrCandidates}" DisplayMemberPath="Title" Margin="0,0,0,8" AutomationProperties.Name="Pick a scanned camera"
+                                          SelectedValuePath="." x:Name="NvrCandidatePicker" SelectionChanged="NvrCandidatePicker_SelectionChanged" />
+                                <TextBlock Text="IP address" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NvrCamAddress, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Camera IP" />
+                                <TextBlock Text="Protocol" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding NvrProtocols}" SelectedItem="{Binding NvrCamProtocol}" Margin="0,0,0,8" AutomationProperties.Name="Protocol" />
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="80" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="User name" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding NvrCamUser, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Camera user" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
+                                        <TextBox Text="{Binding NvrCamPort, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Camera port" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Camera password" Style="{StaticResource FieldLabel}" />
+                                <PasswordBox x:Name="NvrCamPasswordBox" PasswordChanged="NvrCamPasswordBox_PasswordChanged" Margin="0,0,0,8" AutomationProperties.Name="Camera password" />
+                                <TextBlock Text="Name (optional)" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding NvrCamName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" AutomationProperties.Name="Camera name" />
+                                <Button v:Ui.Icon="{StaticResource I.Plus}" Content="Add to next free channel" Style="{StaticResource SmallPrimary}" Command="{Binding AddNvrCameraCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="Same brand: use the private protocol. Mixed brands: ONVIF (turn ONVIF on in the camera first). Check the camera's password in the vault." />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+
                 <Grid Visibility="{Binding Section, Converter={StaticResource IsSection}, ConverterParameter=Users}">
                     <Grid Visibility="{Binding IsConnected, Converter={StaticResource Visible}}">
                         <Grid.ColumnDefinitions>
@@ -730,6 +795,8 @@
                                     <TextBlock Text="Factory-new and reset devices" Style="{StaticResource H2}" Margin="0,0,0,4" />
                                     <TextBlock Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,8"
                                                Text="From the last scan: Hikvision / Prama that aren't activated and CP Plus / Dahua that aren't initialised. Netrix sets the admin password, then gives each its own IP — even when several share the factory IP." />
+                                    <CheckBox Content="Show all CP Plus / Hikvision from the scan" IsChecked="{Binding SetupShowAll}" Style="{StaticResource ChipCheckBox}" Margin="0,0,0,8"
+                                              ToolTip="Some firmware doesn't say it's uninitialised. Tick a device here to set it up anyway; ones already set up are skipped." />
                                     <ItemsControl ItemsSource="{Binding NewDevices}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -745,7 +812,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="None found. Scan the network first — new devices show here on their factory IP (Hikvision 192.168.1.64, CP Plus 192.168.1.108)."
+                                    <TextBlock Text="None found. Scan the network first — new devices show here on their factory IP (Hikvision 192.168.1.64, CP Plus 192.168.1.108). If yours isn't listed, turn on &quot;Show all CP Plus / Hikvision&quot;."
                                                Style="{StaticResource SubText}" TextWrapping="Wrap" Visibility="{Binding HasNewDevices, Converter={StaticResource Hidden}}" />
                                 </StackPanel>
                             </Border>
@@ -788,7 +855,7 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="Progress" Style="{StaticResource H2}" Margin="0,0,0,6" />
                             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="CP Plus / Dahua: their setup has to be done on the device's own page, so Netrix opens it for each device and carries on once you've set the password. Untested on real hardware yet: if activation fails, use SADP / ConfigTool and tell me what the log says." />
+                                       Text="CP Plus / Dahua: Netrix tries the setup itself first (experimental, not yet proven on hardware). If the device doesn't accept it, Netrix opens the device's own setup page and carries on once you've set the password there. If a step fails, note what the log says." />
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding SetupLog}" ItemTemplate="{StaticResource LogLine}" />
                             </ScrollViewer>

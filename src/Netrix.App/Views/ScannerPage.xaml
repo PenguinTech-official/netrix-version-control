@@ -96,7 +96,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{StaticResource SubtleBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,8">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Padding="4,8">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -134,19 +134,32 @@
         <Style x:Key="DrawerKey" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-            <Setter Property="Margin" Value="0,3,12,3" />
+            <Setter Property="Width" Value="104" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="DrawerValue" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="Margin" Value="0,3,0,3" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="DrawerSection" TargetType="TextBlock">
             <Setter Property="FontSize" Value="10.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-            <Setter Property="Margin" Value="0,14,0,8" />
+            <Setter Property="Margin" Value="2,14,0,8" />
+        </Style>
+        <!-- Grouped detail rows in the drawer, like a settings card. -->
+        <Style x:Key="InfoBox" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style x:Key="InfoRow" TargetType="DockPanel">
+            <Setter Property="MinHeight" Value="34" />
         </Style>
     </UserControl.Resources>
 
@@ -416,116 +429,131 @@
             </Border>
         </Grid>
 
-        <!-- Slide-in drawer: device details and actions, IP series, or conflicts -->
-        <!-- Starts below the window's minimise / maximise / close buttons. -->
-        <Border x:Name="Drawer" Width="400" HorizontalAlignment="Right" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,1,0,0"
-                Margin="0,14,0,0" CornerRadius="12,0,0,0" Visibility="{Binding IsDrawerOpen, Converter={StaticResource Visible}}" IsVisibleChanged="OnDrawerVisibleChanged">
-            <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="0" Color="#0B1F45" Opacity="0.16" /></Border.Effect>
+        <!-- Slide-in drawer: device details and actions, IP series, or conflicts.
+             A floating card like the dashboard's, below the window's minimise / maximise / close buttons. -->
+        <Border x:Name="Drawer" Width="420" HorizontalAlignment="Right" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                Margin="0,14,14,14" CornerRadius="16" Visibility="{Binding IsDrawerOpen, Converter={StaticResource Visible}}" IsVisibleChanged="OnDrawerVisibleChanged">
+            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Direction="270" Color="#0B1F45" Opacity="0.22" /></Border.Effect>
             <Border.RenderTransform><TranslateTransform x:Name="DrawerShift" /></Border.RenderTransform>
             <DockPanel>
-                <!-- Device header -->
-                <DockPanel DockPanel.Dock="Top" Margin="18,14,12,0">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Background="Transparent" BorderBrush="Transparent" v:Ui.Icon="{StaticResource I.Close}" VerticalAlignment="Top"
-                            Command="{Binding CloseDrawerCommand}" ToolTip="Close (Esc)" AutomationProperties.Name="Close details" />
-                    <Grid>
-                        <!-- device -->
-                        <Border Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=device}">
+                <!-- Header -->
+                <Grid DockPanel.Dock="Top">
+                    <!-- device: tinted band in the device type's colour -->
+                    <Border Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=device}" CornerRadius="15,15,0,0" Padding="18,16,52,14"
+                            Background="{Binding SelectedDevice.Kind, Converter={StaticResource KindTint}, ConverterParameter=bg}">
                         <DockPanel DataContext="{Binding SelectedDevice}">
-                            <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Top"
-                                    Background="{Binding Kind, Converter={StaticResource KindTint}, ConverterParameter=bg}">
+                            <Border DockPanel.Dock="Left" Width="50" Height="50" CornerRadius="25" Margin="0,0,14,0" VerticalAlignment="Top" Background="{StaticResource PanelBrush}">
+                                <Border.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Color="#0B1F45" Opacity="0.12" /></Border.Effect>
                                 <Path Data="{Binding Kind, Converter={StaticResource KindIcon}}" Stroke="{Binding Kind, Converter={StaticResource KindTint}}"
-                                      StrokeThickness="1.9" Stretch="Uniform" Width="20" Height="20" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                      StrokeThickness="1.9" Stretch="Uniform" Width="23" Height="23" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             </Border>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0">
-                                    <Run Text="{Binding Ip, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Mac, Mode=OneWay}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding KindText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Manufacturer, Mode=OneWay}" />
                                 </TextBlock>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="8,2" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding Ip}" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                    </Border>
+                                    <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="8,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="Live" Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding LatencyText}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </WrapPanel>
                             </StackPanel>
                         </DockPanel>
-                        </Border>
-                        <StackPanel Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=series}">
-                            <TextBlock Text="IP series on this switch" FontSize="15" FontWeight="SemiBold" />
-                            <TextBlock Text="Every subnet the scan saw. Add a temporary IP to reach devices on another one." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                        </StackPanel>
-                        <StackPanel Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=conflicts}">
-                            <TextBlock Text="Conflicts &amp; problems" FontSize="15" FontWeight="SemiBold" />
-                            <TextBlock Text="Duplicate IPs, extra DHCP servers and devices that can't be reached." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                        </StackPanel>
-                    </Grid>
-                </DockPanel>
-                <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource BorderBrush}" Margin="0,12,0,0" />
+                    </Border>
+                    <StackPanel Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=series}" Margin="18,16,52,12">
+                        <TextBlock Text="IP series on this switch" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Every subnet the scan saw. Add a temporary IP to reach devices on another one." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=conflicts}" Margin="18,16,52,12">
+                        <TextBlock Text="Conflicts &amp; problems" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="Duplicate IPs, extra DHCP servers and devices that can't be reached." Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Style="{StaticResource RowIcon}" Width="30" Height="30" Foreground="{StaticResource TextSecondaryBrush}" v:Ui.Icon="{StaticResource I.Close}"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0"
+                            Command="{Binding CloseDrawerCommand}" ToolTip="Close (Esc)" AutomationProperties.Name="Close details" />
+                </Grid>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,0,10,16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,4,10,16">
                     <Grid>
                         <!-- Device: quick actions + details -->
                         <StackPanel Visibility="{Binding Drawer, Converter={StaticResource Shown}, ConverterParameter=device}">
                             <TextBlock Text="QUICK ACTIONS" Style="{StaticResource DrawerSection}" />
                             <ItemsControl ItemsSource="{Binding Actions}" Margin="0,0,-8,0">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:DeviceAction}">
                                         <Button Style="{StaticResource ActionTile}" Command="{Binding DataContext.RunActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Hint}">
-                                            <DockPanel>
-                                                <Path x:Name="Ico" DockPanel.Dock="Left" Data="{Binding Icon}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.9" Width="15" Height="15"
-                                                      Stretch="Uniform" Margin="0,2,9,0" VerticalAlignment="Top" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                                <StackPanel>
-                                                    <TextBlock x:Name="T" Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Hint}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
-                                                </StackPanel>
-                                            </DockPanel>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <Border x:Name="Circle" Width="38" Height="38" CornerRadius="19" Background="{StaticResource SubtleBrush}" HorizontalAlignment="Center">
+                                                    <Path x:Name="Ico" Data="{Binding Icon}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.9" Width="17" Height="17"
+                                                          Stretch="Uniform" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                                </Border>
+                                                <TextBlock x:Name="T" Text="{Binding Title}" FontSize="11.5" Foreground="{StaticResource TextBrush}" TextAlignment="Center"
+                                                           TextWrapping="Wrap" MaxHeight="32" Margin="0,6,0,0" />
+                                            </StackPanel>
                                         </Button>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Primary}" Value="True">
-                                                <Setter TargetName="Ico" Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                                <Setter TargetName="T" Property="Foreground" Value="{StaticResource InfoTextBrush}" />
+                                                <Setter TargetName="Circle" Property="Background" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Ico" Property="Stroke" Value="White" />
+                                                <Setter TargetName="T" Property="FontWeight" Value="SemiBold" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Text="DETAILS" Style="{StaticResource DrawerSection}" Margin="0,8,0,6" />
-                            <Grid DataContext="{Binding SelectedDevice}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="IP address" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Ip}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" />
-                                <TextBlock Grid.Row="1" Text="MAC address" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Mac}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" />
-                                <TextBlock Grid.Row="2" Text="Manufacturer" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Manufacturer}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="3" Text="Type" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding KindText}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="4" Text="Model" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding BrandModel}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="5" Text="Serial" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Serial}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" />
-                                <TextBlock Grid.Row="6" Text="Firmware" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Firmware, TargetNullValue='–'}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="7" Text="Hostname" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Hostname, TargetNullValue='–'}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="8" Text="Latency" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding LatencyText}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="9" Text="Open ports" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding PortsLong}" Style="{StaticResource DrawerValue}" />
-                                <TextBlock Grid.Row="10" Text="Detected via" Style="{StaticResource DrawerKey}" />
-                                <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding FoundVia, TargetNullValue='–'}" Style="{StaticResource DrawerValue}" />
-                            </Grid>
-                            <TextBlock Text="{Binding SelectedDevice.ExtraDetails}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                            <TextBlock Text="DEVICE" Style="{StaticResource DrawerSection}" />
+                            <Border Style="{StaticResource InfoBox}" DataContext="{Binding SelectedDevice}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}"><TextBlock Text="Manufacturer" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding Manufacturer}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}"><TextBlock Text="Model" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding BrandModel}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}"><TextBlock Text="Type" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding KindText}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}"><TextBlock Text="Serial" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding Serial}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" /></DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}"><TextBlock Text="Firmware" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding Firmware, TargetNullValue='–'}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel><TextBlock Text="Hostname" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding Hostname, TargetNullValue='–'}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="NETWORK" Style="{StaticResource DrawerSection}" />
+                            <Border Style="{StaticResource InfoBox}">
+                                <StackPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}">
+                                        <TextBlock Text="IP address" Style="{StaticResource DrawerKey}" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource RowIcon}" v:Ui.Icon="{StaticResource I.Copy}" Command="{Binding CopyIpCommand}" ToolTip="Copy IP" AutomationProperties.Name="Copy IP" Margin="4,0,0,0" />
+                                        <TextBlock Text="{Binding SelectedDevice.Ip}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" />
+                                    </DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}">
+                                        <TextBlock Text="MAC address" Style="{StaticResource DrawerKey}" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource RowIcon}" v:Ui.Icon="{StaticResource I.Copy}" Command="{Binding CopyMacCommand}" ToolTip="Copy MAC" AutomationProperties.Name="Copy MAC" Margin="4,0,0,0" />
+                                        <TextBlock Text="{Binding SelectedDevice.Mac}" Style="{StaticResource DrawerValue}" FontFamily="{StaticResource MonoFont}" />
+                                    </DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}" DataContext="{Binding SelectedDevice}"><TextBlock Text="Latency" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding LatencyText}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel Style="{StaticResource InfoRow}" DataContext="{Binding SelectedDevice}"><TextBlock Text="Open ports" Style="{StaticResource DrawerKey}" /><TextBlock Text="{Binding PortsLong}" Style="{StaticResource DrawerValue}" /></DockPanel>
+                                    <DockPanel DataContext="{Binding SelectedDevice}">
+                                        <TextBlock Text="Found by" Style="{StaticResource DrawerKey}" VerticalAlignment="Top" />
+                                        <ItemsControl ItemsSource="{Binding SourceChips}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource InfoBgBrush}" CornerRadius="9" Padding="7,1" Margin="0,3,4,0">
+                                                        <TextBlock Text="{Binding}" FontSize="11.5" Foreground="{StaticResource InfoTextBrush}" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding SelectedDevice.ExtraDetails}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="2,10,0,0"
                                        Visibility="{Binding SelectedDevice.ExtraDetails, Converter={StaticResource IfAny}}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy IP" Style="{StaticResource SecondaryButton}" Command="{Binding CopyIpCommand}" Margin="0,0,8,0" />
-                                <Button v:Ui.Icon="{StaticResource I.Copy}" Content="Copy MAC" Style="{StaticResource SecondaryButton}" Command="{Binding CopyMacCommand}" />
-                            </StackPanel>
                         </StackPanel>
 
                         <!-- IP series -->
